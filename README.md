@@ -12,9 +12,14 @@ Batteria servizi sempre sotto controllo, viaggi registrati come un diario,
 chilometri, soste e rifornimenti ricordati senza trasformare ogni fermata
 in un lavoro d’ufficio.
 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-![Platform](https://img.shields.io/badge/platform-M5Stack%20Core%20Basic-orange)
-![Status](https://img.shields.io/badge/status-M1%20in%20prova%20hardware-yellow)
+![Status](https://img.shields.io/badge/Status-prototype%20%E2%80%94%20M1%20in%20review-lightgrey)
+![Platform](https://img.shields.io/badge/Platform-M5Stack%20Core%20Basic%20%28ESP32%29-orange)
+![Framework](https://img.shields.io/badge/Framework-Arduino%20%2F%20PlatformIO-blue)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
+
+> **Stato attuale:** il firmware M1 è in revisione nella PR n. 1, sul branch
+> `feature/m1-bms-display`. I comandi di compilazione qui sotto funzionano da
+> quel branch; in `main` arriveranno dopo la prova su hardware reale.
 
 </div>
 
@@ -136,11 +141,6 @@ fare una demo brillante per una settimana, ma uno strumento affidabile per
 anni di viaggi.
 
 ## Compilazione e test
-
-> [!NOTE]
-> **Stato attuale:** il firmware M1 è in revisione nella PR n. 1, sul branch `feature/m1-bms-display`.
-> I comandi di compilazione qui sotto funzionano da quel branch; in `main` arriveranno dopo la prova
-> su hardware reale.
 
 Il progetto usa **PlatformIO** con framework Arduino.
 

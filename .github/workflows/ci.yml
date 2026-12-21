@@ -1,0 +1,30 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test-nativi:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install platformio==6.1.19
+      - run: pio test -e native -v
+  firmware:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install platformio==6.1.19
+      - run: pio run -e m5stack-core
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: firmware-m5stack-core
+          path: .pio/build/m5stack-core/firmware.bin
+          if-no-files-found: error

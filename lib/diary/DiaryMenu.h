@@ -51,7 +51,7 @@ class DiaryMenu {
   RefuelDetails details_;
   NumberEditor editor_;
   char messageTitle_[32];
-  char messageText_[40];
+  char messageText_[32];
 };
 
 // "22/12 14:05" in ora UTC, o "ora ignota".

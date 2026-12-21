@@ -20,7 +20,8 @@ La pagina DIARIO si raggiunge con A e C. Se ci sono rifornimenti da completare, 
 
 Quello che non si sa si lascia a zero, o si risponde "Non li so": il rifornimento resta in attesa e si può riprendere.
 L'odometro stimato non diventa mai "reale" da solo. Dopo 30 secondi senza premere, o se il camper si muove, il menu si
-chiude; i valori della schermata in corso non vengono salvati.
+chiude. Litri, costo e chilometri si salvano tutti insieme all'ultima domanda: uscendo prima vanno reinseriti, ma il
+rifornimento resta in attesa.
 
 ## Viaggi e soste
 

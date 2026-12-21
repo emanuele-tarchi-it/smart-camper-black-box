@@ -18,6 +18,7 @@
 | `lib/bordo_core` | Scelta del BMS, ritmo delle richieste, riconnessione, avvisi, testi | no |
 | `lib/gnss` | Frasi NMEA, filtro della distanza, odometro | no |
 | `lib/diary` | Diario append-only, viaggi e soste, menu, consumi | no |
+| `lib/fuel` | Prototipo M4: ricerca del distributore e domanda. Non ancora nel firmware | no |
 | `lib/common` | CRC e inserimento di numeri | no |
 | `src/BmsBleClient` | Bluetooth, task `bms` sul core 0 | sì |
 | `src/GpsReceiver` | UART2 in sola ricezione | sì |

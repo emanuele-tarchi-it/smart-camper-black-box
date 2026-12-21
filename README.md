@@ -9,10 +9,9 @@ LiFePO4 da 320 Ah (BMS JBD/Xiaoxiang) e mostra carica, corrente e tensione.
 
 | Verifica | Stato |
 |---|---|
-| Compilazione del firmware con PlatformIO | **Non eseguita** |
-| Controllo dei tipi contro gli header reali delle librerie | Eseguito su PC, non sostituisce la compilazione |
-| Test nativi (30) | Superati con g++ e Unity 2.6.1, non ancora con `pio test` |
-| CI | Scritta, **mai eseguita** |
+| Compilazione del firmware con PlatformIO | Riuscita in CI il 21/12/2026: flash 26,7%, RAM statica 12,6%, nessun avviso |
+| Test nativi con `pio test` | 30 su 30 in CI il 21/12/2026 |
+| CI | Attiva a ogni push e pull request |
 | M5Stack Core Basic | **Non provato** |
 | BMS reale | **Non provato** |
 

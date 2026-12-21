@@ -5,7 +5,7 @@
 
 using namespace jbd;
 
-// --- Frame pubblicati (fonti in docs/protocollo-jbd.md) ---------------------
+// --- Frame pubblicati (fonti in docs/bms-jbd-protocol.md) ---------------------
 // A: powermon, 58,88 V / 0 A / 72 % / 15 celle / 2 sensori
 static const uint8_t kDocBasic[] = {
     0xDD, 0x03, 0x00, 0x1B, 0x17, 0x00, 0x00, 0x00, 0x02, 0xD0, 0x03, 0xE8, 0x00, 0x00, 0x20, 0x78, 0x00,

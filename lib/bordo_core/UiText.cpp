@@ -1,6 +1,7 @@
 #include "UiText.h"
 
 #include <stdio.h>
+#include <string.h>
 
 Flow flowOf(int32_t currentMa, int32_t idleMa) {
   if (currentMa >= idleMa) return Flow::Charging;
@@ -56,6 +57,11 @@ void formatAge(char* out, size_t size, uint32_t ageMs) {
   } else {
     snprintf(out, size, "%lu h", seconds / 3600);
   }
+}
+
+void maskAddress(char* out, size_t size, const char* address) {
+  const size_t length = strlen(address);
+  snprintf(out, size, "..%s", length == 17 ? address + 12 : "?");
 }
 
 void formatHex(char* out, size_t size, const uint8_t* data, size_t length) {

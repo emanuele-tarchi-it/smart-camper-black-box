@@ -16,5 +16,8 @@ const char* stateTitle(LinkState state);
 void formatMilli(char* out, size_t size, int32_t value, uint8_t decimals, bool plusSign = false);
 // "3 s", "12 min", "5 h"
 void formatAge(char* out, size_t size, uint32_t ageMs);
+// Solo la coda di un indirizzo Bluetooth ("..ee:ff"): basta a distinguere due
+// BMS omonimi senza lasciare l'indirizzo intero nei log.
+void maskAddress(char* out, size_t size, const char* address);
 // Byte in esadecimale separati da spazi; tronca se non c'e' posto.
 void formatHex(char* out, size_t size, const uint8_t* data, size_t length);

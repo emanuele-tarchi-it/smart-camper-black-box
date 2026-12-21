@@ -1,100 +1,283 @@
-# Computer di bordo camper
+<div align="center">
 
-**Ideato e creato da Emanuele Tarchi**
+<img src="assets/scbb-logo.webp" alt="SCBB — Smart Camper Black Box" width="720">
 
-**Milestone M1: dati reali del BMS sul display.** Un M5Stack Core Basic legge via Bluetooth la batteria servizi
-LiFePO4 da 320 Ah (BMS JBD/Xiaoxiang) e mostra carica, corrente e tensione.
+# Smart Camper Black Box
 
-> **Stato: non ancora provato su hardware.** Né l'M5Stack né il BMS reale sono stati usati finora.
+### Ideato e creato da Emanuele Tarchi
 
-## Stato delle verifiche
+**Un computer di bordo open source per camper che non sono nati “smart”.**
 
-| Verifica | Stato |
-|---|---|
-| Compilazione del firmware con PlatformIO | Riuscita in CI il 21/12/2026: flash 26,7%, RAM statica 12,6%, nessun avviso |
-| Test nativi con `pio test` | 30 su 30 in CI il 21/12/2026 |
-| CI | Attiva a ogni push e pull request |
-| M5Stack Core Basic | **Non provato** |
-| BMS reale | **Non provato** |
+Batteria servizi sempre sotto controllo, viaggi registrati come un diario,
+chilometri, soste e rifornimenti ricordati senza trasformare ogni fermata
+in un lavoro d’ufficio.
 
-Aggiornare la tabella quando cambia qualcosa, con data e risultato.
+![Status](https://img.shields.io/badge/Status-prototype%20%E2%80%94%20M1%20in%20review-lightgrey)
+![Platform](https://img.shields.io/badge/Platform-M5Stack%20Core%20Basic%20%28ESP32%29-orange)
+![Framework](https://img.shields.io/badge/Framework-Arduino%20%2F%20PlatformIO-blue)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 
-## Cosa mostra
+> **Stato attuale:** il firmware M1 è in revisione nella PR n. 1, sul branch
+> `feature/m1-bms-display`. I comandi di compilazione qui sotto funzionano da
+> quel branch; in `main` arriveranno dopo la prova su hardware reale.
 
-| Batteria (pulsante A) | Celle (pulsante C) | Dati vecchi | BMS non trovato |
-|---|---|---|---|
-| ![](docs/img/anteprima-3-batteria.png) | ![](docs/img/anteprima-4-celle.png) | ![](docs/img/anteprima-6-dati-vecchi.png) | ![](docs/img/anteprima-2-non-trovato.png) |
+</div>
 
-Le immagini sono disegnate su PC dal codice dell'interfaccia con dati inventati. Non sono foto del display.
+---
 
-- In alto: stato del collegamento ed età dell'ultimo dato.
-- I valori diventano grigi se non si aggiornano da più di 5 secondi (8 per le celle).
-- Corrente e potenza: positive in carica, negative in scarica. La potenza è calcolata, tensione per corrente.
-- Il pulsante B non ha funzioni in M1.
+## Perché esiste
 
-## Compilare e caricare
+Smart Camper Black Box nasce su un **Fiat Ducato 2.5D Pilote R380 del 1989**:
+un camper mansardato, meccanico, onesto, senza centraline moderne e senza
+alcuna intenzione di fingere di essere un veicolo connesso.
 
-Serve [PlatformIO](https://platformio.org/) 6.1.19.
+L’idea è semplice:
 
-```sh
-pio test -e native                 # test su PC
-pio run -e m5stack-core            # compila
-pio run -e m5stack-core -t upload  # carica via USB
-pio device monitor                 # log seriale, 115200 baud
+> aggiungere memoria e consapevolezza al camper, senza togliergli carattere
+> e senza consegnare i dati del viaggio a un cloud.
+
+Il progetto legge via Bluetooth il BMS della batteria servizi e, nelle
+milestone successive, userà il GPS per costruire un diario locale dei viaggi:
+partenze, arrivi, soste, pernottamenti, chilometri e rifornimenti.
+
+Se fai gasolio e non hai voglia di inserire subito litri e costo, nessun
+problema: l’evento viene salvato come **rifornimento da completare**. I dati
+si aggiungono dopo, con calma, magari la sera in cellula.
+
+## Stato del progetto
+
+> [!IMPORTANT]
+> Smart Camper Black Box è un progetto in sviluppo attivo.
+> La milestone M1 compila in CI e supera i test nativi, ma deve ancora essere
+> provata sul M5Stack e sul BMS reale.
+
+| Milestone | Contenuto | Stato |
+|---|---|---|
+| **M1** | Lettura BLE del BMS JBD/Xiaoxiang e display batteria/celle | 🟡 Codice e CI pronti, prova hardware da fare |
+| **M1b** | Allarmi sul display, riconnessione robusta, rifinitura interfaccia | ⚪ Da progettare |
+| **M2** | GPS, velocità, distanza e contachilometri stimato | ⚪ Pianificata |
+| **M3** | Diario viaggi, soste e rifornimenti pendenti su microSD | ⚪ Pianificata |
+| **M4** | Rilevamento sosta vicino a un distributore | ⚪ Pianificata |
+| **M5** | Esportazione e completamento dati da telefono/computer | ⚪ Pianificata |
+
+## Cosa fa la M1
+
+La prima milestone è una fetta verticale completa, non una schermata simulata:
+
+- cerca il BMS JBD/Xiaoxiang via Bluetooth LE;
+- invia soltanto richieste di lettura;
+- ricompone le notifiche BLE frammentate;
+- valida header, lunghezza, checksum e footer dei frame;
+- mostra sul display M5Stack:
+  - percentuale di carica;
+  - ampere-ora residui e capacità totale;
+  - tensione della batteria;
+  - corrente con segno;
+  - potenza;
+  - temperatura;
+  - stato di carica, scarica o riposo;
+  - tensioni delle singole celle e differenza min/max;
+  - stato della connessione e età dell’ultimo dato;
+- gestisce timeout, disconnessione e riconnessione;
+- produce un log seriale diagnostico con frame grezzi e valori decodificati;
+- include test nativi del parser, anche per frame troncati o corrotti.
+
+### Sola lettura, per scelta
+
+Smart Camper Black Box **non modifica le impostazioni del BMS**.
+
+Non scrive parametri, non cambia protezioni, non attiva o disattiva MOSFET,
+non entra in factory mode. Osserva e registra: le decisioni restano
+all’essere umano e le protezioni restano al BMS.
+
+## Hardware
+
+Configurazione di riferimento:
+
+- **M5Stack Core Basic** originale;
+  - ESP32 classico;
+  - display 320×240;
+  - tre pulsanti fisici;
+  - Bluetooth LE e Wi-Fi;
+  - slot microSD.
+- **Batteria servizi LiFePO4** con BMS JBD/Xiaoxiang Bluetooth.
+- **Modulo GPS M5Stack** per le milestone successive.
+- Alimentazione camper **12 V → 5 V** stabile e protetta da fusibile.
+
+I pulsanti fisici non sono un ripiego nostalgico: in un camper sono più
+sicuri e immediati di un touchscreen, soprattutto con sole, vibrazioni e
+mani non perfettamente pulite.
+
+## Principi del progetto
+
+### Local-first
+
+Il diario dei viaggi deve vivere sul dispositivo e sulla microSD.
+Nessun account obbligatorio, nessun cloud necessario, nessuna telemetria
+nascosta.
+
+### Registra subito, completa dopo
+
+Un rifornimento, una sosta o un pernottamento vengono salvati quando
+accadono. Litri, costo, note e chilometri reali possono essere completati
+in un secondo momento.
+
+### Onestà tecnica
+
+Ogni milestone distingue chiaramente:
+
+- cosa compila;
+- cosa è stato testato automaticamente;
+- cosa è stato provato sull’hardware;
+- cosa è ancora un’ipotesi.
+
+Niente “funziona” scritto prima che il camper lo abbia confermato.
+
+### Costruito per durare
+
+Il codice è organizzato per milestone, con parser e logica separati
+dall’interfaccia e test automatici sulle parti critiche. L’obiettivo non è
+fare una demo brillante per una settimana, ma uno strumento affidabile per
+anni di viaggi.
+
+## Documentazione
+
+- [Prova di M1 sul M5Stack e sul BMS reale](docs/m1-hardware-test.md): dal Mac, passo per passo, con i sintomi più comuni
+- [Limiti e dettagli tecnici di M1](docs/m1-technical-notes.md)
+- [Protocollo del BMS JBD, fonti e incertezze](docs/bms-jbd-protocol.md)
+
+## Compilazione e test
+
+Il progetto usa **PlatformIO** con framework Arduino.
+
+```bash
+# Test nativi del parser
+pio test -e native
+
+# Compilazione firmware
+pio run -e m5stack-core
+
+# Caricamento sul M5Stack
+pio run -e m5stack-core -t upload
+
+# Log seriale
+pio device monitor
 ```
 
-Le impostazioni sono in `include/Config.h`: nome Bluetooth, tempi, soglia di "fermo".
+Prima della prova sul camper:
 
-## Prova con il BMS reale
+1. chiudere l’app BMS sul telefono;
+2. disattivare temporaneamente il Bluetooth del telefono;
+3. collegare il M5Stack al computer;
+4. caricare il firmware;
+5. salvare il log seriale;
+6. confrontare i valori con quelli dell’app.
 
-1. **Chiudi l'app del BMS sul telefono**, del tutto, e per sicurezza spegni il Bluetooth. Il BMS accetta una sola
-   connessione: se il telefono è collegato, l'M5Stack non lo trova.
-2. Accendi l'M5Stack vicino alla batteria con il monitor seriale aperto e salva il log.
-3. Controlla che la scansione elenchi `DP04S007L4S200A` e annota se annuncia FF00.
-4. Attendi "CONNESSO" e annota i valori mostrati.
-5. Scollega l'M5Stack, apri l'app e confronta SOC, Ah, tensione, corrente, temperatura e celle.
-6. Accendi un carico noto: la corrente deve essere negativa e lo stato SCARICA. Con un caricatore: positiva, CARICA.
-7. Allontanati fino a perdere il collegamento: i valori devono diventare grigi e i pulsanti rispondere ancora.
-   Al ritorno deve ricollegarsi da solo.
-8. Lascialo acceso almeno un'ora e controlla riavvii o errori nel log.
+Il BMS accetta una sola connessione Bluetooth alla volta: se l’app del
+telefono è collegata, Smart Camper Black Box non potrà leggere i dati.
 
-Se resta su "Il BMS non risponde", conserva le righe `RAW` ed `ERR` del log e vedi le
-[incertezze sul protocollo](docs/protocollo-jbd.md#incertezze).
+## Roadmap
 
-## Limiti di M1
+### M1 — Batteria reale sul display
 
-- **Sola lettura.** Il firmware invia soltanto le richieste JBD `0x03` e `0x04`. Non contiene comandi di
-  configurazione, MOSFET o factory mode.
-- **Non è un sistema di protezione.** Mostra dati, non sorveglia la batteria e non dà allarmi. Le protezioni attive
-  segnalate dal BMS finiscono nel log, non sul display.
-- **BMS omonimi.** Il nome sembra indicare un modello: un camper vicino potrebbe averlo uguale. In quel caso sceglie
-  il segnale più forte e scrive "OMONIMI" in basso. Non basta a garantire che sia la batteria giusta.
-- Se il nome non corrisponde non si collega ad altri dispositivi FF00, salvo `BMS_ALLOW_SERVICE_ONLY=1`.
-- Finché è collegato, l'app del telefono non può usare il BMS.
-- La schermata celle mostra le prime quattro.
-- Niente GPS, diario, microSD, Wi-Fi, distributori o sincronizzazione.
+Lettura BMS, schermata principale, schermata celle, log diagnostico e test.
 
-## Struttura
+### M1b — Robustezza
 
-| Percorso | Contenuto |
-|---|---|
-| `lib/jbd` | Parser del protocollo, senza Arduino né BLE |
-| `lib/bordo_core` | Scelta del BMS, ritmo delle richieste, riconnessione, testi |
-| `src/BmsBleClient` | Collegamento BLE, in un task separato |
-| `src/Display` | Interfaccia 320x240 |
-| `test` | Test nativi |
-| `tools/ui_preview` | Disegna l'interfaccia su PC (Linux) |
-| `docs/protocollo-jbd.md` | Protocollo, fonti, incertezze |
+Allarmi e protezioni visibili sul display, gestione più raffinata della
+riconnessione e rifinitura dell’interfaccia.
 
-## Assistenza AI
+### M2 — GPS e chilometri
 
-Codice, test e documentazione di M1 sono stati scritti con Claude (Anthropic) su specifiche di Emanuele. La revisione
-di Emanuele e Marvin è richiesta prima di qualunque merge.
+Posizione, velocità, distanza percorsa e contachilometri stimato a partire
+da un valore iniziale inserito manualmente, con correzioni periodiche.
+
+### M3 — Diario di viaggio
+
+Viaggi, soste, pernottamenti e rifornimenti salvati su microSD.
+I rifornimenti incompleti restano in attesa senza bloccare il viaggio.
+
+### M4 — “Hai fatto rifornimento?”
+
+Riconoscimento di una sosta vicino a un distributore e domanda discreta
+all’utente, con protezioni contro i falsi positivi.
+
+### M5 — Esportazione
+
+Esportazione del diario e completamento dei dati da telefono o computer,
+mantenendo il funzionamento locale come modalità principale.
+
+## Sicurezza e limiti
+
+Smart Camper Black Box è un progetto amatoriale open source, non un
+dispositivo certificato e non un sostituto delle protezioni del BMS,
+degli strumenti del veicolo o del buon senso.
+
+Prima di installarlo in modo permanente:
+
+- verificare polarità e qualità dell’alimentazione 12 V → 5 V;
+- proteggere il circuito con un fusibile adeguato;
+- evitare cavi esposti, vibrazioni e punti di sfregamento;
+- non interagire con il dispositivo durante la guida;
+- confrontare le letture con l’app del BMS e, se necessario, con un
+  multimetro.
+
+## Contribuire
+
+Segnalazioni, prove su altri BMS JBD, miglioramenti al parser, idee per
+l’interfaccia e documentazione sono benvenuti.
+
+Se provi il progetto sul tuo camper, le informazioni più utili sono:
+
+- modello del BMS;
+- modello M5Stack;
+- log seriale;
+- valori mostrati dall’app ufficiale o da un’app di terze parti;
+- eventuali frame grezzi, rimuovendo dati personali e identificativi
+  non necessari.
+
+## Autore
+
+**Smart Camper Black Box è stato ideato e creato da Emanuele Tarchi**,
+a partire dal suo Pilote R380 del 1989 e dal desiderio di dare una memoria
+digitale a un camper analogico.
+
+Il progetto è sviluppato con assistenza AI per parti di implementazione e
+revisione; requisiti, scelte progettuali, integrazione hardware, prove sul
+camper e direzione del progetto sono di Emanuele.
 
 ## Licenza
 
-Copyright © 2026 Emanuele Tarchi
+Smart Camper Black Box è software libero, distribuito con licenza
+**GNU General Public License v3.0 or later**.
 
-Questo programma è software libero, distribuito con licenza GNU General Public License versione 3 o, a tua scelta,
-qualunque versione successiva (`GPL-3.0-or-later`). È distribuito senza alcuna garanzia. Il testo completo è in
-[LICENSE](LICENSE). Le librerie usate mantengono le rispettive licenze.
+Puoi usarlo, studiarlo, modificarlo e ridistribuirlo. Se distribuisci una
+versione modificata, devi mantenere disponibili i sorgenti con la stessa
+licenza.
+
+Copyright © 2026 Emanuele Tarchi.
+
+Vedi il file [`LICENSE`](LICENSE) per il testo completo.
+
+---
+
+<div align="center">
+
+```text
+        ________________________________________________
+       /                                                \
+      |   La strada la fa il camper.                     |
+      |   La memoria, da oggi, la tiene SCBB.            |
+       \________________________________________________/
+                              \ |
+                               \| 
+                            .--(_)--.
+                           /  _____  \
+                          |  |     |  |
+                          |  |_____|  |
+                           \_________/
+```
+
+**SCBB — Smart Camper Black Box**
+
+</div>

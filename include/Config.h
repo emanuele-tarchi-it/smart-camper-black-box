@@ -1,4 +1,4 @@
-// Configurazione di M1. Ogni valore si puo' sovrascrivere da platformio.ini,
+// Configurazione di SCBB. Ogni valore si puo' sovrascrivere da platformio.ini,
 // ad esempio: -DBMS_NAME='"ALTRO_NOME"'
 #pragma once
 #include <stdint.h>
@@ -14,6 +14,16 @@
 // Tenere 0 in campeggio: potrebbe essere la batteria del vicino.
 #ifndef BMS_ALLOW_SERVICE_ONLY
 #define BMS_ALLOW_SERVICE_ONLY 0
+#endif
+
+// 1 = scrive nel log i nomi di tutti i dispositivi Bluetooth vicini. Serve solo
+// se il BMS non viene trovato. Il log conterra' nomi di estranei: non pubblicarlo.
+#ifndef SCBB_LOG_ALL_NAMES
+#define SCBB_LOG_ALL_NAMES 0
+#endif
+
+#ifndef SCBB_VERSION
+#define SCBB_VERSION "M1"
 #endif
 
 namespace config {

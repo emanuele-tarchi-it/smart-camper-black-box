@@ -1,4 +1,5 @@
 #include <M5Unified.h>
+#include <esp_system.h>
 
 #include "BmsBleClient.h"
 #include "Config.h"
@@ -10,6 +11,7 @@ static Display display(M5.Display);
 static Page page = Page::Battery;
 static bool ready = false;
 static uint32_t lastDrawMs = 0;
+static uint32_t lastBeatMs = 0;
 
 void setup() {
   auto cfg = M5.config();
@@ -22,10 +24,12 @@ void setup() {
   M5.begin(cfg);
   M5.Display.setRotation(1);
 
-  LOG("AVVIO", "Computer di bordo camper, M1. BMS cercato: %s", BMS_NAME);
+  LOG("AVVIO", "Smart Camper Black Box %s, compilato %s. BMS cercato: %s", SCBB_VERSION, __DATE__, BMS_NAME);
   LOG("AVVIO", "scheda M5 n. %d, display %dx%d, heap libero %u", static_cast<int>(M5.getBoard()),
       static_cast<int>(M5.Display.width()), static_cast<int>(M5.Display.height()),
       static_cast<unsigned>(ESP.getFreeHeap()));
+  // 1 = accensione, 4-7 = errore o watchdog, 9 = calo di tensione (esp_reset_reason_t).
+  LOG("AVVIO", "motivo dell'ultimo riavvio: %d", static_cast<int>(esp_reset_reason()));
   ready = bms.begin();
   if (!ready) {
     LOG("ERR", "avvio Bluetooth fallito");
@@ -44,6 +48,11 @@ void loop() {
       lastDrawMs = millis();
       display.render(snapshot, page, lastDrawMs);
     }
+  }
+  if (millis() - lastBeatMs >= 60000) {
+    lastBeatMs = millis();
+    LOG("VITA", "acceso da %lu min, heap libero %u, minimo %u", millis() / 60000UL,
+        static_cast<unsigned>(ESP.getFreeHeap()), static_cast<unsigned>(ESP.getMinFreeHeap()));
   }
   delay(10);
 }

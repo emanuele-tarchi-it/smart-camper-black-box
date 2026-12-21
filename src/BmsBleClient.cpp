@@ -7,7 +7,7 @@
 namespace {
 
 // Servizio e caratteristiche forniti nelle specifiche di M1 e confermati
-// dalle fonti in docs/protocollo-jbd.md.
+// dalle fonti in docs/bms-jbd-protocol.md.
 const NimBLEUUID kService(static_cast<uint16_t>(0xFF00));
 const NimBLEUUID kNotify(static_cast<uint16_t>(0xFF01));
 const NimBLEUUID kWrite(static_cast<uint16_t>(0xFF02));
@@ -100,8 +100,13 @@ const char* BmsBleClient::findBms(NimBLEAddress& address) {
     const std::string name = device->getName();
     const DeviceMatch match = matchDevice(name.c_str(), device->isAdvertisingService(kService), BMS_NAME);
     if (listAll || match != DeviceMatch::None) {
-      LOG("SCAN", "%s  %4d dBm  %s%s", device->getAddress().toString().c_str(), device->getRSSI(),
-          name.empty() ? "(senza nome)" : name.c_str(),
+      // Il nome degli estranei e' un dato personale ("iPhone di ..."): si mostra
+      // solo per i possibili BMS, o per tutti con SCBB_LOG_ALL_NAMES=1.
+      const bool showName = match != DeviceMatch::None || SCBB_LOG_ALL_NAMES;
+      char shortAddress[12];
+      maskAddress(shortAddress, sizeof(shortAddress), device->getAddress().toString().c_str());
+      LOG("SCAN", "%s  %4d dBm  %s%s", shortAddress, device->getRSSI(),
+          name.empty() ? "(senza nome)" : showName ? name.c_str() : "(altro dispositivo)",
           match == DeviceMatch::Name          ? "  <- nome cercato"
           : match == DeviceMatch::ServiceOnly ? "  <- annuncia FF00, altro nome"
                                               : "");
@@ -126,13 +131,13 @@ const char* BmsBleClient::findBms(NimBLEAddress& address) {
   if (sameName > 1) LOG("SCAN", "ATTENZIONE: %u BMS omonimi, scelgo il segnale piu' forte", sameName);
 
   address = best->getAddress();
-  const std::string text = address.toString();
+  char text[12];
+  maskAddress(text, sizeof(text), address.toString().c_str());
   scan->clearResults();  // da qui `best` non e' piu' valido
   xSemaphoreTake(mutex_, portMAX_DELAY);
-  strlcpy(shared_.address, text.c_str(), sizeof(shared_.address));
   shared_.sameNameCount = sameName;
   xSemaphoreGive(mutex_);
-  setState(LinkState::Found, text.c_str());
+  setState(LinkState::Found, text);
   vTaskDelay(pdMS_TO_TICKS(500));  // il tempo di leggerlo sul display
   return nullptr;
 }
@@ -145,12 +150,15 @@ const char* BmsBleClient::connectAndSubscribe(const NimBLEAddress& address) {
     disconnected_ = true;
     return "Connessione fallita";
   }
-  LOG("RETE", "connesso a %s, MTU %u", address.toString().c_str(), client_->getMTU());
+  LOG("RETE", "connesso, MTU %u", client_->getMTU());
 
   NimBLERemoteService* service = client_->getService(kService);
   if (service == nullptr) return "Servizio FF00 assente";
   NimBLERemoteCharacteristic* rx = service->getCharacteristic(kNotify);
   tx_ = service->getCharacteristic(kWrite);
+  LOG("RETE", "FF01 %s, notifiche %s; FF02 %s, scrittura con risposta %s, senza %s", rx ? "presente" : "assente",
+      rx && rx->canNotify() ? "si" : "no", tx_ ? "presente" : "assente", tx_ && tx_->canWrite() ? "si" : "no",
+      tx_ && tx_->canWriteNoResponse() ? "si" : "no");
   if (rx == nullptr || !rx->canNotify()) return "Notifiche FF01 assenti";
   if (tx_ == nullptr || !(tx_->canWriteNoResponse() || tx_->canWrite())) return "Scrittura FF02 assente";
 

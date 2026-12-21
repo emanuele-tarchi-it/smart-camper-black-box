@@ -1,5 +1,5 @@
 // Protocollo JBD/Xiaoxiang, sola lettura. Nessuna dipendenza da Arduino o BLE.
-// Fonti e incertezze: docs/protocollo-jbd.md
+// Fonti e incertezze: docs/bms-jbd-protocol.md
 #pragma once
 #include <stddef.h>
 #include <stdint.h>

@@ -132,6 +132,7 @@ void Display::drawStatus(const BmsSnapshot& s) {
   for (int i = 0; i < 3; ++i) {
     field(kFirstBody + 2 + i, 160, 132 + i * 26, 316, &fonts::DejaVu18, lgfx::top_center, kAmber, kBlack, hints[i]);
   }
+  field(kFirstBody + 5, 160, 222, 0, &fonts::DejaVu12, lgfx::top_center, kGrey, kBlack, "SCBB " SCBB_VERSION);
 }
 
 void Display::drawBattery(const BmsSnapshot& s, bool stale) {

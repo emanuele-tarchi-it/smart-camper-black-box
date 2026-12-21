@@ -139,6 +139,14 @@ void test_format_age_and_hex() {
   TEST_ASSERT_EQUAL_STRING("DD 03", tiny);
 }
 
+void test_mask_address_hides_most_of_it() {
+  char out[12];
+  maskAddress(out, sizeof(out), "aa:bb:cc:dd:ee:ff");  // indirizzo inventato
+  TEST_ASSERT_EQUAL_STRING("..ee:ff", out);
+  maskAddress(out, sizeof(out), "strano");
+  TEST_ASSERT_EQUAL_STRING("..?", out);
+}
+
 void test_flow() {
   TEST_ASSERT_EQUAL_STRING("FERMO", toString(flowOf(99, 100)));
   TEST_ASSERT_EQUAL_STRING("FERMO", toString(flowOf(-99, 100)));
@@ -157,6 +165,7 @@ int main(int, char**) {
   RUN_TEST(test_log_throttle);
   RUN_TEST(test_format_milli);
   RUN_TEST(test_format_age_and_hex);
+  RUN_TEST(test_mask_address_hides_most_of_it);
   RUN_TEST(test_flow);
   return UNITY_END();
 }

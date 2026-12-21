@@ -17,7 +17,6 @@ struct BmsSnapshot {
   LinkState state;
   char detail[40];
   uint32_t retryAtMs;
-  char address[18];         // indirizzo del BMS scelto, letto in scansione
   uint8_t sameNameCount;    // piu' di 1: ci sono BMS omonimi in zona
   bool hasBasic;
   uint32_t basicMs;

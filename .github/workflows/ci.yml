@@ -39,7 +39,7 @@ jobs:
           python-version: "3.12"
       - run: pip install platformio==6.1.19
       - name: Compila
-        run: pio run -e m5stack-core 2>&1 | tee build.txt
+        run: pio run -e m5stack-core -e m5stack-core-gps 2>&1 | tee build.txt
       - name: Nessun avviso nel nostro codice
         run: if grep -E "^(src|lib|include)/.*warning:" build.txt; then exit 1; fi
       - name: Memoria usata

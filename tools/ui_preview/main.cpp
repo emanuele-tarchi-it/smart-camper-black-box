@@ -45,15 +45,16 @@ int main(int argc, char** argv) {
   Display display(screen);
 
   BmsSnapshot s;
+  GpsView g = {};
   memset(&s, 0, sizeof(s));
   s.state = LinkState::Scanning;
-  display.render(s, Page::Battery, 1000);
+  display.render(s, g, Page::Battery, 1000);
   save(screen, out + "/1-scansione.ppm");
 
   s.state = LinkState::Retrying;
   strcpy(s.detail, "BMS non trovato");
   s.retryAtMs = 9000;
-  display.render(s, Page::Battery, 5000);
+  display.render(s, g, Page::Battery, 5000);
   save(screen, out + "/2-non-trovato.ppm");
 
   s.state = LinkState::Connected;
@@ -72,9 +73,9 @@ int main(int argc, char** argv) {
   memcpy(s.cells.mv, mv, sizeof(mv));
   s.cells.minIndex = 1;
   s.cells.maxIndex = 2;
-  display.render(s, Page::Battery, 11000);
+  display.render(s, g, Page::Battery, 11000);
   save(screen, out + "/3-batteria.ppm");
-  display.render(s, Page::Cells, 11000);
+  display.render(s, g, Page::Cells, 11000);
   save(screen, out + "/4-celle.ppm");
 
   // Valori piu' larghi, per verificare che i campi non si sovrappongano.
@@ -86,23 +87,53 @@ int main(int argc, char** argv) {
   s.basic.tempDeciC[0] = -105;
   s.basic.tempDeciC[1] = -112;
   s.basic.protection = 1u << 2;
-  display.render(s, Page::Battery, 11000);
+  display.render(s, g, Page::Battery, 11000);
   save(screen, out + "/5-valori-larghi.ppm");
 
   s.basic.fetStatus = 1;
   s.basic.protection = 1u << 1 | 1u << 9;
   s.cells.mv[1] = 2480;
-  display.render(s, Page::Cells, 12500);
+  display.render(s, g, Page::Cells, 12500);
   save(screen, out + "/7-allarme-celle.ppm");
 
   s.state = LinkState::Connected;
-  display.render(s, Page::Battery, 18000);
+  display.render(s, g, Page::Battery, 18000);
   save(screen, out + "/8-dati-vecchi-connesso.ppm");
 
   s.state = LinkState::Retrying;
   strcpy(s.detail, "Connessione persa");
   s.retryAtMs = 10000 + 740000;
-  display.render(s, Page::Battery, 10000 + 725000);
+  display.render(s, g, Page::Battery, 10000 + 725000);
   save(screen, out + "/6-dati-vecchi.ppm");
+  s.state = LinkState::Connected;
+  s.basicMs = 900000;
+  s.basic.protection = 0;
+  s.basic.fetStatus = 3;
+  display.render(s, g, Page::Gps, 900500);
+  save(screen, out + "/9-gps-spento.ppm");
+  g.enabled = g.receiving = true;
+  display.render(s, g, Page::Gps, 900500);
+  save(screen, out + "/a-gps-cerca.ppm");
+  g.everFixed = g.timeValid = true;
+  g.fixMs = 900000;
+  g.position.latE7 = -5000000;  // in mezzo all'oceano
+  g.position.lonE7 = 1791234567;
+  g.speedMmS = 36111;
+  g.satellites = 12;
+  g.hdopCenti = 85;
+  g.utcSeconds = 14 * 3600 + 5 * 60;
+  g.odometerSet = true;
+  g.odometerMetres = 287654000.0;
+  g.sessionMetres = 1234500.0;
+  display.render(s, g, Page::Gps, 900500);
+  save(screen, out + "/b-gps.ppm");
+  s.basic.protection = 1;
+  display.render(s, g, Page::Gps, 925000);
+  save(screen, out + "/c-gps-perso-allarme.ppm");
+  NumberEditor editor;
+  editor.begin(287654, 6, 0);
+  editor.nextDigit();
+  display.renderEditor("Contachilometri del cruscotto", "km", "Solo da fermo. Solo chilometri interi.", editor);
+  save(screen, out + "/d-odometro.ppm");
   return noticesFit(screen) ? 0 : 1;
 }

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "Config.h"
+#include "GpsView.h"
 #include "Notices.h"
 #include "UiText.h"
 
@@ -58,31 +59,72 @@ void Display::useLayout(Layout layout) {
   gfx_.fillScreen(kBlack);
 }
 
-void Display::render(const BmsSnapshot& s, Page page, uint32_t nowMs) {
-  const bool cellsPage = page == Page::Cells;
-  const uint32_t dataMs = cellsPage ? s.cellsMs : s.basicMs;
-  const bool hasData = s.hasBasic && (!cellsPage || s.hasCells);
-  const bool stale = nowMs - dataMs > (cellsPage ? config::kStaleMs + config::kCellsPeriodMs : config::kStaleMs);
-
-  gfx_.startWrite();
-  if (!s.hasBasic) {
-    useLayout(Layout::Status);
-    drawStatus(s);
-  } else if (cellsPage) {
-    useLayout(Layout::Cells);
-    drawCells(s, stale);
-  } else {
-    useLayout(Layout::Battery);
-    drawBattery(s, stale);
+const char* pageName(Page page) {
+  switch (page) {
+    case Page::Battery: return "BATTERIA";
+    case Page::Cells: return "CELLE";
+    case Page::Gps: return "GPS";
   }
-  drawHeader(s, hasData, dataMs, nowMs);
-  drawFooter(page, s.hasBasic);
+  return "?";
+}
+
+Page nextPage(Page page) { return static_cast<Page>((static_cast<uint8_t>(page) + 1) % kPageCount); }
+Page previousPage(Page page) { return static_cast<Page>((static_cast<uint8_t>(page) + kPageCount - 1) % kPageCount); }
+
+void Display::render(const BmsSnapshot& s, const GpsView& gps, Page page, uint32_t nowMs) {
+  gfx_.startWrite();
+  if (page == Page::Gps) {
+    useLayout(gps.enabled ? Layout::Gps : Layout::GpsOff);
+    drawGps(gps, nowMs);
+    drawHeader(gpsStatus(gps, nowMs), gps.everFixed, gps.fixMs, nowMs);
+  } else {
+    const bool cellsPage = page == Page::Cells;
+    const uint32_t dataMs = cellsPage ? s.cellsMs : s.basicMs;
+    const bool stale = nowMs - dataMs > (cellsPage ? config::kStaleMs + config::kCellsPeriodMs : config::kStaleMs);
+    if (!s.hasBasic) {
+      useLayout(Layout::Status);
+      drawStatus(s);
+    } else if (cellsPage) {
+      useLayout(Layout::Cells);
+      drawCells(s, stale);
+    } else {
+      useLayout(Layout::Battery);
+      drawBattery(s, stale);
+    }
+    drawHeader(statusView(s, nowMs, config::kStaleMs), s.hasBasic && (!cellsPage || s.hasCells), dataMs, nowMs);
+  }
+  // Gli avvisi della batteria restano visibili su ogni pagina.
   if (s.hasBasic) drawNotice(s, nowMs - s.basicMs > config::kStaleMs, nowMs);
+  drawFooter(pageName(previousPage(page)), page == Page::Gps ? "ODO" : "LUCE", pageName(nextPage(page)));
   gfx_.endWrite();
 }
 
-void Display::drawHeader(const BmsSnapshot& s, bool hasData, uint32_t dataMs, uint32_t nowMs) {
-  const StatusView view = statusView(s, nowMs, config::kStaleMs);
+void Display::renderEditor(const char* title, const char* unit, const char* hint, const NumberEditor& editor) {
+  char digits[16];
+  char cursor[16];
+  editor.format(digits, cursor, sizeof(digits));
+  gfx_.startWrite();
+  useLayout(Layout::Editor);
+  field(kFirstBody, 160, 8, 316, &fonts::DejaVu18, lgfx::top_center, kCyan, kBlack, title);
+  // Una cifra per campo: la posizione resta fissa e il cursore e' il colore.
+  const int count = static_cast<int>(strlen(digits));
+  const int step = 32;
+  const int left = 160 - count * step / 2 + step / 2;
+  for (int i = 0; i < count && i < 9; ++i) {
+    const char one[] = {digits[i], '\0'};
+    const bool selected = cursor[i] == '^';
+    field(kFirstBody + 1 + i, left + i * step, 58, 30, &fonts::DejaVu40, lgfx::top_center, selected ? kBlack : kWhite,
+          selected ? kCyan : kBlack, one);
+  }
+  field(kFirstBody + 10, 160, 112, 316, &fonts::DejaVu24, lgfx::top_center, kWhite, kBlack, unit);
+  field(kFirstBody + 11, 160, 156, 316, &fonts::DejaVu12, lgfx::top_center, kAmber, kBlack, hint);
+  field(kFirstBody + 12, 160, 180, 316, &fonts::DejaVu12, lgfx::top_center, kGrey, kBlack,
+        "30 s senza premere: annulla");
+  drawFooter("+1", "OK", "CIFRA");
+  gfx_.endWrite();
+}
+
+void Display::drawHeader(const StatusView& view, bool hasData, uint32_t dataMs, uint32_t nowMs) {
   const uint16_t color = view.health == Health::Good ? kGreen : view.health == Health::Bad ? kRed : kAmber;
   const uint16_t ink = color == kRed ? kWhite : kBlack;
   if (!fields_[kState].drawn || fields_[kState].background != color) {
@@ -102,23 +144,75 @@ void Display::drawHeader(const BmsSnapshot& s, bool hasData, uint32_t dataMs, ui
   field(kAge, 314, 5, 148, &fonts::DejaVu18, lgfx::top_right, ink, color, text);
 }
 
-void Display::drawFooter(Page page, bool pagesAvailable) {
-  if (!pagesAvailable) return;
-  const bool battery = page == Page::Battery;
-  const FieldId ids[] = {kButtonA, kButtonC};
-  const int centers[] = {kButtonX[0], kButtonX[2]};
-  const char* labels[] = {"BATTERIA", "CELLE"};
-  const bool active[] = {battery, !battery};
-  for (int i = 0; i < 2; ++i) {
-    const uint16_t background = active[i] ? kCyan : kDark;
-    if (!fields_[ids[i]].drawn || fields_[ids[i]].background != background) {
-      gfx_.fillRect(centers[i] - 58, kFooterTop, 116, 240 - kFooterTop, background);
+void Display::drawFooter(const char* a, const char* b, const char* c) {
+  const FieldId ids[] = {kButtonA, kButtonB, kButtonC};
+  const char* labels[] = {a, b, c};
+  const int widths[] = {116, 66, 116};
+  for (int i = 0; i < 3; ++i) {
+    // I riquadri hanno sempre lo stesso sfondo: basta pulirli quando cambia il testo.
+    if (!fields_[ids[i]].drawn || strcmp(fields_[ids[i]].text, labels[i]) != 0) {
+      gfx_.fillRect(kButtonX[i] - widths[i] / 2, kFooterTop, widths[i], 240 - kFooterTop, kDark);
+      fields_[ids[i]].drawn = false;
     }
-    field(ids[i], centers[i], kFooterTop + 5, 0, &fonts::DejaVu18, lgfx::top_center, active[i] ? kBlack : kWhite,
-          background, labels[i]);
+    field(ids[i], kButtonX[i], kFooterTop + 5, 0, &fonts::DejaVu18, lgfx::top_center, kWhite, kDark, labels[i]);
   }
-  if (!fields_[kButtonB].drawn) gfx_.fillRect(kButtonX[1] - 33, kFooterTop, 66, 240 - kFooterTop, kDark);
-  field(kButtonB, kButtonX[1], kFooterTop + 5, 0, &fonts::DejaVu18, lgfx::top_center, kWhite, kDark, "LUCE");
+}
+
+void Display::drawGps(const GpsView& g, uint32_t nowMs) {
+  const bool fresh = gpsFresh(g, nowMs);
+  const uint16_t normal = fresh ? kWhite : kGrey;
+  char text[40];
+  char number[16];
+  char other[16];
+  if (!g.enabled) {
+    const char* lines[] = {"Modulo GPS non configurato", "Vedi docs/m2-gps-odometer.md"};
+    field(kFirstBody, 160, 80, 316, &fonts::DejaVu18, lgfx::top_center, kWhite, kBlack, lines[0]);
+    field(kFirstBody + 1, 160, 108, 316, &fonts::DejaVu12, lgfx::top_center, kAmber, kBlack, lines[1]);
+    return;
+  }
+  // Velocita' solo se attuale: un numero vecchio qui sarebbe pericoloso.
+  if (fresh) {
+    snprintf(text, sizeof(text), "%ld", static_cast<long>((g.speedMmS * 36L + 5000) / 10000));
+  } else {
+    snprintf(text, sizeof(text), "--");
+  }
+  gfx_.setClipRect(0, kHeaderHeight, 160, 74);
+  field(kFirstBody, 154, 28, 150, &fonts::DejaVu72, lgfx::top_right, normal, kBlack, text);
+  gfx_.clearClipRect();
+  field(kFirstBody + 1, 164, 66, 60, &fonts::DejaVu18, lgfx::top_left, normal, kBlack, "km/h");
+
+  snprintf(text, sizeof(text), "%u sat", g.satellites);
+  field(kFirstBody + 2, 314, 34, 90, &fonts::DejaVu18, lgfx::top_right, normal, kBlack, text);
+  if (g.hdopCenti > 0) {
+    formatMilli(number, sizeof(number), g.hdopCenti * 10, 1);
+    snprintf(text, sizeof(text), "HDOP %s", number);
+  } else {
+    snprintf(text, sizeof(text), "HDOP --");
+  }
+  field(kFirstBody + 3, 314, 80, 96, &fonts::DejaVu12, lgfx::top_right, normal, kBlack, text);
+  if (g.timeValid) {
+    formatUtcTime(text, sizeof(text), g.utcSeconds);
+  } else {
+    snprintf(text, sizeof(text), "--:-- UTC");
+  }
+  field(kFirstBody + 4, 314, 58, 90, &fonts::DejaVu12, lgfx::top_right, normal, kBlack, text);
+
+  if (g.odometerSet) {
+    snprintf(text, sizeof(text), "Odo ~%lu km", static_cast<unsigned long>(g.odometerMetres / 1000));
+  } else {
+    snprintf(text, sizeof(text), "Odo da impostare");
+  }
+  field(kFirstBody + 5, 160, 103, 316, &fonts::DejaVu24, lgfx::top_center, g.odometerSet ? kWhite : kAmber, kBlack, text);
+  snprintf(text, sizeof(text), "Da acceso %.1f km", g.sessionMetres / 1000);
+  field(kFirstBody + 6, 160, 132, 316, &fonts::DejaVu18, lgfx::top_center, kWhite, kBlack, text);
+  if (g.everFixed) {
+    formatDegrees(number, sizeof(number), g.position.latE7, 'N', 'S');
+    formatDegrees(other, sizeof(other), g.position.lonE7, 'E', 'W');
+    snprintf(text, sizeof(text), "%s  %s", number, other);
+  } else {
+    snprintf(text, sizeof(text), "posizione sconosciuta");
+  }
+  field(kFirstBody + 7, 160, 159, 316, &fonts::DejaVu18, lgfx::top_center, normal, kBlack, text);
 }
 
 void Display::drawNotice(const BmsSnapshot& s, bool stale, uint32_t nowMs) {
@@ -143,13 +237,13 @@ void Display::drawNotice(const BmsSnapshot& s, bool stale, uint32_t nowMs) {
 
 void Display::drawStatus(const BmsSnapshot& s) {
   const char* title = s.state == LinkState::Retrying || s.state == LinkState::Disconnected ? s.detail : stateTitle(s.state);
-  field(kFirstBody, 160, 52, 316, &fonts::DejaVu18, lgfx::top_center, kWhite, kBlack, title);
-  field(kFirstBody + 1, 160, 82, 316, &fonts::DejaVu18, lgfx::top_center, kCyan, kBlack, BMS_NAME);
+  field(kFirstBody, 160, 40, 316, &fonts::DejaVu18, lgfx::top_center, kWhite, kBlack, title);
+  field(kFirstBody + 1, 160, 66, 316, &fonts::DejaVu18, lgfx::top_center, kCyan, kBlack, BMS_NAME);
   const char* hints[] = {"Chiudi l'app BMS sul telefono:", "la batteria accetta un solo", "collegamento alla volta."};
   for (int i = 0; i < 3; ++i) {
-    field(kFirstBody + 2 + i, 160, 132 + i * 26, 316, &fonts::DejaVu18, lgfx::top_center, kAmber, kBlack, hints[i]);
+    field(kFirstBody + 2 + i, 160, 104 + i * 25, 316, &fonts::DejaVu18, lgfx::top_center, kAmber, kBlack, hints[i]);
   }
-  field(kFirstBody + 5, 160, 222, 0, &fonts::DejaVu12, lgfx::top_center, kGrey, kBlack, "SCBB " SCBB_VERSION);
+  field(kFirstBody + 5, 160, 190, 0, &fonts::DejaVu12, lgfx::top_center, kGrey, kBlack, "SCBB " SCBB_VERSION);
 }
 
 void Display::drawBattery(const BmsSnapshot& s, bool stale) {

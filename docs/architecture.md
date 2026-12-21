@@ -16,7 +16,11 @@
 |---|---|---|
 | `lib/jbd` | Frame e decodifica del protocollo JBD | no |
 | `lib/bordo_core` | Scelta del BMS, ritmo delle richieste, riconnessione, avvisi, testi | no |
+| `lib/gnss` | Frasi NMEA, filtro della distanza, odometro | no |
+| `lib/common` | CRC e inserimento di numeri | no |
 | `src/BmsBleClient` | Bluetooth, task `bms` sul core 0 | sì |
+| `src/GpsReceiver` | UART2 in sola ricezione | sì |
+| `src/OdometerStore` | Odometro nella memoria interna (NVS) | sì |
 | `src/Display` | Interfaccia 320x240 | solo M5GFX, disegnabile anche su PC |
 | `src/main` | Avvio, pulsanti, ridisegno | sì |
 
@@ -28,6 +32,11 @@ BMS --BLE--> callback NimBLE --coda--> task "bms" --mutex--> BmsSnapshot --copia
 
 La callback NimBLE copia soltanto. Il task `bms` ricompone, valida, decodifica e decide le riconnessioni. Il loop
 principale legge una copia dello stato e non aspetta mai il Bluetooth.
+
+Il GPS viene letto nel loop principale: a 9600 baud arrivano meno di mille caratteri al secondo e il buffer ne tiene
+1024, quindi non serve un altro task.
+
+**Posizione e log:** la posizione appare sul display ma non viene mai scritta sulla seriale.
 
 ## Controlli automatici
 

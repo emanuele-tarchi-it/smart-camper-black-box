@@ -161,7 +161,7 @@ void Display::drawHeader(const StatusView& view, bool hasData, uint32_t dataMs, 
   } else {
     text[0] = '\0';
   }
-  field(kAge, 314, 5, 148, &fonts::DejaVu18, lgfx::top_right, ink, color, text);
+  field(kAge, 314, 5, hasData ? 148 : 0, &fonts::DejaVu18, lgfx::top_right, ink, color, text);
 }
 
 void Display::drawFooter(const char* a, const char* b, const char* c) {

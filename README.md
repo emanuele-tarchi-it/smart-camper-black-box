@@ -1,5 +1,7 @@
 # Computer di bordo camper
 
+**Ideato e creato da Emanuele Tarchi**
+
 **Milestone M1: dati reali del BMS sul display.** Un M5Stack Core Basic legge via Bluetooth la batteria servizi
 LiFePO4 da 320 Ah (BMS JBD/Xiaoxiang) e mostra carica, corrente e tensione.
 
@@ -88,3 +90,11 @@ Se resta su "Il BMS non risponde", conserva le righe `RAW` ed `ERR` del log e ve
 
 Codice, test e documentazione di M1 sono stati scritti con Claude (Anthropic) su specifiche di Emanuele. La revisione
 di Emanuele e Marvin è richiesta prima di qualunque merge.
+
+## Licenza
+
+Copyright © 2026 Emanuele Tarchi
+
+Questo programma è software libero, distribuito con licenza GNU General Public License versione 3 o, a tua scelta,
+qualunque versione successiva (`GPL-3.0-or-later`). È distribuito senza alcuna garanzia. Il testo completo è in
+[LICENSE](LICENSE). Le librerie usate mantengono le rispettive licenze.

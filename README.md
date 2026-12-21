@@ -137,6 +137,11 @@ anni di viaggi.
 
 ## Compilazione e test
 
+> [!NOTE]
+> **Stato attuale:** il firmware M1 è in revisione nella PR n. 1, sul branch `feature/m1-bms-display`.
+> I comandi di compilazione qui sotto funzionano da quel branch; in `main` arriveranno dopo la prova
+> su hardware reale.
+
 Il progetto usa **PlatformIO** con framework Arduino.
 
 ```bash

@@ -25,9 +25,34 @@ const char* stateTitle(LinkState state) {
     case LinkState::Connecting: return "MI COLLEGO";
     case LinkState::WaitingData: return "ATTENDO DATI";
     case LinkState::Connected: return "CONNESSO";
+    case LinkState::Disconnected: return "DISCONNESSO";
     case LinkState::Retrying: return "RIPROVO";
   }
   return "?";
+}
+
+StatusView statusView(const BmsSnapshot& s, uint32_t nowMs, uint32_t staleMs) {
+  StatusView view;
+  view.health = Health::Busy;
+  snprintf(view.title, sizeof(view.title), "%s", stateTitle(s.state));
+  switch (s.state) {
+    case LinkState::Connected:
+      view.health = Health::Good;
+      if (!s.hasBasic || nowMs - s.basicMs > staleMs) {
+        view.health = Health::Bad;
+        snprintf(view.title, sizeof(view.title), "DATI VECCHI");
+      }
+      break;
+    case LinkState::Retrying: {
+      view.health = Health::Bad;
+      const int32_t left = static_cast<int32_t>(s.retryAtMs - nowMs);
+      snprintf(view.title, sizeof(view.title), "%s %ld s", stateTitle(s.state), left > 0 ? (left + 999L) / 1000 : 0L);
+      break;
+    }
+    case LinkState::Disconnected: view.health = Health::Bad; break;
+    default: break;
+  }
+  return view;
 }
 
 void formatMilli(char* out, size_t size, int32_t value, uint8_t decimals, bool plusSign) {

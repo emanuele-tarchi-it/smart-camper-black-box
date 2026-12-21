@@ -1,0 +1,14 @@
+# Roadmap
+
+"Provata" vuol dire su M5Stack e camper reali. Finora nessuna milestone lo è.
+
+| Milestone | Codice | Test nativi | Compila | Provata su hardware |
+|---|---|---|---|---|
+| **M1** Batteria sul display | scritto, PR n. 1 | sì | sì | **no**, prova prevista |
+| **M1b** Robustezza BMS | scritto, in revisione | sì | sì | **no** |
+| **M2** GPS e odometro | da scrivere | | | no |
+| **M3** Diario e rifornimenti | da scrivere | | | no |
+| **M4** Distributori | da progettare | | | no |
+| **M5** Esportazione | non iniziata | | | no |
+
+Le PR sono impilate: ognuna parte dalla precedente. Vanno unite in ordine, dalla M1 in poi.

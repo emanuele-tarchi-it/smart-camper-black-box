@@ -1,0 +1,35 @@
+# Architettura
+
+## Principi
+
+- **Sola lettura sul BMS.** `lib/jbd` conosce due richieste, `0x03` e `0x04`, e non offre modo di inviare altri byte.
+  In tutto il firmware c'è un solo punto che scrive su FF02: `BmsBleClient::send`.
+- **Local-first.** Nessun account, cloud o telemetria. Il Wi-Fi non viene acceso.
+- **Logica separata dall'hardware.** Tutto ciò che decide sta in `lib/` e gira anche su PC. `src/` collega le decisioni a
+  radio, display e pulsanti.
+- **Il tempo arriva da fuori.** La logica riceve i millisecondi come parametro: i test simulano ore in un istante.
+- **Un dato vecchio si vede.** Ogni valore ha un'età; quando è troppo alta diventa grigio.
+
+## Moduli
+
+| Modulo | Compito | Hardware |
+|---|---|---|
+| `lib/jbd` | Frame e decodifica del protocollo JBD | no |
+| `lib/bordo_core` | Scelta del BMS, ritmo delle richieste, riconnessione, avvisi, testi | no |
+| `src/BmsBleClient` | Bluetooth, task `bms` sul core 0 | sì |
+| `src/Display` | Interfaccia 320x240 | solo M5GFX, disegnabile anche su PC |
+| `src/main` | Avvio, pulsanti, ridisegno | sì |
+
+## Flusso dei dati
+
+```text
+BMS --BLE--> callback NimBLE --coda--> task "bms" --mutex--> BmsSnapshot --copia--> loop: Display e pulsanti
+```
+
+La callback NimBLE copia soltanto. Il task `bms` ricompone, valida, decodifica e decide le riconnessioni. Il loop
+principale legge una copia dello stato e non aspetta mai il Bluetooth.
+
+## Controlli automatici
+
+Su ogni PR: ricerca di segreti e dati personali (anche nella cronologia), test nativi, compilazione su Linux e macOS senza
+avvisi nel nostro codice, memoria usata.

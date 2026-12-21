@@ -145,6 +145,7 @@ anni di viaggi.
 - [Prova di M1 sul M5Stack e sul BMS reale](docs/m1-hardware-test.md): dal Mac, passo per passo, con i sintomi più comuni
 - [Limiti e dettagli tecnici di M1](docs/m1-technical-notes.md)
 - [Protocollo del BMS JBD, fonti e incertezze](docs/bms-jbd-protocol.md)
+- [Architettura](docs/architecture.md) e [roadmap con lo stato di ogni milestone](docs/roadmap.md)
 
 ## Compilazione e test
 

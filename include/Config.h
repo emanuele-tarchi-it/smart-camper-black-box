@@ -23,7 +23,7 @@
 #endif
 
 #ifndef SCBB_VERSION
-#define SCBB_VERSION "M1"
+#define SCBB_VERSION "M1b"
 #endif
 
 namespace config {
@@ -36,4 +36,6 @@ constexpr uint32_t kDataTimeoutMs = 10000;     // senza dati validi: riconnette
 constexpr uint32_t kStaleMs = 5000;            // oltre, i valori diventano grigi
 constexpr int32_t kIdleCurrentMa = 100;        // sotto 0,1 A: "FERMO"
 constexpr uint32_t kUiPeriodMs = 250;
+constexpr uint32_t kNoticePeriodMs = 2500;  // rotazione degli avvisi
+constexpr uint8_t kBrightness[] = {200, 70, 12};  // giorno, sera, notte
 }  // namespace config

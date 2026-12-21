@@ -23,7 +23,7 @@
 #endif
 
 #ifndef SCBB_VERSION
-#define SCBB_VERSION "M2"
+#define SCBB_VERSION "M3"
 #endif
 
 // GPIO del M5Stack su cui arriva la trasmissione del modulo GPS.
@@ -45,4 +45,7 @@ constexpr uint32_t kUiPeriodMs = 250;
 constexpr uint32_t kNoticePeriodMs = 2500;  // rotazione degli avvisi
 constexpr uint8_t kBrightness[] = {200, 70, 12};  // giorno, sera, notte
 constexpr uint32_t kEditTimeoutMs = 30000;  // inserimento abbandonato
+// microSD del Core Basic, sullo stesso bus SPI del display (documentazione M5Stack).
+constexpr uint8_t kSdCsPin = 4;
+constexpr uint32_t kSdHz = 10000000;
 }  // namespace config

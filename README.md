@@ -146,6 +146,7 @@ anni di viaggi.
 - [Limiti e dettagli tecnici di M1](docs/m1-technical-notes.md)
 - [Protocollo del BMS JBD, fonti e incertezze](docs/bms-jbd-protocol.md)
 - [GPS e odometro (M2)](docs/m2-gps-odometer.md)
+- [Diario di viaggio e rifornimenti (M3)](docs/m3-trip-diary.md)
 - [Architettura](docs/architecture.md) e [roadmap con lo stato di ogni milestone](docs/roadmap.md)
 
 ## Compilazione e test

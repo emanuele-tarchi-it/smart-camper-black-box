@@ -17,10 +17,12 @@
 | `lib/jbd` | Frame e decodifica del protocollo JBD | no |
 | `lib/bordo_core` | Scelta del BMS, ritmo delle richieste, riconnessione, avvisi, testi | no |
 | `lib/gnss` | Frasi NMEA, filtro della distanza, odometro | no |
+| `lib/diary` | Diario append-only, viaggi e soste, menu, consumi | no |
 | `lib/common` | CRC e inserimento di numeri | no |
 | `src/BmsBleClient` | Bluetooth, task `bms` sul core 0 | sì |
 | `src/GpsReceiver` | UART2 in sola ricezione | sì |
 | `src/OdometerStore` | Odometro nella memoria interna (NVS) | sì |
+| `src/SdDiary` | File del diario su microSD | sì |
 | `src/Display` | Interfaccia 320x240 | solo M5GFX, disegnabile anche su PC |
 | `src/main` | Avvio, pulsanti, ridisegno | sì |
 
@@ -36,7 +38,11 @@ principale legge una copia dello stato e non aspetta mai il Bluetooth.
 Il GPS viene letto nel loop principale: a 9600 baud arrivano meno di mille caratteri al secondo e il buffer ne tiene
 1024, quindi non serve un altro task.
 
-**Posizione e log:** la posizione appare sul display ma non viene mai scritta sulla seriale.
+Il diario scrive sulla microSD dal loop principale, nello stesso task del display: i due condividono il bus SPI e così
+non si sovrappongono mai.
+
+**Posizione e log:** la posizione appare sul display e, da M3, nel diario sulla microSD. Non viene mai scritta sulla
+seriale.
 
 ## Controlli automatici
 

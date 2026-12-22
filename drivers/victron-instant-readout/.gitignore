@@ -1,0 +1,7 @@
+.pio/
+__pycache__/
+*.btsnoop
+*.pcap
+*.pcapng
+*.log
+decode_advert

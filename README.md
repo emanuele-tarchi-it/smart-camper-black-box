@@ -142,13 +142,23 @@ anni di viaggi.
 
 ## Documentazione
 
+**La visione**
+
+- [Manifesto](docs/manifesto.md)
+- [Roadmap: nucleo, moduli e idee da non fare](docs/roadmap.md)
+- [Formato aperto `.scbb`](docs/scbb-format.md), [logbook energia](docs/energy-logbook.md),
+  [POI collaborativi](docs/community-poi.md), [LoRa mesh](docs/lora-mesh.md): progetti, non ancora codice
+
+**Quello che c'è**
+
 - [Prova di M1 sul M5Stack e sul BMS reale](docs/m1-hardware-test.md): dal Mac, passo per passo, con i sintomi più comuni
 - [Limiti e dettagli tecnici di M1](docs/m1-technical-notes.md)
 - [Protocollo del BMS JBD, fonti e incertezze](docs/bms-jbd-protocol.md)
 - [GPS e odometro (M2)](docs/m2-gps-odometer.md)
 - [Diario di viaggio e rifornimenti (M3)](docs/m3-trip-diary.md)
 - [Distributori, progetto (M4)](docs/m4-fuel-stations.md) e [decisioni aperte](docs/decisions.md)
-- [Architettura](docs/architecture.md) e [roadmap con lo stato di ogni milestone](docs/roadmap.md)
+- [Architettura, privacy e sicurezza](docs/architecture.md)
+- [Quanto M1-M4 seguono già la visione](docs/vision-alignment.md)
 
 ## Compilazione e test
 

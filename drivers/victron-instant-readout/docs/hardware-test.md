@@ -1,7 +1,7 @@
 # Prova su hardware reale
 
-**Stato: da fare, dopo M1.** Impianto di Emanuele: Orion-Tr Smart 30 A, shunt con VE.Direct (modello e portata **da
-confermare**), batteria LiFePO4 320 Ah con BMS JBD.
+**Stato: da fare, dopo M1.** Impianto di Emanuele: Orion-Tr Smart 30 A, **SmartShunt 300 A** (Bluetooth e VE.Direct), batteria
+LiFePO4 320 Ah con BMS JBD.
 
 Si legge soltanto. Non si cambia nessuna impostazione, tranne attivare l'Instant Readout, che è un'operazione fatta da te in
 VictronConnect. Niente misure con strumenti sui cavi di potenza: bastano i valori delle app. **Nessuno usa telefono o computer
@@ -12,8 +12,8 @@ mentre guida.**
 | Da annotare in privato | Perché |
 |---|---|
 | Sigla completa dell'Orion: isolato o no | cambia il codice del modello |
-| Modello dello shunt | un BMV-700 non ha Bluetooth: servirà VE.Direct. SmartShunt e BMV-712 sì |
-| Portata dello shunt, versioni firmware | per interpretare i valori |
+| Versioni firmware di SmartShunt e Orion | alcune funzioni dipendono dalla versione |
+| Che cosa è collegato all'ingresso ausiliario dello SmartShunt | trasmette una cosa sola: batteria motore, punto medio o temperatura |
 | Dove è montato lo shunt | per capire che cosa vede rispetto al BMS |
 
 ## A. Leggere un annuncio, senza scrivere firmware

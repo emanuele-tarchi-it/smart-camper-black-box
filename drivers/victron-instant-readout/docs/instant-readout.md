@@ -77,7 +77,7 @@ al capitolo sull'Instant Readout.
 | Ogni quanto cambia il contatore? | prova reale. Per ora un dato è "vecchio" dopo 10 secondi: valore provvisorio |
 | Il contatore cambia anche se i valori restano uguali? | se no, un Orion spento sembrerebbe "vecchio" pur trasmettendo |
 | VictronConnect collegato blocca gli annunci? | un progetto della community dice di sì |
-| Lo shunt di Emanuele ha il Bluetooth? | va letto il modello |
+| Lo SmartShunt 300 A si comporta come il 500 A? | prova reale. È un modello più recente del documento; la cattura della community confrontata era di un 500 A |
 | Funziona insieme alla lettura del BMS JBD? | dopo M1, su ESP32 |
 | Esiste una versione del documento più recente del 2022? | non trovata |
 

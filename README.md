@@ -253,6 +253,8 @@ Copyright © 2026 Emanuele Tarchi.
 
 Vedi il file [`LICENSE`](LICENSE) per il testo completo.
 
+I kit di terzi sono benvenuti. Per usare nome e logo ufficiali vedi [`TRADEMARK.md`](TRADEMARK.md).
+
 ---
 
 <div align="center">

@@ -16,7 +16,7 @@ Sono simulazioni sui commit del 22 dicembre. Una correzione vera può toccare al
 
 **Regola: usare sempre "Create a merge commit". Mai "Squash and merge" o "Rebase and merge"** per la pila.
 
-## Prima decisione: quanto unire
+## Quanto unire
 
 La roadmap della PR n. 8 chiede una prova reale **prima** di unire M2 (G4) e M3 (G5). L'ordine deciso ora unisce la pila dopo M1. Le
 due cose non coincidono.
@@ -27,11 +27,12 @@ due cose non coincidono.
 | **B. Tutta la pila, a due condizioni** | una base sola, roadmap pubblica, niente propagazioni | `main` contiene codice non provato: va detto chiaramente |
 | C. Rifare la PR dei documenti senza la pila | documenti subito pubblici | lavoro doppio, due versioni da allineare |
 
-**Raccomandazione [P]: B**, con queste condizioni:
+**Deciso da Emanuele [E]: B**, sempre con *merge commit*. Condizioni:
 
-1. il [privacy gate di M3](m3-privacy-gate.md) è deciso e realizzato **prima** di unire la PR n. 6. Nell'ordine deciso viene dopo: qui
-   serve anticiparne la parte minima, altrimenti `main` conterrebbe un firmware che può scrivere posizioni in chiaro;
-2. la checklist di M1 si ripete sul firmware finale. La release porta il numero del punto **provato**, non di tutto `main`.
+1. il [privacy gate di M3](m3-privacy-gate.md) è realizzato **prima** di unire la PR n. 6, altrimenti `main` conterrebbe un firmware che può scrivere
+   posizioni in chiaro;
+2. la checklist di M1 si ripete sul firmware finale. Release e stato pubblico riguardano solo ciò che è **realmente provato**, non tutto
+   `main`.
 
 Che cosa resta spento di norma: il **GPS**, perché il pin non è configurato. Il **diario** invece si attiva appena c'è una microSD.
 
@@ -43,7 +44,7 @@ Che cosa resta spento di norma: il **GPS**, perché il pin non è configurato. I
 | **1** | **n. 1** M1 → `main` | correzioni della prova in M1; CI verde | propaga le correzioni; cambia la base della n. 4 in `main` |
 | **2** | **n. 4** M1b → `main` | M1b caricata e provata sul BMS: allarmi, riconnessione | **release**; cambia la base della n. 5 |
 | **3** | **n. 5** M2 → `main` | il firmware **senza** GPS supera ancora la checklist M1 | cambia la base della n. 6 |
-| 🔒 | | **decisione e correzione sul privacy gate** | |
+| 🔒 | | **privacy gate realizzato** | |
 | **4** | **n. 6** M3 → `main` | gate superato; prova senza microSD e con una scheda vuota | cambia la base della n. 7 |
 | **5** | **n. 7** M4 → `main` | CI verde: è solo logica, non entra nel firmware | cambia la base della n. 8 |
 | **6** | **n. 8** documenti → `main` | aggiornare la roadmap: PR n. 9, 10, 11, nuovo ordine, risultati di M1 | firmware finale ricaricato, checklist M1 ripetuta |

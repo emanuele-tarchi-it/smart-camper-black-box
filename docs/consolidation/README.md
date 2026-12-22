@@ -28,11 +28,11 @@ fa fede la roadmap.
 
 ## Ordine deciso [E]
 
-M1 reale → unione ordinata e release onesta → M1c, profili e frame reali → alimentazione e installazione → privacy gate → V1 Victron
-reale e A1 Android reale → da 3 a 5 tester veri.
+M1 reale → unione ordinata e release onesta, con il privacy gate **prima di M3** → M1c, profili e frame reali → alimentazione e
+installazione → V1 Victron reale e A1 Android reale → da 3 a 5 tester veri.
 
-**Differenza dalla roadmap della PR n. 8:** lì, dopo M1c, vengono M6 (energia) e M5 (`.scbb`). Il nuovo ordine le sposta dopo. La
-roadmap va aggiornata quando si unisce.
+**Differenza dalla roadmap della PR n. 8:** lì, dopo M1c, vengono M6 (energia) e M5 (`.scbb`). Emanuele ha confermato che
+vengono più avanti. La roadmap va aggiornata quando si unisce.
 
 ## I primi tre passi dopo M1
 
@@ -62,19 +62,26 @@ Confronto con ciò che ha chiesto Emanuele:
 | Nome e logo ufficiali con requisiti pubblici e verificabili | sì, dieci criteri proposti |
 | VanLibre non è un marchio registrato | sì |
 | Garanzia: comunità, montaggio errato e diritti di legge distinti | sì |
-| Denominazione "Official / Certified" | **divergenza:** la PR propone solo "Official", perché "certificato" può far pensare a una certificazione di legge |
+| Denominazione | solo "Official": **deciso [E]** |
 
 **Rischio aperto:** altre attività del mondo camper usano già un nome uguale o molto simile. I registri ufficiali non sono stati
 consultati. Va verificato **prima** di stampare o vendere qualunque cosa con quel nome.
 
-## Decisioni che restano di Emanuele
+## Decisioni prese da Emanuele il 22 dicembre 2026 [E]
 
-| N. | Decisione | Raccomandazione [P] | Blocca |
-|---|---|---|---|
-| 1 | Unire tutta la pila dopo M1, o fermarsi a M1b? | tutta, con due condizioni: [piano](merge-plan.md) | l'unione |
-| 2 | Privacy gate di M3: quale opzione, e **prima** dell'unione di M3? | opzione A, sì | l'unione di M3 e dei documenti |
-| 3 | Dopo M1c, spostare M6 e M5 in fondo? | sì, come da nuovo ordine | la roadmap |
-| 4 | "Official" o "Official / Certified"? | solo Official | la PR n. 11 |
-| 5 | Verificare il nome con un consulente | sì, prima di ogni spesa sul marchio | kit e logo |
-| 6 | Dove tenere la chiave Victron | solo sul telefono | V2, non V1 |
-| 7 | Chi sono i tester e che cosa ricevono | persone con BMS diversi, istruzioni scritte | ultimo passo |
+| Tema | Decisione |
+|---|---|
+| Privacy gate di M3 | **prima** di unire M3; posizioni non salvate di norma ([opzione A](m3-privacy-gate.md)) |
+| Unione | tutta la pila, con *merge commit*, mai *squash* ([opzione B](merge-plan.md)) |
+| Release e stato pubblico | solo ciò che è **realmente provato** |
+| Energia (M6) e `.scbb` (M5) | più avanti, dopo i passi dell'ordine deciso |
+| Denominazione dei kit | solo **"Official"**, mai "Certified" |
+| Nome VanLibre | verificarlo prima di spenderci soldi |
+| Adesso | nessuna funzione nuova e nessuna unione finché M1 non è provata su hardware reale |
+
+## Ancora aperte, senza fretta
+
+| Tema | Raccomandazione [P] | Blocca |
+|---|---|---|
+| Dove tenere la chiave Victron | solo sul telefono | V2, non V1 |
+| Chi sono i tester e che cosa ricevono | persone con BMS diversi, istruzioni scritte | ultimo passo |

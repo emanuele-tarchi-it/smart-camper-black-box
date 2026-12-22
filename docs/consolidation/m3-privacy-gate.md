@@ -1,6 +1,7 @@
 # Privacy gate di M3
 
-**Proposta, non realizzata.** Serve una decisione di Emanuele prima di toccare il codice.
+**Deciso da Emanuele il 22 dicembre 2026, non ancora realizzato:** opzione A, prima di unire M3. Il codice si tocca solo dopo la prova
+M1. I dettagli tecnici sotto restano una proposta.
 
 ## Il problema
 
@@ -26,7 +27,7 @@ Nessuno lo sta usando. Il momento giusto per correggere è adesso, prima che ent
 | C. Aspettare il vault cifrato | soluzione definitiva | da progettare e provare sull'ESP32; blocca la pila e i documenti |
 | D. Unire così, con l'avviso | nessun lavoro | contraddice una decisione presa; un avviso non protegge |
 
-**Raccomandazione [P]: A adesso, C dopo.** A non sostituisce la cifratura: riduce il danno finché non c'è.
+**Deciso [E]: A**, prima di unire M3. **Proposta [P]:** C più avanti. A non sostituisce la cifratura: riduce il danno finché non c'è.
 
 ## Che cosa cambierebbe con A
 
@@ -38,7 +39,7 @@ Nessuno lo sta usando. Il momento giusto per correggere è adesso, prima che ent
 - La futura ricerca dei distributori usa la posizione del momento: non richiede di salvarla.
 
 **Attivazione:** con un'opzione di compilazione è minima, ma solo chi compila può scegliere. Con una voce di menu è più giusta e richiede
-più codice. **Proposta:** compilazione adesso, menu insieme al vault.
+più codice. **Proposta:** compilazione con il gate, menu insieme al vault.
 
 ## Il gate è superato quando
 

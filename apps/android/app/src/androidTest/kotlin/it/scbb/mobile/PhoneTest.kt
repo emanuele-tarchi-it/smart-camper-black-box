@@ -44,7 +44,7 @@ class PhoneTest {
             device.findObject(By.scrollable(true))?.scroll(if (attempt < 5) Direction.DOWN else Direction.UP, 0.6f)
         }
         shot("errore")
-        throw AssertionError("Non trovo: $text")
+        throw AssertionError("Non trovo: $text\nSullo schermo:\n${visible()}")
     }
 
     private fun tap(text: String) {
@@ -52,8 +52,13 @@ class PhoneTest {
         device.waitForIdle(1500)
     }
 
+    /** Testi e posizioni sullo schermo: nei log della CI si controlla cosi' anche l'impaginazione. */
+    private fun visible() = device.findObjects(By.text(java.util.regex.Pattern.compile("(?s).+")))
+        .joinToString("\n") { try { "${it.visibleBounds.toShortString()} ${it.text}" } catch (_: Exception) { "-" } }
+
     private fun shot(name: String) {
         SystemClock.sleep(900)
+        println("SCHERMATA $name ${device.displayWidth}x${device.displayHeight}\n${visible()}")
         val folder = File(context.filesDir, "shots").apply { mkdirs() }
         File(folder, "$name.png").outputStream().use { instrumentation.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
@@ -112,7 +117,7 @@ class PhoneTest {
         tap("Viaggio")
         onMain { Node.correctOdometer(50_000) }
         tap("Avvia viaggio")
-        find("In attesa del segnale")
+        find("Ferma viaggio")
         val gps = context.getSystemService(LocationManager::class.java)
         @Suppress("DEPRECATION")
         gps.addTestProvider(LocationManager.GPS_PROVIDER, false, false, false, false, true, true, true, Criteria.POWER_LOW, Criteria.ACCURACY_FINE)

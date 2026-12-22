@@ -145,5 +145,8 @@ private class Request(val names: Array<String>, val title: String, val why: Stri
 private val DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
 fun dateText(seconds: Long): String = if (seconds <= 0) "ora sconosciuta" else DATE.withZone(ZoneId.systemDefault()).format(Instant.ofEpochSecond(seconds))
 fun minutesText(minutes: Long) = if (minutes < 60) "$minutes min" else "${minutes / 60} h ${minutes % 60} min"
-fun kmText(metres: Double) = "%.1f km".format(metres / 1000)
+fun kmText(metres: Double) = "%.1f km".it(metres / 1000)
 fun ageText(ms: Long) = if (ms < 60_000) "${ms / 1000} s" else minutesText(ms / 60_000)
+
+/** L'app e' in italiano anche se il telefono e' impostato in un'altra lingua. */
+fun String.it(vararg values: Any?): String = format(java.util.Locale.ITALY, *values)

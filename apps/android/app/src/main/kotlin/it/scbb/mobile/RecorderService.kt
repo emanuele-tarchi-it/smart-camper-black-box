@@ -125,7 +125,7 @@ class RecorderService : Service(), LocationListener {
     /** Nessuna posizione nella notifica: si legge anche a telefono bloccato. */
     private fun notification(): Notification {
         val parts = buildList {
-            if (recordingTrip) add("Viaggio: %.1f km, %s".format(Node.tripMetres / 1000, Node.gps.label.lowercase()))
+            if (recordingTrip) add("Viaggio: %.1f km, %s".it(Node.tripMetres / 1000, Node.gps.label.lowercase()))
             if (Node.bms.active) add(Node.bms.battery?.let { "Batteria ${it.soc}%" } ?: Node.bms.status.label)
         }
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)

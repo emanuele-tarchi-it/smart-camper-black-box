@@ -230,14 +230,14 @@ private fun Reading(r: BatteryReading, fresh: Boolean, age: Long, now: Long) {
     Section {
         Text("${r.soc}%", style = MaterialTheme.typography.displayLarge, color = color)
         LinearProgressIndicator({ r.soc / 100f }, Modifier.fillMaxWidth())
-        Line("Capacita'", "%.1f di %.0f Ah".format(r.remainingAh, r.nominalAh), color)
+        Line("Capacita'", "%.1f di %.0f Ah".it(r.remainingAh, r.nominalAh), color)
         Line(
             when (r.flow()) { BatteryReading.Flow.Charging -> "In carica"; BatteryReading.Flow.Discharging -> "In uso"; BatteryReading.Flow.Idle -> "A riposo" },
-            "%.0f W".format(Math.abs(r.watts)), color,
+            "%.0f W".it(Math.abs(r.watts)), color,
         )
-        Line("Corrente", "%+.2f A".format(r.amps), color)
-        Line("Tensione", "%.2f V".format(r.volts), color)
-        Line("Temperatura", r.temperatures.joinToString("  ") { "%.1f".format(it) }.ifEmpty { "--" } + " °C", color)
+        Line("Corrente", "%+.2f A".it(r.amps), color)
+        Line("Tensione", "%.2f V".it(r.volts), color)
+        Line("Temperatura", r.temperatures.joinToString("  ") { "%.1f".it(it) }.ifEmpty { "--" } + " °C", color)
         Line("Eta' dei dati", ageText(age), color)
     }
     val cells = Node.bms.cells ?: return
@@ -258,8 +258,8 @@ private fun LastDay() {
     val t = totals ?: return
     Section("Energia, ultime 24 ore") {
         if (t.seconds == 0L) return@Section Hint("Nessun dato registrato. Si registra mentre il BMS e' collegato.")
-        Line("Entrata", "%.0f Wh".format(t.whIn))
-        Line("Uscita", "%.0f Wh".format(t.whOut))
+        Line("Entrata", "%.0f Wh".it(t.whIn))
+        Line("Uscita", "%.0f Wh".it(t.whOut))
         Hint("Solo nei ${minutesText(t.seconds / 60)} registrati, dati presenti al ${t.coverage}%. Il resto della giornata non e' stimato.")
     }
 }
@@ -275,8 +275,8 @@ fun TripScreen() = Page {
         Section {
             Text(kmText(Node.tripMetres), style = MaterialTheme.typography.displayMedium)
             Line("GPS", Node.gps.label, if (Node.gps == GpsState.Active) Good else Warn)
-            Node.accuracy?.let { Line("Precisione", "%.0f m".format(it)) }
-            Node.speedKmh?.let { Line("Velocita'", "%.0f km/h".format(it)) }
+            Node.accuracy?.let { Line("Precisione", "%.0f m".it(it)) }
+            Node.speedKmh?.let { Line("Velocita'", "%.0f km/h".it(it)) }
             view.openTrip?.let { Line("Partenza", dateText(it.start.seconds)) }
             view.openStop?.let { Line("Sosta candidata dalle", dateText(it.at.seconds)) }
             if (Node.bridgedMetres > 0) Hint("Di cui ${kmText(Node.bridgedMetres)} in linea retta, dove mancava il segnale.")
@@ -294,7 +294,7 @@ fun TripScreen() = Page {
 private fun OdometerSection() = Section("Chilometri del camper") {
     var text by rememberSaveable { mutableStateOf("") }
     val km = Node.odometer.km
-    Line(if (km == null) "Non impostati" else "Stima", km?.let { "%,d km".format(it) } ?: "--")
+    Line(if (km == null) "Non impostati" else "Stima", km?.let { "%,d km".it(it) } ?: "--")
     Hint(if (km == null) "Inserisci i chilometri letti sul cruscotto." else "Ultimo valore inserito piu' i viaggi registrati. Se guidi senza registrare, correggilo.")
     NumberField("Chilometri sul cruscotto", text) { text = it }
     val value = text.toLongOrNull()?.takeIf { it in 1..2_000_000 }
@@ -324,17 +324,17 @@ fun FuelScreen() = Page {
 private fun RefuelCard(refuel: Refuel, edit: () -> Unit) = Section {
     val d = refuel.data
     Text(dateText(refuel.at.seconds), style = MaterialTheme.typography.titleMedium)
-    refuel.at.odometerKm?.let { Line("Km stimati", "%,d".format(it)) }
-    Line("Litri", d.litres?.let { "%.2f".format(it) } ?: "--")
-    Line("Costo", d.cost?.let { "%.2f €".format(it) } ?: "--")
-    Line("Km reali", d.odometerKm?.let { "%,d".format(it) } ?: "--")
+    refuel.at.odometerKm?.let { Line("Km stimati", "%,d".it(it)) }
+    Line("Litri", d.litres?.let { "%.2f".it(it) } ?: "--")
+    Line("Costo", d.cost?.let { "%.2f €".it(it) } ?: "--")
+    Line("Km reali", d.odometerKm?.let { "%,d".it(it) } ?: "--")
     Line("Pieno", d.full?.let { if (it) "si'" else "no" } ?: "--")
-    d.pricePerLitre?.let { Line("Prezzo", "%.3f €/l".format(it)) }
+    d.pricePerLitre?.let { Line("Prezzo", "%.3f €/l".it(it)) }
     if (!refuel.pending) {
         val stats = Node.view.fuelStats(refuel.id)
         if (stats != null) {
-            Line("Consumo", "%.1f l/100 km".format(stats.litresPer100Km))
-            Line("Costo al km", "%.2f €".format(stats.costPerKm))
+            Line("Consumo", "%.1f l/100 km".it(stats.litresPer100Km))
+            Line("Costo al km", "%.2f €".it(stats.costPerKm))
             Hint("Su ${stats.km} km, da pieno a pieno.")
         } else if (d.full == true) {
             Hint("Consumo non calcolabile: serve un pieno precedente completo, senza rifornimenti incompleti in mezzo.")

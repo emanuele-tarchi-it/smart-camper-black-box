@@ -157,8 +157,8 @@ fun ArchiveScreen(archive: Scbb.Archive, close: () -> Unit) = Page {
         archive.generator?.let { Line("Creato da", it) }
         val energy = EnergyTotals.of(archive.energy)
         if (energy.seconds > 0) {
-            Line("Energia in entrata", "%.0f Wh".format(energy.whIn))
-            Line("Energia in uscita", "%.0f Wh".format(energy.whOut))
+            Line("Energia in entrata", "%.0f Wh".it(energy.whIn))
+            Line("Energia in uscita", "%.0f Wh".it(energy.whOut))
         }
         archive.warnings.forEach { Text(it, color = MaterialTheme.colorScheme.error) }
     }
@@ -196,7 +196,7 @@ private fun Timeline(view: DiaryView) {
             add(Item(it.start.seconds, "Viaggio", if (end == null) "in corso" else "fino a ${dateText(end.seconds)}$km"))
         }
         view.stops.forEach { add(Item(it.at.seconds, "Sosta candidata", (it.minutes?.let(::minutesText) ?: "in corso") + place(it.at.point != null))) }
-        view.refuels.forEach { add(Item(it.at.seconds, "Rifornimento", (if (it.pending) "da completare" else "%.2f l, %.2f €".format(it.data.litres, it.data.cost)) + place(it.at.point != null))) }
+        view.refuels.forEach { add(Item(it.at.seconds, "Rifornimento", (if (it.pending) "da completare" else "%.2f l, %.2f €".it(it.data.litres, it.data.cost)) + place(it.at.point != null))) }
         view.notes.forEach { add(Item(it.seconds, "Nota", it.text)) }
     }.sortedByDescending { it.seconds }
     Section("Diario") {

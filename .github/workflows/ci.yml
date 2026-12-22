@@ -23,6 +23,8 @@ jobs:
           python-version: "3.12"
       - name: Segreti e dati personali
         run: python3 tools/check_privacy.py --history
+      - name: Esempi sintetici
+        run: python3 tools/check_examples.py
       - run: pip install platformio==6.1.19
       - run: pio test -e native -v
   firmware:

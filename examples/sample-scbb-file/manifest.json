@@ -1,0 +1,36 @@
+{
+  "format": "scbb",
+  "version": "0.0.0",
+  "synthetic": true,
+  "created": 1781544800,
+  "generator": {
+    "name": "esempio scritto a mano",
+    "version": "0.0"
+  },
+  "files": [
+    {
+      "path": "LEGGIMI.txt",
+      "sha256": "c5f0ca206a0be84752fa7242749210ff93087ccbf521c8273e2783ce3d1a1f4b",
+      "bytes": 160,
+      "privacy": "public"
+    },
+    {
+      "path": "profile.json",
+      "sha256": "c4ab8571602b46ace43c05f9149d52d6559bde6ef763003cd622e438400ad02f",
+      "bytes": 216,
+      "privacy": "private"
+    },
+    {
+      "path": "diary.jsonl",
+      "sha256": "eab1943768932dc1e86fbae243d618b258ac9b80ff35ea7bcc7810f176a08e59",
+      "bytes": 657,
+      "privacy": "private"
+    },
+    {
+      "path": "energy/2026-06.jsonl",
+      "sha256": "f95d148621f6348accc2a8c0a25a4eb9e741f48a7ffb5e584f09aecf3edb0805",
+      "bytes": 731,
+      "privacy": "private"
+    }
+  ]
+}

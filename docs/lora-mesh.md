@@ -5,6 +5,9 @@
 ## A che cosa serve
 
 Messaggi brevi tra camper dove il telefono non prende: "ci fermiamo alla prossima area", "scarico guasto", "tutto bene".
+**Deciso:** messaggi brevi, convoglio e avvisi locali. Niente database di POI e niente SOS presentato come sostituto del 112.
+L'identità di chi scrive non è garantita, e l'interfaccia deve dirlo.
+
 Non serve a chiamare, inviare foto o sostituire Internet.
 
 ## Costruire o collegarsi

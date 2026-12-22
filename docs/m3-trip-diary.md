@@ -2,6 +2,10 @@
 
 **Stato: compilata e coperta da test nativi con una scheda simulata. Mai provata su microSD, GPS o camper reali.**
 
+> [!WARNING]
+> **Non usare in viaggio.** Con GPS e microSD il diario scrive posizioni e orari **in chiaro**. La cifratura di norma è
+> decisa ma ancora da progettare: [decisione n. 4](decisions.md).
+
 ![](img/m3-diario.png) ![](img/m3-menu.png) ![](img/m3-litri.png)
 
 Immagini disegnate su PC con dati inventati.

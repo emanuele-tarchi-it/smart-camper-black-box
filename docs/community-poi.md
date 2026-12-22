@@ -100,6 +100,7 @@ Un **voto medio** si mostra solo con almeno tre recensioni, sempre insieme al lo
 | D. Solo OpenStreetMap | comunità e regole esistenti | richiede un account OSM; niente recensioni |
 
 **Raccomandazione:** partire da **A** con poche persone, e inviare i fatti anche a OpenStreetMap quando chi dona è d'accordo.
+Un account serve solo a chi contribuisce in questo modo, mai per usare SCBB, leggere i propri dati o scaricare i POI.
 Chi non vuole account può comunque scambiare file `.scbb` a mano. Chi raccoglie contributi tratta dati personali e ha
 obblighi verso le persone: va chiarito prima di aprire.
 

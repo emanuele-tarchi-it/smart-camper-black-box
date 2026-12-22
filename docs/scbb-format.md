@@ -104,10 +104,10 @@ diario in chiaro mostra dove dormi e quando sei via.
 |---|---|---|
 | Pubblica | luoghi donati | in chiaro |
 | Privata | energia, spese, rifornimenti senza posizione | in chiaro, sul proprio dispositivo |
-| Sensibile | posizioni e orari, tracciati, foto, note, documenti | vault cifrato, consigliato |
+| Sensibile | posizioni e orari, tracciati, foto, note, documenti | **vault cifrato, di norma** |
 
-**Proposta:** il formato consente entrambe. Chi viaggia sceglie, alla prima configurazione, tra "tutto leggibile" e "posizioni
-nel vault". Il proprietario può **sempre** riesportare tutto in chiaro. Scelta di Emanuele: [decisions.md](decisions.md).
+**Deciso:** i dati sensibili vanno nel vault di norma. Alla prima configurazione si può scegliere esplicitamente di tenerli
+leggibili. Il proprietario può **sempre** riesportare tutto in chiaro. Vedi [decisions.md](decisions.md), n. 4.
 
 ### Cifratura
 

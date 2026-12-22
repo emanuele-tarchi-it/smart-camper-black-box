@@ -14,7 +14,7 @@ La colonna "Oggi" descrive il codice nelle PR aperte. Le risposte proposte sono 
 
 | Minaccia | Oggi | Risposta proposta |
 |---|---|---|
-| Furto della microSD | da M3 il diario è **in chiaro**, con posizioni e orari | vault cifrato con chiave pubblica: [scbb-format.md](scbb-format.md) |
+| Furto della microSD | da M3 il diario è **in chiaro**, con posizioni e orari | **deciso:** vault cifrato di norma, [da progettare](scbb-format.md). Fino ad allora M3 non va usata in viaggio |
 | Furto del dispositivo | l'odometro è leggibile; la posizione attuale è sul display | avvio con dati recenti nascosti, a scelta; niente chiave privata a bordo |
 | Backup o esportazione finiti altrove | non esistono ancora | cifrati di norma; in chiaro solo su scelta esplicita |
 | Vendita o prestito | nessun comando di cancellazione | "cancella tutto" su dispositivo e scheda |

@@ -39,7 +39,7 @@ della scheda.
 
 - **Alternative:** (a) unire M3 così, con l'avviso già presente; (b) aggiungere subito un'opzione per **non** salvare la
   posizione; (c) aspettare il vault.
-- **Raccomandazione: b**, piccola e utile da subito. Poi il vault con M5. Da fare solo dopo la tua decisione n. 4.
+- **Deciso:** cifrato di norma, con scelta esplicita. M3 non va usata in viaggio finché non è progettato e provato.
 
 ### 4. Il formato del diario non è `.scbb` — PR n. 6
 

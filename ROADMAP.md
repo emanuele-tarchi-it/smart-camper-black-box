@@ -19,7 +19,7 @@ pagina. La visione è in [VISION.md](VISION.md).
 | **M1** Batteria sul display | sì | PR n. 1 | **no**, è il prossimo passo | no |
 | **M1b** Robustezza e avvisi del BMS | sì | PR n. 4 | **no** | no |
 | **M2** GPS e odometro | sì | PR n. 5 | **no**, modulo da identificare | no |
-| **M3** Diario e rifornimenti | sì | PR n. 6 | **no**, microSD mai provata | no |
+| **M3** Diario e rifornimenti | sì | PR n. 6 | **no**. Da **non usare in viaggio**: scrive le posizioni in chiaro | no |
 | **M4** Distributori | solo la logica, fuori dal firmware | PR n. 7 | **no** | no |
 | **M1c** Frame reali e profili | no | | | |
 | **M5** Formato `.scbb` e app compagna | no, solo progetto | | | |
@@ -41,7 +41,7 @@ Un gate è una prova da superare prima di andare avanti. Non hanno date: contano
 | **G3** Consumo e un giorno acceso | assorbimento misurato, nessun riavvio in 24 ore | M6 |
 | **G4** GPS identificato e provato | una notte ferma senza chilometri inventati e un tragitto noto confrontato | unione di M2 |
 | **G5** microSD provata | il diario si rilegge dopo più spegnimenti durante la scrittura | unione di M3, M6 |
-| **G6** Privacy delle posizioni decisa | [decisione n. 4](docs/decisions.md) presa e applicata | uso di M3 consigliato ad altri |
+| **G6** Posizioni cifrate di norma | [decisione n. 4](docs/decisions.md) progettata, scritta e provata | **uso di M3 in viaggio** |
 | **G7** Persone per la moderazione | almeno due, con regole pubbliche | M7 |
 
 ## Nucleo, moduli, idee da non fare
@@ -95,7 +95,7 @@ Il GPS arricchisce il nucleo ma non è obbligatorio: senza, restano batteria, en
 | SOS presentato come soccorso | nessuna garanzia di consegna: per le emergenze c'è il 112 |
 | Blocco irreversibile del dispositivo ai soli firmware "ufficiali" | toglie il diritto di riparare e modificare |
 
-## Dopo la prova hardware di M1: tre proposte
+## Dopo la prova hardware di M1: sequenza approvata
 
 Prima di tutto: correggere ciò che la prova rivela e unire M1 e M1b. Poi, in quest'ordine:
 
@@ -123,10 +123,11 @@ Specifica breve, file campione, controllo di validità e una pagina che apre il 
 |---|---|---|
 | i dati escono dal dispositivo; si possono completare rifornimenti e note con una tastiera | è un secondo programma da mantenere | fissare il formato troppo presto: per questo 0.1, dichiarato instabile |
 
-**Raccomandazione:** nell'ordine 1, 2, 3, ma le righe del logbook energia nascono già secondo la bozza `.scbb`, così non
-serve convertirle. La prova di M2 e M3 sul camper può andare in parallelo quando il modulo GPS è identificato.
+**Ordine approvato da Emanuele:** 1, 2, 3. Le righe del logbook energia nascono già secondo la bozza `.scbb`, così non
+serve convertirle. La prova di M2 può andare in parallelo quando il modulo GPS è
+identificato. Il diario M3 resta fermo fino al gate G6.
 
-**Rimandare:** POI collaborativi, perché servono prima formato e app per la revisione; LoRa, perché richiede altro
+**Dopo:** POI collaborativi, perché servono prima formato e app per la revisione; LoRa, perché richiede altro
 hardware e regole da verificare; gli altri moduli, uno alla volta, quando qualcuno li usa davvero.
 
 ## Decisioni aperte
@@ -138,7 +139,7 @@ Spettano a Emanuele. Opzioni, rischi e raccomandazioni sono in [docs/decisions.m
 | 1 | Quale modulo GPS | GPS spento | quello già disponibile, da identificare |
 | 2 | Quando finisce un viaggio | dopo 4 ore di sosta | tappe automatiche in viaggi aperti e chiusi a mano |
 | 3 | Da dove prendere i POI | nessun database | OpenStreetMap |
-| 4 | Posizioni su microSD: leggibili o cifrate | in chiaro | scelta alla prima configurazione, cifrate consigliate |
 | 5 | Licenze di specifica, luoghi, recensioni, foto | nessuna pubblicazione | CC BY e CC0, ODbL, CC BY |
 | 6 | Chi modera i contributi | nessuno, raccolta ferma | fatti a OpenStreetMap, recensioni a un piccolo gruppo |
-| 7 | Quando riordinare le cartelle | nessuno spostamento | dopo l'unione di M1-M4 |
+
+Le decisioni già prese, con i motivi, sono nella stessa pagina.

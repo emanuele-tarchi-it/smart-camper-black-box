@@ -31,7 +31,8 @@ modificabile. SCBB non si chiude a chiave contro il suo proprietario.
 
 > I dati del viaggio appartengono a chi viaggia. La community riceve solo ciò che il camperista decide di donare.
 
-Viaggi, soste, foto e appunti sono privati. Nessuna telemetria. Nulla si pubblica da solo. Chi dona vede prima esattamente che
+Viaggi, soste, foto e appunti sono privati. Posizioni e diario saranno cifrati di norma, con scelta esplicita di chi viaggia.
+Nessuna telemetria. Nulla si pubblica da solo. Chi dona vede prima esattamente che
 cosa parte. Dettagli e limiti attuali in [privacy e sicurezza](docs/privacy-security.md).
 
 ### Un formato aperto: `.scbb`

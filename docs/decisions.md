@@ -1,4 +1,7 @@
-# Decisioni che spettano a Emanuele
+# Decisioni di Emanuele
+
+**Prese il 22 dicembre 2026:** n. 4, n. 7, account, condivisione, LoRa e ordine delle milestone. **Ancora aperte:** n. 1, 2, 3, 5, 6.
+
 
 Finché non vengono prese, il progetto usa la scelta provvisoria indicata: tutte si possono cambiare.
 
@@ -45,18 +48,22 @@ raccolti prima si potranno riorganizzare.
 
 Dettagli in [m4-fuel-stations.md](m4-fuel-stations.md).
 
-## 4. Posizioni sulla microSD: leggibili o cifrate
+## 4. Posizioni sulla microSD: leggibili o cifrate — DECISA
 
-**Provvisorio:** in chiaro, come scritto in M3.
+**Decisione:** posizioni e diario sensibile **cifrati di norma**. Alla prima configurazione si può scegliere esplicitamente di
+tenerli leggibili. I dati non sensibili restano apribili con strumenti gratuiti.
 
-| Opzione | Pro | Contro e rischi |
-|---|---|---|
-| A. Tutto in chiaro | si legge sempre, nessuna chiave da perdere | chi prende la scheda vede dove dormi e quando sei via |
-| B. Posizioni sempre nel vault | protezione vera | chiave persa, posizioni perse; per rileggerle serve l'app |
-| C. Scelta alla prima configurazione, B consigliata | rispetta entrambe le promesse | due percorsi da mantenere e provare |
+**M3 non va usata in viaggio** finché questa parte non è progettata bene: oggi scrive in chiaro.
 
-**Raccomandazione: C.** Fino ad allora, usa M3 sapendo che la scheda è leggibile da chiunque.
-Dettagli in [scbb-format.md](scbb-format.md).
+| Opzione valutata | Esito |
+|---|---|
+| Tutto in chiaro | scartata: chi prende la scheda vede dove dormi e quando sei via |
+| Sempre cifrato, senza scelta | scartata: toglie la libertà di leggere i propri file come si vuole |
+| **Cifrato di norma, scelta esplicita** | **scelta** |
+
+Da progettare: chiavi e recupero, che cosa succede ai diari già scritti in chiaro, prestazioni sull'ESP32, e se il logbook
+energia vada considerato sensibile: non dice dove sei, ma dice quando il camper è abitato.
+Punto di partenza in [scbb-format.md](scbb-format.md).
 
 ## 5. Licenze di specifica, luoghi, recensioni e foto
 
@@ -83,7 +90,7 @@ Dettagli in [community-poi.md](community-poi.md).
 
 **Raccomandazione: B per i fatti, A per le recensioni**, e solo quando ci sono almeno due persone disponibili.
 
-## 7. Quando riordinare le cartelle del repository
+## 7. Quando riordinare le cartelle del repository — DECISA
 
 **Provvisorio:** solo aggiunte, nessun file esistente spostato.
 
@@ -93,4 +100,14 @@ Dettagli in [community-poi.md](community-poi.md).
 | B. Dopo l'unione di M1-M4, in una PR di soli spostamenti | nessuna PR da correggere, storia dei file conservata | per qualche tempo la struttura è mista |
 | C. Mai | nessun lavoro | con una seconda scheda o l'app diventerebbe confusa |
 
-**Raccomandazione: B.** Piano completo in [repository-structure.md](repository-structure.md).
+**Decisione: B.** Prima la prova di M1 e l'unione delle PR, poi una migrazione pulita. `test/` resta alla radice, perché i test
+nativi non dipendono dalla scheda. Piano in [repository-structure.md](repository-structure.md).
+
+## Altre decisioni prese
+
+| Tema | Decisione |
+|---|---|
+| **Account** | SCBB funziona senza. GitHub e OpenStreetMap servono solo a chi vuole contribuire, mai per usare il dispositivo o leggere i propri dati |
+| **Condivisione** | chi dona può smettere e chiedere la rimozione dalle edizioni future. Le copie già scaricate non si possono richiamare, e va scritto prima di donare |
+| **LoRa** | messaggi brevi, convoglio, avvisi locali. Niente database di POI, niente SOS presentato come sostituto del 112. L'impersonificazione è un rischio dichiarato |
+| **Ordine dopo M1** | M1c, poi M6, poi M5. POI collaborativi e LoRa dopo |

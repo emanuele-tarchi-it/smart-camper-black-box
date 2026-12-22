@@ -19,9 +19,8 @@ con un professionista. Le regole su nome e logo sono in [TRADEMARK.md](../TRADEM
 | Aiuto della comunità | sì, per il software | sì |
 | Qualità controllata dal progetto | no | sì, nei limiti dichiarati |
 
-**Sul nome "Certified" [P]:** meglio usare solo **Official**. "Certificato" fa pensare a una certificazione di legge, che non c'è. In
-più, nell'Unione Europea il "marchio di certificazione" è un istituto preciso, e il suo titolare non può vendere i prodotti che
-certifica. Decide Emanuele.
+**Solo "Official", mai "Certified" [E].** "Certificato" fa pensare a una certificazione di legge, che non c'è. In più, nell'Unione
+Europea il "marchio di certificazione" è un istituto preciso, e il suo titolare non può vendere i prodotti che certifica.
 
 ## Che cosa vale per tutti
 
@@ -122,7 +121,7 @@ desse il logo a pagamento.
 
 | Punto | Domanda per il professionista |
 |---|---|
-| **Nome** | "VanLibre" è libero nelle classi giuste, in Italia e in Europa? Una ricerca sul web mostra già altre attività del mondo camper con un nome uguale o molto simile. I registri ufficiali non sono stati consultati |
+| **Nome**, da verificare prima di spenderci soldi **[E]** | "VanLibre" è libero nelle classi giuste, in Italia e in Europa? Una ricerca sul web mostra già altre attività del mondo camper con un nome uguale o molto simile. I registri ufficiali non sono stati consultati |
 | **Marchio** | individuale o di certificazione? A nome di chi? Con quali condizioni d'uso? |
 | **Logo** | chi ne ha i diritti e come è stato creato? Il disegno ricorda troppo un veicolo o un marchio altrui? |
 | **Garanzia e resi** | testi corretti per vendita a distanza e recesso |

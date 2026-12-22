@@ -82,3 +82,15 @@ Dettagli in [community-poi.md](community-poi.md).
 | C. Associazione o gruppo già attivo | più persone, più continuità | da trovare; accordi da fare |
 
 **Raccomandazione: B per i fatti, A per le recensioni**, e solo quando ci sono almeno due persone disponibili.
+
+## 7. Quando riordinare le cartelle del repository
+
+**Provvisorio:** solo aggiunte, nessun file esistente spostato.
+
+| Opzione | Pro | Contro e rischi |
+|---|---|---|
+| A. Subito | ordine immediato | conflitti in cinque PR aperte e cambia i comandi durante la prova di M1 |
+| B. Dopo l'unione di M1-M4, in una PR di soli spostamenti | nessuna PR da correggere, storia dei file conservata | per qualche tempo la struttura è mista |
+| C. Mai | nessun lavoro | con una seconda scheda o l'app diventerebbe confusa |
+
+**Raccomandazione: B.** Piano completo in [repository-structure.md](repository-structure.md).

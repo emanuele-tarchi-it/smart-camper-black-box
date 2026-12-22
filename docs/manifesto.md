@@ -29,4 +29,4 @@ senza permesso. Non prometteremo sicurezza che non possiamo garantire.
 
 ## A che punto siamo
 
-Sono promesse di direzione, non un elenco di funzioni pronte. Lo stato reale è nella [roadmap](roadmap.md).
+Sono promesse di direzione, non un elenco di funzioni pronte. Lo stato reale è nella [roadmap](../ROADMAP.md).

@@ -53,12 +53,14 @@ si aggiungono dopo, con calma, magari la sera in cellula.
 
 | Milestone | Contenuto | Stato |
 |---|---|---|
-| **M1** | Lettura BLE del BMS JBD/Xiaoxiang e display batteria/celle | 🟡 Codice e CI pronti, prova hardware da fare |
-| **M1b** | Allarmi sul display, riconnessione robusta, rifinitura interfaccia | ⚪ Da progettare |
-| **M2** | GPS, velocità, distanza e contachilometri stimato | ⚪ Pianificata |
-| **M3** | Diario viaggi, soste e rifornimenti pendenti su microSD | ⚪ Pianificata |
-| **M4** | Rilevamento sosta vicino a un distributore | ⚪ Pianificata |
-| **M5** | Esportazione e completamento dati da telefono/computer | ⚪ Pianificata |
+| **M1** | Lettura BLE del BMS JBD/Xiaoxiang e display batteria/celle | 🟡 Scritta, prova hardware da fare |
+| **M1b** | Allarmi sul display, riconnessione robusta, rifinitura interfaccia | 🟡 Scritta, prova hardware da fare |
+| **M2** | GPS, velocità, distanza e contachilometri stimato | 🟡 Scritta, prova hardware da fare |
+| **M3** | Diario viaggi, soste e rifornimenti pendenti su microSD | 🟡 Scritta, prova hardware da fare |
+| **M4** | Rilevamento sosta vicino a un distributore | ⚪ Solo prototipo della logica |
+| **M5** | Esportazione e completamento dati da telefono/computer | ⚪ Progetto |
+
+Stato dettagliato, prossimi passi e decisioni aperte: **[ROADMAP.md](ROADMAP.md)**.
 
 ## Cosa fa la M1
 
@@ -144,8 +146,9 @@ anni di viaggi.
 
 **La visione**
 
-- [Manifesto](docs/manifesto.md)
-- [Roadmap: nucleo, moduli e idee da non fare](docs/roadmap.md)
+- **[VISION.md](VISION.md)**: perché esiste SCBB, per chi è, che cosa non diventerà
+- **[ROADMAP.md](ROADMAP.md)**: stato reale, prossimi passi, moduli, idee da non fare
+- [Manifesto](docs/manifesto.md), in una pagina
 - [Formato aperto `.scbb`](docs/scbb-format.md), [logbook energia](docs/energy-logbook.md),
   [POI collaborativi](docs/community-poi.md), [LoRa mesh](docs/lora-mesh.md): progetti, non ancora codice
 
@@ -157,7 +160,9 @@ anni di viaggi.
 - [GPS e odometro (M2)](docs/m2-gps-odometer.md)
 - [Diario di viaggio e rifornimenti (M3)](docs/m3-trip-diary.md)
 - [Distributori, progetto (M4)](docs/m4-fuel-stations.md) e [decisioni aperte](docs/decisions.md)
-- [Architettura, privacy e sicurezza](docs/architecture.md)
+- [Architettura](docs/architecture.md), [privacy e sicurezza](docs/privacy-security.md)
+- [Hardware](docs/hardware/README.md), [milestone](docs/milestones/README.md), [esempi sintetici](examples/README.md)
+- [Struttura del repository](docs/repository-structure.md)
 - [Quanto M1-M4 seguono già la visione](docs/vision-alignment.md)
 
 ## Compilazione e test
@@ -191,6 +196,8 @@ Il BMS accetta una sola connessione Bluetooth alla volta: se l’app del
 telefono è collegata, Smart Camper Black Box non potrà leggere i dati.
 
 ## Roadmap
+
+In breve. La fonte aggiornata è [ROADMAP.md](ROADMAP.md).
 
 ### M1 — Batteria reale sul display
 

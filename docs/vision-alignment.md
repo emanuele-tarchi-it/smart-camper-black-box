@@ -53,7 +53,7 @@ Le righe `S1;…` sono descritte e controllate, ma sono un formato nostro.
 ### 5. Sola aggiunta contro diritto a dimenticare — PR n. 6
 
 Il file non perde nulla se manca corrente, ma non può cancellare una sosta. La soluzione è nell'app, che riscrive un file
-nuovo: [architecture.md](architecture.md).
+nuovo: [privacy-security.md](privacy-security.md).
 
 ### 6. I POI sono più dei distributori — PR n. 7
 

@@ -1,0 +1,14 @@
+{
+  "vehicle": {
+    "name": "Camper di esempio",
+    "max_speed_kmh": 130
+  },
+  "battery": {
+    "chemistry": "LiFePO4",
+    "nominal_ah": 200,
+    "reserve_percent": 20
+  },
+  "bms": {
+    "protocol": "jbd"
+  }
+}

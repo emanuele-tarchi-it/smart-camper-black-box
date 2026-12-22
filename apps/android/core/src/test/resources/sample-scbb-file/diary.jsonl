@@ -1,0 +1,6 @@
+{"id":"ex-0001","type":"trip.start","t":1781524800,"odo_km":50000,"odo_src":"estimated","pos":[0.001,0.5]}
+{"id":"ex-0002","type":"stop","t":1781532000,"minutes":35,"odo_km":50110,"odo_src":"estimated","pos":[0.001,1.4]}
+{"id":"ex-0003","type":"refuel","t":1781532000,"from":"ex-0002","odo_km":50110,"odo_src":"estimated","pending":true}
+{"id":"ex-0004","type":"refuel.data","ref":"ex-0003","litres":45.5,"cost":81.9,"currency":"EUR","odo_km":50112,"odo_src":"manual","full":true}
+{"id":"ex-0005","type":"note","ref":"ex-0002","text":"Nota inventata"}
+{"id":"ex-0006","type":"trip.end","t":1781539200,"odo_km":50190,"odo_src":"estimated","pos":[0.001,2.1]}

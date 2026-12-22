@@ -116,13 +116,14 @@ class PhoneTest {
         // Viaggio con GPS finto: 25 secondi a 72 km/h.
         tap("Viaggio")
         onMain { Node.correctOdometer(50_000) }
-        tap("Avvia viaggio")
-        find("Ferma viaggio")
         val gps = context.getSystemService(LocationManager::class.java)
         @Suppress("DEPRECATION")
         gps.addTestProvider(LocationManager.GPS_PROVIDER, false, false, false, false, true, true, true, Criteria.POWER_LOW, Criteria.ACCURACY_FINE)
         try {
             gps.setTestProviderEnabled(LocationManager.GPS_PROVIDER, true)
+            // Dopo il GPS finto, altrimenti il primo punto sarebbe quello dell'emulatore.
+            tap("Avvia viaggio")
+            find("Ferma viaggio")
             for (second in 0..25) {
                 gps.setTestProviderLocation(LocationManager.GPS_PROVIDER, Location(LocationManager.GPS_PROVIDER).apply {
                     latitude = 0.0

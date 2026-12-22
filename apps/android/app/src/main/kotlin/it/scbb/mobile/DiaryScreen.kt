@@ -102,7 +102,7 @@ private fun ExportSection() = Section("Esporta .scbb") {
     result?.let { Text(it) }
     if (askClear) Confirm(
         "Esportare senza cifratura?",
-        "Il file conterra' posizioni, orari, soste e note leggibili da chiunque lo abbia. Una copia scaricata o inviata non si può più richiamare.",
+        "Il file conterrà posizioni, orari, soste e note leggibili da chiunque lo abbia. Una copia scaricata o inviata non si può più richiamare.",
         "Esporta in chiaro", ::launch,
     ) { askClear = false }
 }

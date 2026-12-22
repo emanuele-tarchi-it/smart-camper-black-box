@@ -73,7 +73,7 @@ private fun PolicyChoice() {
     }
     if (askClear) Confirm(
         "Salvare le posizioni in chiaro?",
-        "Chi riesce a leggere la memoria del telefono vedra' dove sei stato, quando e le tue note. Le copie già fatte non si possono richiamare.",
+        "Chi riesce a leggere la memoria del telefono vedrà dove sei stato, quando e le tue note. Le copie già fatte non si possono richiamare.",
         "Salva in chiaro", { Node.choosePolicy(PositionPolicy.Clear) },
     ) { askClear = false }
 }

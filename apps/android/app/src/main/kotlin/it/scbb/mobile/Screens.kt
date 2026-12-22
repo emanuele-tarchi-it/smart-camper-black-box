@@ -54,9 +54,9 @@ fun Introduction() = Surface(color = MaterialTheme.colorScheme.background) {
     Column(Modifier.safeDrawingPadding()) {
         Page {
             Text("SCBB Mobile", style = MaterialTheme.typography.headlineMedium)
-            Text("Il computer di bordo del camper, sul telefono. Bozza di prova: non e' un apparecchio di sicurezza.")
+            Text("Il computer di bordo del camper, sul telefono. Bozza di prova: non è un apparecchio di sicurezza.")
             PolicyChoice()
-            Hint("Nessun account, nessuna rete. I dati restano su questo telefono finche' non li esporti tu.")
+            Hint("Nessun account, nessuna rete. I dati restano su questo telefono finché non li esporti tu.")
             BigButton("Ho capito, inizia", primary = true) { Node.finishIntroduction() }
         }
     }
@@ -69,11 +69,11 @@ private fun PolicyChoice() {
         PolicyRow(PositionPolicy.Encrypted, "Cifrato (consigliato)", "Posizioni e note sono cifrate nel telefono.") { Node.choosePolicy(it) }
         PolicyRow(PositionPolicy.None, "Non salvare coordinate", "Restano chilometri, date e durata delle soste.") { Node.choosePolicy(it) }
         PolicyRow(PositionPolicy.Clear, "In chiaro", "Solo per prove: chi legge i file vede dove dormi e quando sei via.") { askClear = true }
-        Hint("Vale da adesso in poi: i dati gia' salvati non cambiano.")
+        Hint("Vale da adesso in poi: i dati già salvati non cambiano.")
     }
     if (askClear) Confirm(
         "Salvare le posizioni in chiaro?",
-        "Chi riesce a leggere la memoria del telefono vedra' dove sei stato, quando e le tue note. Le copie gia' fatte non si possono richiamare.",
+        "Chi riesce a leggere la memoria del telefono vedra' dove sei stato, quando e le tue note. Le copie già fatte non si possono richiamare.",
         "Salva in chiaro", { Node.choosePolicy(PositionPolicy.Clear) },
     ) { askClear = false }
 }
@@ -94,12 +94,12 @@ fun PrivacyScreen() = Page {
     var copied by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<String?>(null) }
     result?.let { Banner(it) }
-    Section("Rete") { Text("Nessun account, nessuna telemetria. L'app non chiede il permesso Internet, quindi non puo' inviare dati.") }
+    Section("Rete") { Text("Nessun account, nessuna telemetria. L'app non chiede il permesso Internet, quindi non può inviare dati.") }
     PolicyChoice()
     Section("Permessi: a che cosa servono") {
-        Text("Bluetooth: trovare il BMS e leggerlo. Non puo' modificarlo.")
+        Text("Bluetooth: trovare il BMS e leggerlo. Non può modificarlo.")
         Text("Posizione: contare i chilometri e segnare le soste, solo durante un viaggio che avvii tu. Fino ad Android 11 serve anche per cercare il BMS.")
-        Text("Notifiche: mostrare che la registrazione e' attiva e poterla fermare.")
+        Text("Notifiche: mostrare che la registrazione è attiva e poterla fermare.")
         Text("Batteria del telefono: alcuni modelli chiudono le app a schermo spento. Se succede, escludi SCBB dal risparmio energetico.")
         Row {
             TextButton({ SystemPages.app(context) }) { Text("Permessi") }
@@ -107,16 +107,16 @@ fun PrivacyScreen() = Page {
         }
     }
     Section("Log diagnostico") {
-        Hint("Non contiene indirizzi Bluetooth, nomi di altri apparecchi o coordinate. Resta in memoria finche' l'app e' aperta.")
+        Hint("Non contiene indirizzi Bluetooth, nomi di altri apparecchi o coordinate. Resta in memoria finché l'app è aperta.")
         BigButton(if (copied) "Copiato" else "Copia il log") { SystemPages.copy(context, Node.logText()); copied = true }
     }
     Section("Cancella") {
-        Hint("Elimina diario, energia, impostazioni e la chiave di cifratura. I file che hai gia' esportato restano dove sono.")
+        Hint("Elimina diario, energia, impostazioni e la chiave di cifratura. I file che hai già esportato restano dove sono.")
         BigButton("Cancella tutti i dati") { delete = true }
     }
     if (delete) Confirm(
         "Cancellare tutto?",
-        "Viaggi, soste, rifornimenti ed energia di questo telefono. Non si puo' annullare. Se ti servono, esportali prima.",
+        "Viaggi, soste, rifornimenti ed energia di questo telefono. Non si può annullare. Se ti servono, esportali prima.",
         "Cancella tutto", { Node.deleteEverything { ok -> if (!ok) result = "Alcuni file non si sono cancellati. Riprova, o disinstalla l'app." } },
     ) { delete = false }
 }
@@ -163,7 +163,7 @@ private fun refuelMessage(id: String?): String? = id?.let {
 private fun InterruptedTrip() {
     if (!Node.interrupted) return
     val asker = rememberAsker()
-    Banner("La registrazione del viaggio si e' interrotta: Android ha chiuso l'app o il telefono si e' spento. I chilometri fatti nel frattempo non sono contati.")
+    Banner("La registrazione del viaggio si è interrotta: Android ha chiuso l'app o il telefono si è spento. I chilometri fatti nel frattempo non sono contati.")
     BigButton("Riprendi viaggio", primary = true) { startTrip(asker) }
     BigButton("Termina viaggio") { Node.stopTrip() }
 }
@@ -192,7 +192,7 @@ fun BatteryScreen() = Page {
     Section {
         Line("Stato", status.label, statusColor(status))
         bms.message?.let { Text(it, color = Warn) }
-        Hint("Sola lettura: l'app non puo' cambiare nulla nel BMS.")
+        Hint("Sola lettura: l'app non può cambiare nulla nel BMS.")
     }
     bms.battery?.let { Reading(it, fresh = status == BmsStatus.Connected, age = age ?: 0, now = now) }
 
@@ -230,7 +230,7 @@ private fun Reading(r: BatteryReading, fresh: Boolean, age: Long, now: Long) {
     Section {
         Text("${r.soc}%", style = MaterialTheme.typography.displayLarge, color = color)
         LinearProgressIndicator({ r.soc / 100f }, Modifier.fillMaxWidth())
-        Line("Capacita'", "%.1f di %.0f Ah".it(r.remainingAh, r.nominalAh), color)
+        Line("Capacità", "%.1f di %.0f Ah".it(r.remainingAh, r.nominalAh), color)
         Line(
             when (r.flow()) { BatteryReading.Flow.Charging -> "In carica"; BatteryReading.Flow.Discharging -> "In uso"; BatteryReading.Flow.Idle -> "A riposo" },
             "%.0f W".it(Math.abs(r.watts)), color,
@@ -238,7 +238,7 @@ private fun Reading(r: BatteryReading, fresh: Boolean, age: Long, now: Long) {
         Line("Corrente", "%+.2f A".it(r.amps), color)
         Line("Tensione", "%.2f V".it(r.volts), color)
         Line("Temperatura", r.temperatures.joinToString("  ") { "%.1f".it(it) }.ifEmpty { "--" } + " °C", color)
-        Line("Eta' dei dati", ageText(age), color)
+        Line("Età dei dati", ageText(age), color)
     }
     val cells = Node.bms.cells ?: return
     val cellsAge = now - (Node.bms.cellsAtMs ?: 0)
@@ -257,10 +257,10 @@ private fun LastDay() {
     LaunchedEffect(Unit) { Node.energyLastDay { totals = it } }
     val t = totals ?: return
     Section("Energia, ultime 24 ore") {
-        if (t.seconds == 0L) return@Section Hint("Nessun dato registrato. Si registra mentre il BMS e' collegato.")
+        if (t.seconds == 0L) return@Section Hint("Nessun dato registrato. Si registra mentre il BMS è collegato.")
         Line("Entrata", "%.0f Wh".it(t.whIn))
         Line("Uscita", "%.0f Wh".it(t.whOut))
-        Hint("Solo nei ${minutesText(t.seconds / 60)} registrati, dati presenti al ${t.coverage}%. Il resto della giornata non e' stimato.")
+        Hint("Solo nei ${minutesText(t.seconds / 60)} registrati, dati presenti al ${t.coverage}%. Il resto della giornata non è stimato.")
     }
 }
 
@@ -276,9 +276,10 @@ fun TripScreen() = Page {
             Text(kmText(Node.tripMetres), style = MaterialTheme.typography.displayMedium)
             Line("GPS", Node.gps.label, if (Node.gps == GpsState.Active) Good else Warn)
             Node.accuracy?.let { Line("Precisione", "%.0f m".it(it)) }
-            Node.speedKmh?.let { Line("Velocita'", "%.0f km/h".it(it)) }
+            Node.speedKmh?.let { Line("Velocità", "%.0f km/h".it(it)) }
             view.openTrip?.let { Line("Partenza", dateText(it.start.seconds)) }
             view.openStop?.let { Line("Sosta candidata dalle", dateText(it.at.seconds)) }
+            if (Node.gps == GpsState.Waiting) Hint("All'aperto può servire qualche minuto. Se non arriva, controlla che la Posizione del telefono sia attiva.")
             if (Node.bridgedMetres > 0) Hint("Di cui ${kmText(Node.bridgedMetres)} in linea retta, dove mancava il segnale.")
         }
         BigButton("Ferma viaggio", primary = true) { Node.stopTrip() }
@@ -295,7 +296,7 @@ private fun OdometerSection() = Section("Chilometri del camper") {
     var text by rememberSaveable { mutableStateOf("") }
     val km = Node.odometer.km
     Line(if (km == null) "Non impostati" else "Stima", km?.let { "%,d km".it(it) } ?: "--")
-    Hint(if (km == null) "Inserisci i chilometri letti sul cruscotto." else "Ultimo valore inserito piu' i viaggi registrati. Se guidi senza registrare, correggilo.")
+    Hint(if (km == null) "Inserisci i chilometri letti sul cruscotto." else "Ultimo valore inserito più i viaggi registrati. Se guidi senza registrare, correggilo.")
     NumberField("Chilometri sul cruscotto", text) { text = it }
     val value = text.toLongOrNull()?.takeIf { it in 1..2_000_000 }
     BigButton(if (km == null) "Imposta" else "Correggi", enabled = value != null) { value?.let(Node::correctOdometer); text = "" }
@@ -328,7 +329,7 @@ private fun RefuelCard(refuel: Refuel, edit: () -> Unit) = Section {
     Line("Litri", d.litres?.let { "%.2f".it(it) } ?: "--")
     Line("Costo", d.cost?.let { "%.2f €".it(it) } ?: "--")
     Line("Km reali", d.odometerKm?.let { "%,d".it(it) } ?: "--")
-    Line("Pieno", d.full?.let { if (it) "si'" else "no" } ?: "--")
+    Line("Pieno", d.full?.let { if (it) "sì" else "no" } ?: "--")
     d.pricePerLitre?.let { Line("Prezzo", "%.3f €/l".it(it)) }
     if (!refuel.pending) {
         val stats = Node.view.fuelStats(refuel.id)

@@ -81,7 +81,7 @@ object Json {
 
         fun end() {
             spaces()
-            if (at != text.length) fail("testo in piu'")
+            if (at != text.length) fail("testo in più")
         }
 
         fun value(depth: Int): Any? {

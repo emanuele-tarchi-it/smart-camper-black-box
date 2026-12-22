@@ -20,7 +20,7 @@ class EnergyTest {
     @Test fun `entrata e uscita non si annullano`() {
         val m = EnergyMeter()
         val s = (0..60).mapNotNull { m.add(it * 1000L, it.toLong(), reading(if (it < 30) 10.0 else -10.0)) }.single()
-        // Nel secondo di passaggio l'energia si divide a meta'.
+        // Nel secondo di passaggio l'energia si divide a metà.
         assertEquals(130.0 * 29.25 / 3600, s.whIn, 1e-9)
         assertEquals(130.0 * 30.25 / 3600, s.whOut, 1e-9)
     }
@@ -32,6 +32,16 @@ class EnergyTest {
         val s = m.add(60_000, 60, reading(-10.0))!!
         assertEquals(5, s.coverage)
         assertEquals(130.0 * 3 / 3600, s.whOut, 1e-9)
+    }
+
+    @Test fun `una notte scollegati non diventa un campione`() {
+        val m = EnergyMeter()
+        (0..20).forEach { m.add(it * 1000L, it.toLong(), reading(-10.0)) }
+        val before = m.add(8 * 3_600_000L, 8 * 3600L, reading(-10.0))!!
+        assertEquals(20L, before.seconds)
+        assertEquals(20L, before.endSeconds)
+        assertNull(m.add(8 * 3_600_000L + 1000, 8 * 3600L + 1, reading(-10.0)))
+        assertEquals(1L, m.finish(8 * 3600L + 1)!!.seconds)
     }
 
     @Test fun `la chiusura salva l'intervallo parziale e non quello vuoto`() {

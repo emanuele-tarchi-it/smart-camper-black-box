@@ -128,7 +128,7 @@ class JbdTest {
         assertEquals(BmsStatus.Searching, shownStatus(BmsStatus.Searching, null))
     }
 
-    @Test fun `il log non contiene indirizzi ne' coordinate`() {
+    @Test fun `il log non contiene indirizzi né coordinate`() {
         val log = DiagLog(2)
         val address = List(6) { "A$it" }.joinToString(":")
         log.add("BLE", "collegato a $address", 1)

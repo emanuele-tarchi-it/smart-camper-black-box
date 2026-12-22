@@ -107,7 +107,7 @@ fun NumberField(label: String, value: String, decimals: Boolean = false, onChang
 /** Virgola o punto vanno bene; due separatori non si interpretano, si rifiutano. */
 fun String.toDecimal(): Double? = replace(',', '.').toDoubleOrNull()
 
-/** Tempo monotono aggiornato ogni secondo, per l'eta' dei dati. */
+/** Tempo monotono aggiornato ogni secondo, per l'età dei dati. */
 @Composable
 fun ticking(): State<Long> = produceState(SystemClock.elapsedRealtime()) {
     while (true) {
@@ -134,7 +134,7 @@ fun rememberAsker(): Asker {
         Confirm(request.title, request.why, "Continua", { running = request; launcher.launch(request.names) }) { pending = null }
     }
     if (refused) Confirm(
-        "Permesso non concesso", "Senza questo permesso la funzione non puo' partire. Se Android non lo chiede piu', aprilo dalle impostazioni dell'app.",
+        "Permesso non concesso", "Senza questo permesso la funzione non può partire. Se Android non lo chiede più, aprilo dalle impostazioni dell'app.",
         "Impostazioni", { SystemPages.app(context) },
     ) { refused = false }
     return remember { Asker { names, title, why, granted, then -> if (granted()) then() else pending = Request(names, title, why, granted, then) } }
@@ -148,5 +148,5 @@ fun minutesText(minutes: Long) = if (minutes < 60) "$minutes min" else "${minute
 fun kmText(metres: Double) = "%.1f km".it(metres / 1000)
 fun ageText(ms: Long) = if (ms < 60_000) "${ms / 1000} s" else minutesText(ms / 60_000)
 
-/** L'app e' in italiano anche se il telefono e' impostato in un'altra lingua. */
+/** L'app è in italiano anche se il telefono è impostato in un'altra lingua. */
 fun String.it(vararg values: Any?): String = format(java.util.Locale.ITALY, *values)

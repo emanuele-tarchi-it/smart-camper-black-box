@@ -55,7 +55,7 @@ class TrackTest {
         assertEquals(14.0, f.update(fix(6.0, 9084.0, 50.0)), 0.1)
     }
 
-    @Test fun `odometro sconosciuto finche' non si inserisce, poi stimato`() {
+    @Test fun `odometro sconosciuto finché non si inserisce, poi stimato`() {
         val unknown = Odometer().plus(500.0)
         assertNull(unknown.km)
         val o = unknown.corrected(50_000).plus(1_600.0)
@@ -77,7 +77,7 @@ class TrackTest {
         assertEquals(1_500_000L, (events[1].second as StopDetector.Event.Left).fix.timeMs)
     }
 
-    @Test fun `un semaforo non e' una sosta e una manovra non e' una partenza`() {
+    @Test fun `un semaforo non è una sosta e una manovra non è una partenza`() {
         val d = StopDetector()
         assertTrue((0..280).all { d.update(fix(it.toDouble(), 0.0, 0.0)) == null })
         assertNull(d.update(fix(281.0, 0.0, 30.0)))

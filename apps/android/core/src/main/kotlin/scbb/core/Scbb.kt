@@ -84,8 +84,8 @@ object Scbb {
     }
 
     private fun readme(mode: ExportMode) = buildString {
-        append("File .scbb $VERSION creato da SCBB Mobile. E' uno ZIP: cambia l'estensione in .zip per aprirlo.\n")
-        append("Formato sperimentale, puo' cambiare.\n\n")
+        append("File .scbb $VERSION creato da SCBB Mobile. È uno ZIP: cambia l'estensione in .zip per aprirlo.\n")
+        append("Formato sperimentale, può cambiare.\n\n")
         append(
             when (mode) {
                 is ExportMode.Encrypted -> "Viaggi, soste, note e posizioni sono in vault/diary.age, cifrati con la tua passphrase.\n" +
@@ -94,7 +94,7 @@ object Scbb {
                     "Se perdi la passphrase, la parte cifrata non la recupera nessuno.\n"
                 ExportMode.WithoutSensitive -> "Non contiene viaggi, soste, note o posizioni.\n" +
                     "Energia e rifornimenti, con data, NON sono cifrati.\n"
-                ExportMode.AllClear -> "ATTENZIONE: NON E' CIFRATO. Chiunque abbia questo file legge posizioni, orari, soste e note.\n"
+                ExportMode.AllClear -> "ATTENZIONE: NON È CIFRATO. Chiunque abbia questo file legge posizioni, orari, soste e note.\n"
             },
         )
     }
@@ -128,14 +128,14 @@ object Scbb {
             rows(Age.decrypt(vault ?: throw InvalidFile("nessuna parte cifrata"), passphrase), ArrayList(), VAULT_DIARY)
     }
 
-    /** Un file ricevuto da altri e' un dato non fidato: tutto e' controllato e limitato. */
+    /** Un file ricevuto da altri è un dato non fidato: tutto è controllato e limitato. */
     fun import(input: InputStream): Archive {
         val contents = unzip(input)
         val manifestBytes = contents.remove("manifest.json") ?: throw InvalidFile("manca manifest.json")
         val manifest = try { Json.parseObject(String(manifestBytes)) } catch (_: Json.ParseException) { throw InvalidFile("manifest.json rovinato") }
-        if (manifest.text("format") != "scbb") throw InvalidFile("non e' un file .scbb")
+        if (manifest.text("format") != "scbb") throw InvalidFile("non è un file .scbb")
         val version = manifest.text("version")?.takeIf { Regex("\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}").matches(it) } ?: throw InvalidFile("versione non valida")
-        if (version.substringBefore('.') != "0") throw InvalidFile("versione $version piu' nuova di questa app")
+        if (version.substringBefore('.') != "0") throw InvalidFile("versione $version più nuova di questa app")
 
         val warnings = ArrayList<String>()
         val good = HashMap<String, ByteArray>()
@@ -183,7 +183,7 @@ object Scbb {
         } catch (e: IllegalArgumentException) {
             throw InvalidFile("nomi dei file non validi")
         }
-        if (contents.isEmpty()) throw InvalidFile("non e' uno ZIP o e' vuoto")
+        if (contents.isEmpty()) throw InvalidFile("non è uno ZIP o è vuoto")
         return contents
     }
 

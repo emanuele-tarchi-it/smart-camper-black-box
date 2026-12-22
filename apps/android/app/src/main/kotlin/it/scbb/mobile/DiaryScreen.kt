@@ -42,7 +42,7 @@ fun DiaryScreen() {
     if (archive != null) return ArchiveScreen(archive) { opened = null }
     Page {
         if (Node.damagedRows > 0) Banner("${Node.damagedRows} righe rovinate, saltate. Le altre sono intatte.")
-        if (Node.unreadableRows > 0) Banner("${Node.unreadableRows} posizioni o note non si possono decifrare: la chiave di questo telefono e' cambiata.")
+        if (Node.unreadableRows > 0) Banner("${Node.unreadableRows} posizioni o note non si possono decifrare: la chiave di questo telefono è cambiata.")
         ExportSection()
         ImportSection { opened = it }
         NoteSection()
@@ -73,7 +73,7 @@ private fun ExportSection() = Section("Esporta .scbb") {
             Choice.AllClear -> ExportMode.AllClear
         }
         if (mode == null) {
-            result = "Esportazione annullata: reinserisci la passphrase. Il file creato e' vuoto, cancellalo."
+            result = "Esportazione annullata: reinserisci la passphrase. Il file creato è vuoto, cancellalo."
             return@rememberLauncherForActivityResult
         }
         working = true
@@ -86,7 +86,7 @@ private fun ExportSection() = Section("Esporta .scbb") {
     fun launch() = save.launch("scbb-${LocalDate.now()}.scbb")
 
     ChoiceRow(choice == Choice.Encrypted, "Cifrato (consigliato)", "Viaggi, soste, posizioni e note protetti da passphrase. Energia e rifornimenti restano leggibili.") { choice = Choice.Encrypted }
-    ChoiceRow(choice == Choice.WithoutSensitive, "Senza dati sensibili", "Solo energia e rifornimenti con data, senza posizioni. Non e' cifrato.") { choice = Choice.WithoutSensitive }
+    ChoiceRow(choice == Choice.WithoutSensitive, "Senza dati sensibili", "Solo energia e rifornimenti con data, senza posizioni. Non è cifrato.") { choice = Choice.WithoutSensitive }
     ChoiceRow(choice == Choice.AllClear, "Tutto in chiaro", "NON cifrato: chi ha il file vede dove sei stato e quando.") { choice = Choice.AllClear }
     if (choice == Choice.Encrypted) {
         PhraseField("Passphrase, almeno ${Scbb.MIN_PASSPHRASE} caratteri", phrase, visible) { phrase = it }
@@ -102,7 +102,7 @@ private fun ExportSection() = Section("Esporta .scbb") {
     result?.let { Text(it) }
     if (askClear) Confirm(
         "Esportare senza cifratura?",
-        "Il file conterra' posizioni, orari, soste e note leggibili da chiunque lo abbia. Una copia scaricata o inviata non si puo' piu' richiamare.",
+        "Il file conterra' posizioni, orari, soste e note leggibili da chiunque lo abbia. Una copia scaricata o inviata non si può più richiamare.",
         "Esporta in chiaro", ::launch,
     ) { askClear = false }
 }
@@ -165,7 +165,7 @@ fun ArchiveScreen(archive: Scbb.Archive, close: () -> Unit) = Page {
     if (archive.hasVault && !unlocked) Section("Parte cifrata") {
         PhraseField("Passphrase", phrase, false) { phrase = it }
         BigButton("Apri la parte cifrata", enabled = phrase.isNotEmpty()) {
-            message = "Decifro, puo' servire qualche secondo..."
+            message = "Decifro, può servire qualche secondo..."
             val typed = phrase
             Node.inBackground({ archive.openVault(typed) }) { result ->
                 result.onSuccess { rows = it; unlocked = true; message = null; phrase = "" }
@@ -207,7 +207,7 @@ private fun Timeline(view: DiaryView) {
                 Hint(it.text)
             }
         }
-        if (items.size > 200) Hint("Mostrati i 200 piu' recenti di ${items.size}. L'esportazione li contiene tutti.")
+        if (items.size > 200) Hint("Mostrati i 200 più recenti di ${items.size}. L'esportazione li contiene tutti.")
         if (view.unknown > 0) Hint("${view.unknown} righe di un tipo che questa versione non conosce: sono conservate.")
     }
 }

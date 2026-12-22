@@ -37,7 +37,7 @@ import java.util.UUID
 data class FoundDevice(val address: String, val name: String?, val rssi: Int, val likelyBms: Boolean)
 
 /**
- * Collegamento al BMS JBD, in sola lettura. L'unica scrittura verso il BMS e'
+ * Collegamento al BMS JBD, in sola lettura. L'unica scrittura verso il BMS è
  * send(), che accetta solo le due richieste di JbdRequest.
  * Tutto lo stato vive sul thread principale; le risposte Bluetooth ci arrivano con post().
  */
@@ -148,7 +148,7 @@ class BmsClient(
         message = when {
             adapter == null -> "Questo telefono non ha il Bluetooth."
             !Permissions.bluetooth(context) -> "Manca il permesso Bluetooth."
-            adapter?.isEnabled != true -> "Il Bluetooth e' spento."
+            adapter?.isEnabled != true -> "Il Bluetooth è spento."
             else -> null
         }
         return message == null
@@ -166,7 +166,7 @@ class BmsClient(
         main.postDelayed(connectTimeout, CONNECT_MS)
     }
 
-    private val connectTimeout = Runnable { fail("Nessuna risposta dal BMS. Se l'app del BMS e' aperta su un altro telefono, chiudila.") }
+    private val connectTimeout = Runnable { fail("Nessuna risposta dal BMS. Se l'app del BMS è aperta su un altro telefono, chiudila.") }
 
     private fun fail(why: String) {
         if (target == null) return
@@ -196,7 +196,7 @@ class BmsClient(
     }
 
     private val callback = object : BluetoothGattCallback() {
-        /** Ignora le risposte di un collegamento gia' chiuso. */
+        /** Ignora le risposte di un collegamento già chiuso. */
         private fun post(from: BluetoothGatt, action: () -> Unit) = main.post { if (from === gatt) action() }
 
         override fun onConnectionStateChange(g: BluetoothGatt, code: Int, state: Int) {
@@ -239,7 +239,7 @@ class BmsClient(
         if (notify == null || write == null || config == null) {
             log("Servizio JBD assente")
             disconnect()
-            message = "Questo apparecchio non e' un BMS JBD: manca il servizio FF00."
+            message = "Questo apparecchio non è un BMS JBD: manca il servizio FF00."
             return
         }
         writer = write
@@ -265,7 +265,7 @@ class BmsClient(
         override fun run() {
             when (val action = scheduler.next(SystemClock.elapsedRealtime())) {
                 is PollScheduler.Action.Send -> send(action.request)
-                PollScheduler.Action.LinkTimeout -> return fail("Il BMS e' collegato ma non manda dati.")
+                PollScheduler.Action.LinkTimeout -> return fail("Il BMS è collegato ma non manda dati.")
                 PollScheduler.Action.None -> Unit
             }
             main.postDelayed(this, 100)
@@ -286,7 +286,7 @@ class BmsClient(
         }
     }
 
-    /** Pezzo di risposta ricevuto. internal perche' il test su emulatore ci passa frame inventati. */
+    /** Pezzo di risposta ricevuto. internal perché il test su emulatore ci passa frame inventati. */
     internal fun onNotification(data: ByteArray) {
         val before = assembler.problems
         val frames = assembler.push(data)

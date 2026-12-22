@@ -18,8 +18,8 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * AES-256-GCM. La chiave dei dati e' casuale e sta nel file wrapped, cifrata a
- * sua volta da una chiave del Keystore che non esce dal telefono. Cosi' il
+ * AES-256-GCM. La chiave dei dati è casuale e sta nel file wrapped, cifrata a
+ * sua volta da una chiave del Keystore che non esce dal telefono. Così il
  * Keystore, lento, si interroga una volta sola e non per ogni riga del diario.
  */
 class KeystoreSealer(private val wrapped: File) : Sealer {
@@ -58,7 +58,7 @@ class KeystoreSealer(private val wrapped: File) : Sealer {
     }
 
     private fun createKey(): SecretKey {
-        // Se quella vecchia non si apre si mette da parte: il guasto puo' essere passeggero.
+        // Se quella vecchia non si apre si mette da parte: il guasto può essere passeggero.
         if (wrapped.exists()) wrapped.renameTo(File(wrapped.parentFile, "${wrapped.name}.${System.currentTimeMillis()}"))
         val raw = ByteArray(32).also(SecureRandom()::nextBytes)
         wrapped.replaceSafely(encrypt(keystoreKey(create = true)!!, raw))
@@ -75,7 +75,7 @@ class KeystoreSealer(private val wrapped: File) : Sealer {
         null
     }
 
-    /** Senza la chiave, cio' che era cifrato non si legge piu' nemmeno recuperando i file. */
+    /** Senza la chiave, ciò che era cifrato non si legge più nemmeno recuperando i file. */
     fun destroyKey() {
         dataKey = null
         KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(ALIAS)

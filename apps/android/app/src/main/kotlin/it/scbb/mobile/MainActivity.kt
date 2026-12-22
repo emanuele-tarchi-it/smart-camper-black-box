@@ -48,7 +48,7 @@ val ScbbColors = darkColorScheme(
 )
 
 enum class Screen(val title: String, val mark: String) {
-    Home("Stato", "●"), Battery("Batteria", "%"), Trip("Viaggio", "km"), Fuel("Gasolio", "L"), Diary("Diario", "≡"), Privacy("Privacy", "")
+    Home("Stato", "●"), Battery("Batteria", "%"), Trip("Viaggio", "km"), Fuel("Carburante", "L"), Diary("Diario", "≡"), Privacy("Privacy", "")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

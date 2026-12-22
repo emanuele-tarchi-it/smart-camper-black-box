@@ -29,7 +29,7 @@ import java.io.File
 
 /**
  * Prova dell'APK su un emulatore Android. Batteria e percorso sono INVENTATI:
- * il BMS e' un frame sintetico, il GPS un percorso finto in mezzo all'oceano.
+ * il BMS è un frame sintetico, il GPS un percorso finto in mezzo all'oceano.
  * Non dice nulla su un BMS, un GPS o un telefono veri.
  */
 @RunWith(AndroidJUnit4::class)
@@ -52,7 +52,7 @@ class PhoneTest {
         device.waitForIdle(1500)
     }
 
-    /** Testi e posizioni sullo schermo: nei log della CI si controlla cosi' anche l'impaginazione. */
+    /** Testi e posizioni sullo schermo: nei log della CI si controlla così anche l'impaginazione. */
     private fun visible() = device.findObjects(By.text(java.util.regex.Pattern.compile("(?s).+")))
         .joinToString("\n") { try { "${it.visibleBounds.toShortString()} ${it.text}" } catch (_: Exception) { "-" } }
 
@@ -166,7 +166,7 @@ class PhoneTest {
         assertEquals(50_000L, view.trips.single().end!!.odometerKm)
         assertTrue("il rifornimento ha la posizione", view.refuels.single().at.point != null)
 
-        tap("Gasolio")
+        tap("Carburante")
         tap("Completa")
         val fields = device.wait(Until.findObjects(By.clazz("android.widget.EditText")), 4000)
         fields[0].text = "45,5"
@@ -202,6 +202,19 @@ class PhoneTest {
         assertTrue(archive.openVault("frase inventata di prova").any { it.containsKey("pos") })
 
         assertFalse("nessuna coordinata nel log", Regex("\\d\\.\\d{4}").containsMatchIn(Node.logText()))
+
+        // Come se Android avesse chiuso l'app durante un viaggio.
+        onMain { Node.startTrip() }
+        SystemClock.sleep(1500)
+        context.stopService(Intent(context, RecorderService::class.java))
+        SystemClock.sleep(1500)
+        onMain { Node.start(context) }
+        tap("Stato")
+        find("si è interrotta")
+        shot("10-viaggio-interrotto")
+        tap("Termina viaggio")
+        assertNull(onMain { Node.view }.openTrip)
+        assertEquals(2, onMain { Node.view }.trips.size)
 
         onMain { Node.deleteEverything { } }
         find("Ho capito, inizia")

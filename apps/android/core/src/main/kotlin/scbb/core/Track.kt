@@ -51,7 +51,7 @@ class TrackFilter(
         val metres = distanceMetres(from.point, fix.point)
         val seconds = (fix.timeMs - from.timeMs) / 1000.0
         if (metres > maxSpeedMs * seconds + TOLERANCE) {
-            // Un salto isolato si ignora; se insiste si riparte da li' senza inventare la strada.
+            // Un salto isolato si ignora; se insiste si riparte da lì senza inventare la strada.
             if (++jumps >= 5) {
                 restart(fix)
                 lostGaps++
@@ -86,7 +86,7 @@ class TrackFilter(
 }
 
 /**
- * Odometro stimato: ultimo valore inserito a mano piu' i metri GPS dei viaggi.
+ * Odometro stimato: ultimo valore inserito a mano più i metri GPS dei viaggi.
  * L'app conta solo mentre registra, quindi non impara un fattore di correzione
  * come fa il firmware: i chilometri fatti senza registrare lo falserebbero.
  */
@@ -97,7 +97,7 @@ data class Odometer(val baseMetres: Double? = null, val gpsMetres: Double = 0.0)
     fun corrected(km: Long) = Odometer(km * 1000.0, 0.0)
 }
 
-/** Durante un viaggio avviato a mano, riconosce soste candidate dalla velocita'. */
+/** Durante un viaggio avviato a mano, riconosce soste candidate dalla velocità. */
 class StopDetector(
     private val haltMs: Double = 3 / 3.6,
     private val leaveMs: Double = 10 / 3.6,
@@ -105,7 +105,7 @@ class StopDetector(
     private val leaveAfterMs: Long = 15_000,
 ) {
     sealed interface Event {
-        /** fix e' il primo punto da fermi, non quello di cinque minuti dopo. */
+        /** fix è il primo punto da fermi, non quello di cinque minuti dopo. */
         data class Arrived(val fix: Fix) : Event
         data class Left(val fix: Fix) : Event
     }

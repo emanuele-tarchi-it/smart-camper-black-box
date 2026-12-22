@@ -63,7 +63,7 @@ object Node {
     var tripMetres by mutableStateOf(0.0); private set
     var speedKmh by mutableStateOf<Double?>(null); private set
     var bridgedMetres by mutableStateOf(0.0); private set
-    /** Un salvataggio non riuscito resta visibile finche' uno successivo riesce. */
+    /** Un salvataggio non riuscito resta visibile finché uno successivo riesce. */
     var storageProblem by mutableStateOf<String?>(null); private set
     var savedAddress: String? = null; private set
 
@@ -133,7 +133,7 @@ object Node {
     } catch (e: Exception) {
         // Il Keystore segnala i guasti con tipi diversi secondo il telefono.
         if (e !is java.security.GeneralSecurityException && e !is java.security.ProviderException) throw e
-        storageProblem = "Cifratura non riuscita: niente e' stato salvato."
+        storageProblem = "Cifratura non riuscita: niente è stato salvato."
         note("FILE", "Errore del Keystore")
         null
     }
@@ -212,7 +212,7 @@ object Node {
 
     fun stopTrip() {
         val start = view.openTrip?.start?.seconds ?: return
-        // Un viaggio interrotto finisce quando si e' smesso di registrare, non adesso.
+        // Un viaggio interrotto finisce quando si è smesso di registrare, non adesso.
         val end = if (recording) moment() else Moment(maxOf(start, trackedUntil ?: start), null, odometer.km)
         saveOdometer()
         guarded { diary.endTrip(end, policy) } ?: return
@@ -256,7 +256,7 @@ object Node {
         view = diary.view
     }
 
-    /** Il segnale e' considerato perso se non arrivano punti da dieci secondi. */
+    /** Il segnale è considerato perso se non arrivano punti da dieci secondi. */
     fun checkGps() {
         val fix = lastFix ?: return
         if (gps == GpsState.Active && SystemClock.elapsedRealtime() - fix.timeMs > 10_000) {
@@ -279,7 +279,7 @@ object Node {
 
     // --- Rifornimenti e note --------------------------------------------------------
 
-    /** null se il salvataggio non e' riuscito. */
+    /** null se il salvataggio non è riuscito. */
     fun refuel(): String? = guarded { diary.refuel(moment(), policy) }.also { view = diary.view }
 
     fun completeRefuel(id: String, data: RefuelData): Boolean {
@@ -305,7 +305,7 @@ object Node {
                 out.use { Scbb.export(it, rows, readEnergy(), mode, nowSeconds(), version) }
                 null
             } catch (_: IOException) {
-                "File non scritto. Quello creato puo' essere incompleto: cancellalo."
+                "File non scritto. Quello creato può essere incompleto: cancellalo."
             } catch (_: OutOfMemoryError) {
                 "Memoria insufficiente per cifrare su questo telefono."
             } catch (_: SecurityException) {

@@ -19,7 +19,7 @@ object Age {
     class FormatException(message: String) : Exception(message)
     class WrongPassphrase : Exception("passphrase errata")
 
-    /** 2^16 richiede 64 MB: di piu' molti telefoni non lo concedono a un'app. */
+    /** 2^16 richiede 64 MB: di più molti telefoni non lo concedono a un'app. */
     const val WORK_FACTOR = 16
     private const val MAX_WORK_FACTOR = 18
     private const val CHUNK = 64 * 1024
@@ -59,8 +59,8 @@ object Age {
             lines.add(String(data, at, end - at, Charsets.ISO_8859_1))
             at = end + 1
         }
-        if (lines[0] != INTRO) throw FormatException("non e' un file age v1")
-        if (lines.size != 4 || !lines[1].startsWith("-> scrypt ")) throw FormatException("non e' protetto da una sola passphrase")
+        if (lines[0] != INTRO) throw FormatException("non è un file age v1")
+        if (lines.size != 4 || !lines[1].startsWith("-> scrypt ")) throw FormatException("non è protetto da una sola passphrase")
         val args = lines[1].split(' ')
         if (args.size != 4) throw FormatException("dati scrypt non validi")
         val salt = decode(args[2], 16)

@@ -143,7 +143,7 @@ data class CellReading(val millivolts: List<Int>) {
 }
 
 object JbdDecoder {
-    /** null se il frame non e' una risposta 0x03 coerente. */
+    /** null se il frame non è una risposta 0x03 coerente. */
     fun battery(frame: JbdFrame): BatteryReading? {
         if (frame.command != 0x03 || frame.status != 0 || frame.length < 23) return null
         val sensors = frame.u8(22)

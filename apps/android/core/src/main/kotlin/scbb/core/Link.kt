@@ -88,6 +88,6 @@ enum class BmsStatus(val label: String) {
     Retrying("Riprovo tra poco"),
 }
 
-/** Un collegamento attivo che non porta dati nuovi non e' "collegato". */
+/** Un collegamento attivo che non porta dati nuovi non è "collegato". */
 fun shownStatus(link: BmsStatus, dataAgeMs: Long?, staleMs: Long = 5000): BmsStatus =
     if (link == BmsStatus.Connected && (dataAgeMs == null || dataAgeMs > staleMs)) BmsStatus.Stale else link

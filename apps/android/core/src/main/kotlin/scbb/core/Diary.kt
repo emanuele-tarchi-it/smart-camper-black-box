@@ -7,7 +7,7 @@ enum class PositionPolicy { Encrypted, Clear, None }
 /** Protegge i campi sensibili sul telefono. Su Android usa una chiave del Keystore. */
 interface Sealer {
     fun seal(plain: String): String
-    /** null se la chiave non c'e' piu' o il dato e' alterato. */
+    /** null se la chiave non c'è più o il dato è alterato. */
     fun open(sealed: String): String?
 }
 
@@ -142,11 +142,11 @@ class Diary(private val journal: Journal, private val sealer: Sealer, private va
     var view = DiaryView(opened)
         private set
 
-    /** Righe complete, con i campi sensibili leggibili quando la chiave c'e'. */
+    /** Righe complete, con i campi sensibili leggibili quando la chiave c'è. */
     @Synchronized
     fun rows(): List<Map<String, Any?>> = opened.toList()
 
-    /** Righe con dati sensibili che questo telefono non riesce piu' ad aprire. */
+    /** Righe con dati sensibili che questo telefono non riesce più ad aprire. */
     @Synchronized
     fun unreadable() = opened.count { it.containsKey(SEALED) }
 
@@ -178,7 +178,7 @@ class Diary(private val journal: Journal, private val sealer: Sealer, private va
         }, emptyMap(), PositionPolicy.Encrypted)
     }
 
-    /** Il testo di una nota e' sempre cifrato sul telefono, tranne se si e' scelto tutto in chiaro. */
+    /** Il testo di una nota è sempre cifrato sul telefono, tranne se si è scelto tutto in chiaro. */
     fun note(ref: String?, text: String, seconds: Long, policy: PositionPolicy): String? {
         val clean = text.trim().take(500)
         if (clean.isEmpty()) return null

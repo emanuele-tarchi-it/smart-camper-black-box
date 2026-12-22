@@ -30,7 +30,7 @@ class EnergyMeter(private val periodMs: Long = 60_000, private val maxStepMs: Lo
     private var last: BatteryReading? = null
 
     /**
-     * monotonicMs viene da un orologio che non torna indietro; wallSeconds e' l'ora.
+     * monotonicMs viene da un orologio che non torna indietro; wallSeconds è l'ora.
      * Restituisce un campione quando un intervallo si chiude.
      */
     fun add(monotonicMs: Long, wallSeconds: Long, reading: BatteryReading, cells: CellReading? = null): Sample? {
@@ -40,6 +40,10 @@ class EnergyMeter(private val periodMs: Long = 60_000, private val maxStepMs: Lo
             return null
         }
         val step = monotonicMs - previousMs
+        if (step > periodMs) {
+            // Collegamento assente a lungo: quel tempo non finisce in nessun campione.
+            return finish(wallSeconds - step / 1000, null).also { begin(monotonicMs, reading) }
+        }
         if (step in 1..maxStepMs) {
             // Media tra le due letture; se la corrente ha cambiato verso, si divide.
             split(previousWatts, reading.watts, step)

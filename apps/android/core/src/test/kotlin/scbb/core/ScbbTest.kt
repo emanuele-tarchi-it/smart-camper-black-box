@@ -62,7 +62,7 @@ class ScbbTest {
 
     @Test fun `l'esportazione in chiaro lo dichiara`() {
         val files = entries(export(ExportMode.AllClear))
-        assertTrue(String(files["LEGGIMI.txt"]!!).contains("NON E' CIFRATO"))
+        assertTrue(String(files["LEGGIMI.txt"]!!).contains("NON È CIFRATO"))
         assertTrue(String(files["manifest.json"]!!).contains("\"privacy\":\"sensitive\""))
         assertEquals(diary, Scbb.import(export(ExportMode.AllClear).inputStream()).diary)
     }

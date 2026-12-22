@@ -25,7 +25,7 @@ import scbb.core.GeoPoint
 
 /**
  * Tiene vivi GPS e Bluetooth a schermo spento, sempre con una notifica visibile.
- * Se Android lo chiude non riparte da solo: riavviare il GPS di nascosto non e'
+ * Se Android lo chiude non riparte da solo: riavviare il GPS di nascosto non è
  * permesso, quindi l'app dichiara il viaggio interrotto e chiede che cosa fare.
  */
 class RecorderService : Service(), LocationListener {
@@ -46,7 +46,7 @@ class RecorderService : Service(), LocationListener {
             ACTION_START_TRIP -> recordingTrip = true
             ACTION_STOP_TRIP -> recordingTrip = false
             ACTION_STOP_BUTTON -> {
-                // Pulsante della notifica: ferma tutto cio' che e' in corso.
+                // Pulsante della notifica: ferma tutto ciò che è in corso.
                 if (recordingTrip) Node.stopTrip()
                 recordingTrip = false
                 if (Node.bms.active) Node.disconnectBms()
@@ -125,7 +125,7 @@ class RecorderService : Service(), LocationListener {
     /** Nessuna posizione nella notifica: si legge anche a telefono bloccato. */
     private fun notification(): Notification {
         val parts = buildList {
-            if (recordingTrip) add("Viaggio: %.1f km, %s".it(Node.tripMetres / 1000, Node.gps.label.lowercase()))
+            if (recordingTrip) add("Viaggio: %.1f km, %s".it(Node.tripMetres / 1000, Node.gps.label))
             if (Node.bms.active) add(Node.bms.battery?.let { "Batteria ${it.soc}%" } ?: Node.bms.status.label)
         }
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
@@ -207,7 +207,7 @@ class RecorderService : Service(), LocationListener {
             try {
                 context.startService(intent(context, action))
             } catch (_: IllegalStateException) {
-                // App in secondo piano e servizio gia' fermo: non c'e' nulla da fermare.
+                // App in secondo piano e servizio già fermo: non c'è nulla da fermare.
             }
         }
     }

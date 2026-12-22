@@ -60,7 +60,7 @@ class Journal(private val file: File) {
     private fun crc(text: String) = "%08x".format(CRC32().apply { update(text.toByteArray()) }.value)
 }
 
-/** Sostituisce un piccolo file di stato senza lasciarlo mai a meta'. */
+/** Sostituisce un piccolo file di stato senza lasciarlo mai a metà. */
 fun File.replaceSafely(text: String) {
     parentFile?.mkdirs()
     val temporary = File(parentFile, "$name.tmp")

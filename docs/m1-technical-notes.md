@@ -4,10 +4,13 @@
 
 | Verifica | Stato |
 |---|---|
-| Compilazione con PlatformIO | Riuscita in CI, su Linux e macOS |
+| Compilazione con PlatformIO | Riuscita in CI su Linux e, nella prova, su Windows. Su macOS riuscita in CI sul commit `045979b`, con lo stesso firmware |
 | Test nativi | Superati in CI |
-| M5Stack Core Basic | **Non provato** |
-| BMS reale | **Non provato** |
+| M5Stack Core Basic | **Provato** il 23/12/2026, una scheda |
+| BMS reale | **Provato** il 23/12/2026, un BMS JBD a 4 celle |
+| Scarica, ricollegamento, uso prolungato, marcia | **Non provati** |
+
+Risultati e limiti della prova: [m1-hardware-results.md](m1-hardware-results.md).
 
 ## Schermate
 
@@ -32,6 +35,8 @@ Immagini disegnate su PC dal codice dell'interfaccia (`tools/ui_preview`) con da
 - Se il nome non corrisponde non si collega ad altri dispositivi FF00, salvo `BMS_ALLOW_SERVICE_ONLY=1`.
 - Finché SCBB è collegato, l'app del telefono non può usare il BMS.
 - La schermata celle mostra le prime quattro.
+- **Log diradato.** Non scrive ogni lettura: `DATI` ogni 30 secondi, `CELLE` e `frammento` ogni 60, dopo le prime. Una singola
+  richiesta senza risposta viene ripetuta senza comparire nel log.
 
 ## Struttura
 

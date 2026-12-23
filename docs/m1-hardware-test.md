@@ -3,7 +3,8 @@
 Guida per compilare M1, caricarla sul M5Stack Core Basic e provarla con il BMS reale.
 
 **Finora:** M1 è stata provata da Windows su un M5Stack Core Basic e un BMS reale: [esito](m1-hardware-results.md),
-[guida Windows](m1-hardware-test-windows.md). Dal Mac la CI verifica la compilazione, ma la prova con la scheda non è stata fatta.
+[guida Windows](m1-hardware-test-windows.md). Su macOS
+la compilazione è riuscita in CI sul commit `045979b`; la prova con la scheda dal Mac non è stata fatta.
 
 Servono: Mac, M5Stack Core Basic, cavo USB **dati** (alcuni cavi portano solo corrente), batteria servizi accesa.
 La prima volta PlatformIO scarica diverse centinaia di MB: conviene farlo a casa, prima di andare al camper.

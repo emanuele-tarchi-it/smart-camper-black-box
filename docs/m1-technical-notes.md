@@ -4,7 +4,7 @@
 
 | Verifica | Stato |
 |---|---|
-| Compilazione con PlatformIO | Riuscita in CI, su Linux e macOS |
+| Compilazione con PlatformIO | Riuscita in CI su Linux e, nella prova, su Windows. Su macOS riuscita in CI sul commit `045979b`, con lo stesso firmware |
 | Test nativi | Superati in CI |
 | M5Stack Core Basic | **Provato** il 23/12/2026, una scheda |
 | BMS reale | **Provato** il 23/12/2026, un BMS JBD a 4 celle |

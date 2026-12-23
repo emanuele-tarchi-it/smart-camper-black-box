@@ -1,0 +1,57 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+jobs:
+  test-nativi:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Segreti e dati personali
+        run: python3 tools/check_privacy.py --history
+      - run: pip install platformio==6.1.19
+      - run: pio test -e native -v
+  firmware:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Il Mac serve a verificare la stessa procedura usata per la prova.
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install platformio==6.1.19
+      - name: Compila
+        run: pio run -e m5stack-core 2>&1 | tee build.txt
+      - name: Nessun avviso nel nostro codice
+        run: if grep -E "^(src|lib|include)/.*warning:" build.txt; then exit 1; fi
+      - name: Memoria usata
+        run: |
+          { echo '```'; uname -sm; grep -E "^(RAM|Flash):" build.txt; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: I comandi di backup della guida esistono
+        run: |
+          pio pkg exec -p tool-esptoolpy -- esptool.py version
+          pio pkg exec -p tool-esptoolpy -- esptool.py read_flash --help
+      - uses: actions/upload-artifact@v7.0.2
+        if: matrix.os == 'ubuntu-24.04'
+        with:
+          name: firmware-m5stack-core
+          path: .pio/build/m5stack-core/firmware.bin
+          if-no-files-found: error

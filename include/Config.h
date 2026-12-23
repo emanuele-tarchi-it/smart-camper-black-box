@@ -1,0 +1,39 @@
+// Configurazione di SCBB. Ogni valore si puo' sovrascrivere da platformio.ini,
+// ad esempio: -DBMS_NAME='"ALTRO_NOME"'
+#pragma once
+#include <stdint.h>
+
+// Nome Bluetooth osservato da Emanuele. Il confronto e' esatto, a parte
+// maiuscole/minuscole e spazi iniziali o finali.
+#ifndef BMS_NAME
+#define BMS_NAME "DP04S007L4S200A"
+#endif
+
+// 0 = si collega solo al nome configurato.
+// 1 = in mancanza del nome accetta qualunque dispositivo che annuncia FF00.
+// Tenere 0 in campeggio: potrebbe essere la batteria del vicino.
+#ifndef BMS_ALLOW_SERVICE_ONLY
+#define BMS_ALLOW_SERVICE_ONLY 0
+#endif
+
+// 1 = scrive nel log i nomi di tutti i dispositivi Bluetooth vicini. Serve solo
+// se il BMS non viene trovato. Il log conterra' nomi di estranei: non pubblicarlo.
+#ifndef SCBB_LOG_ALL_NAMES
+#define SCBB_LOG_ALL_NAMES 0
+#endif
+
+#ifndef SCBB_VERSION
+#define SCBB_VERSION "M1"
+#endif
+
+namespace config {
+constexpr uint32_t kScanMs = 4000;             // durata di una scansione
+constexpr uint32_t kConnectTimeoutMs = 5000;   // per singolo tentativo
+constexpr uint32_t kBasicPeriodMs = 1500;      // richiesta 0x03
+constexpr uint32_t kCellsPeriodMs = 3000;      // richiesta 0x04
+constexpr uint32_t kResponseTimeoutMs = 1000;  // attesa di una risposta
+constexpr uint32_t kDataTimeoutMs = 10000;     // senza dati validi: riconnette
+constexpr uint32_t kStaleMs = 5000;            // oltre, i valori diventano grigi
+constexpr int32_t kIdleCurrentMa = 100;        // sotto 0,1 A: "FERMO"
+constexpr uint32_t kUiPeriodMs = 250;
+}  // namespace config

@@ -14,7 +14,8 @@ Vale per **questa** scheda e **questo** BMS. Non dimostra che funzioni con altri
 | Compilazione | riuscita: RAM statica 12,6%, flash 26,5% |
 | Caricamento | riuscito, hash verificato |
 
-Le modifiche successive a `045979b` in questa PR riguardano solo test e documenti: il codice del firmware è lo stesso.
+Le modifiche successive a `045979b` nella PR n. 1 riguardano solo test e documenti: il firmware M1 unito in `main` è lo stesso.
+**Il firmware M1b è diverso e questa prova non lo copre.**
 
 ## Provato
 

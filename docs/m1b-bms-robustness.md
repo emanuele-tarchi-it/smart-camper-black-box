@@ -4,6 +4,9 @@ Parte da M1 e non cambia il protocollo: sempre e solo le letture `0x03` e `0x04`
 
 **Stato: compilata e coperta da test nativi. Non provata su M5Stack né su BMS reale.**
 
+M1, da cui parte, è stata [provata il 23 dicembre 2026](m1-hardware-results.md), ma quella prova **non copre M1b**. Restano non
+provati anche il segno negativo in scarica, il ricollegamento automatico, l'uso prolungato, l'alimentazione definitiva e la marcia.
+
 ## Cosa cambia
 
 ![](img/m1b-allarme.png) ![](img/m1b-dati-vecchi.png)
@@ -46,6 +49,8 @@ frammenti da 3 byte, una risposta su tre corrotta, una su tre troncata, celle ma
 In nessun caso un valore corrotto arriva al display. I frame sono sintetici, costruiti campo per campo nel test.
 
 ## Da verificare sul BMS reale
+
+Procedura passo per passo, da Windows: [prova hardware di M1b](m1b-hardware-test.md).
 
 - [ ] Le protezioni compaiono davvero nei bit documentati. **Non provocarle apposta**: se capitano, confronta con l'app.
 - [ ] Con carica e scarica attive nell'app non appare alcun avviso "DISATTIVATA".

@@ -56,7 +56,7 @@ si aggiungono dopo, con calma, magari la sera in cellula.
 | Milestone | Contenuto | Stato |
 |---|---|---|
 | **M1** | Lettura BLE del BMS JBD/Xiaoxiang e display batteria/celle | 🟢 Provata su un Core Basic e un BMS JBD reale |
-| **M1b** | Allarmi sul display, riconnessione robusta, rifinitura interfaccia | ⚪ Da progettare |
+| **M1b** | Allarmi sul display, riconnessione robusta, rifinitura interfaccia | 🟡 Scritta, prova hardware da fare |
 | **M2** | GPS, velocità, distanza e contachilometri stimato | ⚪ Pianificata |
 | **M3** | Diario viaggi, soste e rifornimenti pendenti su microSD | ⚪ Pianificata |
 | **M4** | Rilevamento sosta vicino a un distributore | ⚪ Pianificata |

@@ -1,6 +1,7 @@
 # Protocollo JBD: cosa usa M1, fonti, incertezze
 
-Nessun valore qui sotto è stato ancora confermato sul BMS del camper.
+Provato il 23/12/2026 sul BMS del camper: il display e l'app mostravano gli stessi valori, e in carica la corrente era
+**positiva**. Non ancora confermati sul BMS reale: segno negativo in scarica e bit di protezione attivi.
 
 ## BLE
 
@@ -49,12 +50,12 @@ Due byte per cella, in mV [2] [3].
 ## Incertezze
 
 1. **Risposte con `A5` al posto del comando.** Alcune catture pubbliche [4] mostrano `DD A5 00 1B ...`.
-   Il parser le rifiuta come "header inatteso" e le scrive nel log. Se succede col BMS reale, servono quei log.
+   Il parser le rifiuta come "header inatteso" e le scrive nel log. Il BMS provato risponde invece con `0x03` e `0x04`, come previsto. Se succede con altri BMS, servono quei log.
 2. **Autenticazione.** Moduli JBD recenti potrebbero chiedere una password prima di rispondere. M1 non la
-   gestisce: il sintomo sarebbe "Il BMS non risponde" a connessione riuscita.
+   gestisce: il sintomo sarebbe "Il BMS non risponde" a connessione riuscita. Il BMS provato non l'ha chiesta.
 3. **Checksum delle risposte di errore.** Le fonti non dicono se includa lo stato. Con stato 0 è indifferente;
    per i frame di errore vuoti sono accettate entrambe le letture.
-4. **Byte aggiuntivi in 0x03.** Se presenti dopo le temperature sono ignorati.
+4. **Byte aggiuntivi in 0x03.** Se presenti dopo le temperature sono ignorati. Il BMS provato ne manda 9, di significato non verificato.
 5. **Corrente a riposo.** Sotto 0,1 A il display scrive FERMO. La soglia è una scelta, non un dato del BMS.
 6. **Comando non protetto.** Il checksum non copre il byte del comando.
 
@@ -64,7 +65,8 @@ Due byte per cella, in mV [2] [3].
   campo di [2]; 0x04 a 15 celle da [2].
 - **Pubblicato ma malformato**: in [2] l'esempio esadecimale di 0x03 ha due byte in meno di quanto dichiara. È usato
   come caso da rifiutare.
-- **Sintetici**: tutti quelli 4S da 320 Ah. Non sono catture del BMS del camper.
+- **Reali**: un 0x03 e uno 0x04 letti dal BMS del camper il 23/12/2026, a riposo.
+- **Sintetici**: gli altri 4S da 320 Ah, compresi quelli in scarica. Non sono catture del BMS del camper.
 
 ## Fonti
 

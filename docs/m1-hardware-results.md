@@ -14,7 +14,8 @@ Vale per **questa** scheda e **questo** BMS. Non dimostra che funzioni con altri
 | Compilazione | riuscita: RAM statica 12,6%, flash 26,5% |
 | Caricamento | riuscito, hash verificato |
 
-Le modifiche successive a `045979b` in questa PR riguardano solo test e documenti: il codice del firmware è lo stesso.
+Le modifiche successive a `045979b` nella PR n. 1 riguardano solo test e documenti: il firmware M1 unito in `main` è lo stesso.
+**Il firmware M1b è diverso e questa prova non lo copre.**
 
 ## Provato
 
@@ -32,6 +33,9 @@ Il display arrotonda la capacità totale (321 Ah), il log no (320,8 Ah). Foto e 
 1 mV di scarto è normale.
 
 ## Non provato, o non riportato
+
+Elenco riferito alla prova del 23 dicembre. Scarica e ricollegamento sono stati poi provati con il firmware M1b:
+[esito del 25 dicembre](m1b-hardware-results.md).
 
 - **Corrente in scarica** e suo segno negativo: finora verificati solo nei test.
 - Perdita del segnale, valori grigi e **ricollegamento automatico**.

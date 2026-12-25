@@ -26,7 +26,8 @@ class Display {
 
   void useLayout(Layout layout);
   void drawHeader(const BmsSnapshot& s, bool hasData, uint32_t dataMs, uint32_t nowMs);
-  void drawFooter(const BmsSnapshot& s, Page page, bool pagesAvailable);
+  void drawFooter(Page page, bool pagesAvailable);
+  void drawNotice(const BmsSnapshot& s, bool stale, uint32_t nowMs);
   void drawStatus(const BmsSnapshot& s);
   void drawBattery(const BmsSnapshot& s, bool stale);
   void drawCells(const BmsSnapshot& s, bool stale);

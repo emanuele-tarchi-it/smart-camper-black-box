@@ -7,6 +7,7 @@
 #include <string>
 
 #include "Display.h"
+#include "Notices.h"
 
 static void save(lgfx::LGFX_Sprite& screen, const std::string& path) {
   FILE* file = fopen(path.c_str(), "wb");
@@ -20,6 +21,20 @@ static void save(lgfx::LGFX_Sprite& screen, const std::string& path) {
     }
   }
   fclose(file);
+}
+
+// Gli avvisi devono stare in una riga anche con il contatore.
+static bool noticesFit(lgfx::LGFX_Sprite& screen) {
+  bool fit = true;
+  screen.setFont(&fonts::DejaVu18);
+  for (uint8_t bit = 0; bit < 16; ++bit) {
+    const std::string text = std::string(protectionText(bit)) + " 16/18";
+    if (screen.textWidth(text.c_str()) > 318) {
+      printf("troppo lungo (%d): %s\n", static_cast<int>(screen.textWidth(text.c_str())), text.c_str());
+      fit = false;
+    }
+  }
+  return fit;
 }
 
 int main(int argc, char** argv) {
@@ -49,6 +64,7 @@ int main(int argc, char** argv) {
   s.basic.remainingMah = 278400;
   s.basic.nominalMah = 320000;
   s.basic.socPercent = 87;
+  s.basic.fetStatus = 3;
   s.basic.tempCount = 1;
   s.basic.tempDeciC[0] = 215;
   const uint16_t mv[] = {3321, 3318, 3330, 3325};
@@ -69,14 +85,24 @@ int main(int argc, char** argv) {
   s.basic.tempCount = 2;
   s.basic.tempDeciC[0] = -105;
   s.basic.tempDeciC[1] = -112;
-  s.sameNameCount = 2;
+  s.basic.protection = 1u << 2;
   display.render(s, Page::Battery, 11000);
   save(screen, out + "/5-valori-larghi.ppm");
+
+  s.basic.fetStatus = 1;
+  s.basic.protection = 1u << 1 | 1u << 9;
+  s.cells.mv[1] = 2480;
+  display.render(s, Page::Cells, 12500);
+  save(screen, out + "/7-allarme-celle.ppm");
+
+  s.state = LinkState::Connected;
+  display.render(s, Page::Battery, 18000);
+  save(screen, out + "/8-dati-vecchi-connesso.ppm");
 
   s.state = LinkState::Retrying;
   strcpy(s.detail, "Connessione persa");
   s.retryAtMs = 10000 + 740000;
   display.render(s, Page::Battery, 10000 + 725000);
   save(screen, out + "/6-dati-vecchi.ppm");
-  return 0;
+  return noticesFit(screen) ? 0 : 1;
 }

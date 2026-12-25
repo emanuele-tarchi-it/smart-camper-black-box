@@ -9,7 +9,7 @@
 #include <atomic>
 
 #include "BmsSnapshot.h"
-#include "LinkLogic.h"
+#include "LinkMachine.h"
 
 class BmsBleClient : private NimBLEClientCallbacks {
  public:
@@ -55,7 +55,7 @@ class BmsBleClient : private NimBLEClientCallbacks {
   NimBLERemoteCharacteristic* tx_;
   jbd::FrameAssembler assembler_;
   PollScheduler scheduler_;
-  Backoff backoff_;
+  LinkMachine machine_;
   LogThrottle dataLog_;
   LogThrottle cellsLog_;
   LogThrottle errorLog_;

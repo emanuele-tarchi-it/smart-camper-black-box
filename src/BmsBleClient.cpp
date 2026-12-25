@@ -62,6 +62,7 @@ void BmsBleClient::setState(LinkState state, const char* detail, uint32_t retryA
   shared_.state = state;
   strlcpy(shared_.detail, detail, sizeof(shared_.detail));
   shared_.retryAtMs = retryAtMs;
+  shared_.failures = machine_.failures();
   xSemaphoreGive(mutex_);
   LOG("STATO", "%s%s%s", stateTitle(state), detail[0] ? ": " : "", detail);
 }
@@ -69,17 +70,34 @@ void BmsBleClient::setState(LinkState state, const char* detail, uint32_t retryA
 void BmsBleClient::taskEntry(void* self) { static_cast<BmsBleClient*>(self)->run(); }
 
 void BmsBleClient::run() {
+  NimBLEAddress address;
+  const char* problem = nullptr;
   for (;;) {
-    NimBLEAddress address;
-    const char* problem = findBms(address);
-    if (problem == nullptr) problem = connectAndSubscribe(address);
-    if (problem == nullptr) problem = exchangeData();
-    closeLink();
-
-    const uint32_t waitMs = backoff_.nextMs();
-    LOG("RETE", "nuovo tentativo tra %lu s", static_cast<unsigned long>(waitMs / 1000));
-    setState(LinkState::Retrying, problem, millis() + waitMs);
-    vTaskDelay(pdMS_TO_TICKS(waitMs));
+    switch (machine_.step()) {
+      case LinkMachine::Step::Scan:
+        problem = findBms(address);
+        machine_.onScanned(problem == nullptr);
+        break;
+      case LinkMachine::Step::Connect:
+        problem = connectAndSubscribe(address);
+        if (problem != nullptr) closeLink();
+        machine_.onConnected(problem == nullptr);
+        break;
+      case LinkMachine::Step::Read:
+        problem = exchangeData();
+        closeLink();
+        setState(LinkState::Disconnected, problem);
+        vTaskDelay(pdMS_TO_TICKS(1500));  // il tempo di leggerlo sul display
+        machine_.onLinkEnded();
+        break;
+      case LinkMachine::Step::Wait:
+        LOG("RETE", "%u tentativi falliti, riprovo tra %lu s", machine_.failures(),
+            static_cast<unsigned long>(machine_.waitMs() / 1000));
+        setState(LinkState::Retrying, problem, millis() + machine_.waitMs());
+        vTaskDelay(pdMS_TO_TICKS(machine_.waitMs()));
+        machine_.onWaited();
+        break;
+    }
   }
 }
 
@@ -260,7 +278,7 @@ void BmsBleClient::handleFrame(const jbd::Frame& frame) {
     error = jbd::decodeBasicInfo(frame, info);
     if (error == jbd::DecodeError::Ok) {
       scheduler_.onResponse(jbd::Request::BasicInfo, now);
-      backoff_.reset();
+      machine_.onData();
       xSemaphoreTake(mutex_, portMAX_DELAY);
       shared_.basic = info;
       shared_.basicMs = now;

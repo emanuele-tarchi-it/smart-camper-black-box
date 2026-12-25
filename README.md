@@ -17,8 +17,9 @@ in un lavoro d’ufficio.
 ![Framework](https://img.shields.io/badge/Framework-Arduino%20%2F%20PlatformIO-blue)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 
-> **Stato attuale:** M1 è stata provata il 23 dicembre 2026 su un M5Stack Core
-> Basic e un BMS JBD reale: [esito e limiti della prova](docs/m1-hardware-results.md).
+> **Stato attuale:** M1 e M1b sono state provate a dicembre 2026 su un M5Stack
+> Core Basic e un BMS JBD reale. Esiti e limiti: [M1](docs/m1-hardware-results.md),
+> [M1b](docs/m1b-hardware-results.md).
 
 </div>
 
@@ -47,16 +48,18 @@ si aggiungono dopo, con calma, magari la sera in cellula.
 
 > [!IMPORTANT]
 > Smart Camper Black Box è un progetto in sviluppo attivo.
-> La milestone M1 è stata provata su **un** M5Stack Core Basic e **un** BMS JBD
-> reale: ricerca, collegamento, schermate Batteria e Celle, corrente in carica.
-> Restano da provare la corrente in scarica, il ricollegamento automatico, l'uso
-> prolungato, l'alimentazione definitiva e la marcia. Le altre milestone non sono
-> state provate su hardware. [Dettagli](docs/m1-hardware-results.md).
+> M1 e M1b sono state provate su **un** M5Stack Core Basic e **un** BMS JBD
+> reale: ricerca, collegamento, schermate Batteria e Celle, corrente in carica
+> (M1) e in scarica (M1b), ricollegamento automatico (M1b).
+> Gli avvisi di protezione e MOS non sono ancora stati osservati su hardware.
+> Restano da provare l'uso prolungato, l'alimentazione definitiva e la marcia.
+> Le altre milestone non sono state provate su hardware.
+> Dettagli: [M1](docs/m1-hardware-results.md), [M1b](docs/m1b-hardware-results.md).
 
 | Milestone | Contenuto | Stato |
 |---|---|---|
 | **M1** | Lettura BLE del BMS JBD/Xiaoxiang e display batteria/celle | 🟢 Provata su un Core Basic e un BMS JBD reale |
-| **M1b** | Allarmi sul display, riconnessione robusta, rifinitura interfaccia | ⚪ Da progettare |
+| **M1b** | Allarmi sul display, riconnessione robusta, rifinitura interfaccia | 🟢 Provata su un Core Basic e un BMS JBD reale; avvisi di protezione non osservati |
 | **M2** | GPS, velocità, distanza e contachilometri stimato | ⚪ Pianificata |
 | **M3** | Diario viaggi, soste e rifornimenti pendenti su microSD | ⚪ Pianificata |
 | **M4** | Rilevamento sosta vicino a un distributore | ⚪ Pianificata |
@@ -147,6 +150,7 @@ anni di viaggi.
 - [Prova di M1 sul M5Stack e sul BMS reale](docs/m1-hardware-test.md): dal Mac, passo per passo, con i sintomi più comuni
 - [Limiti e dettagli tecnici di M1](docs/m1-technical-notes.md)
 - [Protocollo del BMS JBD, fonti e incertezze](docs/bms-jbd-protocol.md)
+- [Architettura](docs/architecture.md) e [roadmap con lo stato di ogni milestone](docs/roadmap.md)
 
 ## Compilazione e test
 

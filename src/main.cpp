@@ -10,6 +10,7 @@ static BmsBleClient bms;
 static Display display(M5.Display);
 static Page page = Page::Battery;
 static bool ready = false;
+static uint8_t brightness = 0;
 static uint32_t lastDrawMs = 0;
 static uint32_t lastBeatMs = 0;
 
@@ -23,6 +24,7 @@ void setup() {
   cfg.external_display_value = 0;
   M5.begin(cfg);
   M5.Display.setRotation(1);
+  M5.Display.setBrightness(config::kBrightness[brightness]);
 
   LOG("AVVIO", "Smart Camper Black Box %s, compilato %s. BMS cercato: %s", SCBB_VERSION, __DATE__, BMS_NAME);
   LOG("AVVIO", "scheda M5 n. %d, display %dx%d, heap libero %u", static_cast<int>(M5.getBoard()),
@@ -40,6 +42,10 @@ void setup() {
 void loop() {
   M5.update();
   if (ready) {
+    if (M5.BtnB.wasPressed()) {
+      brightness = (brightness + 1) % sizeof(config::kBrightness);
+      M5.Display.setBrightness(config::kBrightness[brightness]);
+    }
     const Page before = page;
     if (M5.BtnA.wasPressed()) page = Page::Battery;
     if (M5.BtnC.wasPressed()) page = Page::Cells;

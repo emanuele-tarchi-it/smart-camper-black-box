@@ -10,13 +10,15 @@ enum class LinkState : uint8_t {
   Connecting,
   WaitingData,
   Connected,
-  Retrying  // errore: detail dice quale, retryAtMs quando riprova
+  Disconnected,  // appena perso: detail dice perche'
+  Retrying       // in attesa: retryAtMs dice quando riprova
 };
 
 struct BmsSnapshot {
   LinkState state;
   char detail[40];
   uint32_t retryAtMs;
+  uint16_t failures;       // tentativi falliti di fila
   uint8_t sameNameCount;    // piu' di 1: ci sono BMS omonimi in zona
   bool hasBasic;
   uint32_t basicMs;

@@ -1,7 +1,7 @@
 # Protocollo JBD: cosa usa M1, fonti, incertezze
 
-Provato il 23/12/2026 sul BMS del camper: il display e l'app mostravano gli stessi valori, e in carica la corrente era
-**positiva**. Non ancora confermati sul BMS reale: segno negativo in scarica e bit di protezione attivi.
+Provato il 23 e il 25/12/2026 sul BMS del camper: il display e l'app mostravano gli stessi valori (in scarica il
+confronto non è stato fatto). La corrente era **positiva** in carica e **negativa** in scarica. Non ancora osservati sul BMS reale: bit di protezione attivi e MOS disattivati.
 
 ## BLE
 
@@ -33,15 +33,27 @@ Checksum: complemento a due a 16 bit della somma di stato, lunghezza e dati, byt
 | 8-9 | cicli | | log |
 | 10-11 | data di produzione | | non usato |
 | 12-15 | bilanciamento | | non usato |
-| 16-17 | protezioni | un bit ciascuna | log |
+| 16-17 | protezioni | un bit ciascuna | log; display da M1b |
 | 18 | versione software | | non usato |
 | 19 | SOC | % | display |
-| 20 | MOS | bit 0 carica, bit 1 scarica | log |
+| 20 | MOS | bit 0 carica, bit 1 scarica | log; display da M1b |
 | 21 | numero celle | | log |
 | 22 | numero sensori | | |
 | 23... | temperature | (valore - 2731) / 10 °C | display (prime due), log |
 
 Offset e unità coincidono in [1], [2] e [3]. Il segno della corrente è dichiarato in [2].
+
+### Bit di protezione (byte 16-17), da [2]
+
+| Bit | Protezione | Bit | Protezione |
+|---|---|---|---|
+| 0 | cella, tensione alta | 7 | scarica, temperatura bassa |
+| 1 | cella, tensione bassa | 8 | carica, corrente alta |
+| 2 | totale, tensione alta | 9 | scarica, corrente alta |
+| 3 | totale, tensione bassa | 10 | corto circuito |
+| 4 | carica, temperatura alta | 11 | errore del circuito di misura |
+| 5 | carica, temperatura bassa | 12 | blocco software dei MOS |
+| 6 | scarica, temperatura alta | 13-15 | riservati |
 
 ## Risposta 0x04
 

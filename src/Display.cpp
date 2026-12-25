@@ -59,24 +59,34 @@ void Display::useLayout(Layout layout) {
   gfx_.fillScreen(kBlack);
 }
 
-const char* pageName(Page page) {
+void pageName(char* out, size_t size, Page page, const Vault& vault) {
+  const char* name = "?";
   switch (page) {
-    case Page::Battery: return "BATTERIA";
-    case Page::Cells: return "CELLE";
-    case Page::Gps: return "GPS";
+    case Page::Battery: name = "BATTERIA"; break;
+    case Page::Cells: name = "CELLE"; break;
+    case Page::Gps: name = "GPS"; break;
+    case Page::Diary: name = vault.suspended() ? "DIARIO !" : vault.pendingRefuel() ? "DIARIO 1" : "DIARIO"; break;
   }
-  return "?";
+  snprintf(out, size, "%s", name);
 }
 
 Page nextPage(Page page) { return static_cast<Page>((static_cast<uint8_t>(page) + 1) % kPageCount); }
 Page previousPage(Page page) { return static_cast<Page>((static_cast<uint8_t>(page) + kPageCount - 1) % kPageCount); }
 
-void Display::render(const BmsSnapshot& s, const GpsView& gps, Page page, uint32_t nowMs) {
+void Display::render(const BmsSnapshot& s, const GpsView& gps, const Vault& vault, Page page, uint32_t nowMs) {
   gfx_.startWrite();
   if (page == Page::Gps) {
     useLayout(gps.enabled ? Layout::Gps : Layout::GpsOff);
     drawGps(gps, nowMs);
     drawHeader(gpsStatus(gps, nowMs), gps.everFixed, gps.fixMs, nowMs);
+  } else if (page == Page::Diary) {
+    useLayout(Layout::Diary);
+    drawDiary(vault);
+    StatusView view;
+    view.health = vault.recording() ? Health::Good : vault.configured() ? Health::Bad : Health::Busy;
+    snprintf(view.title, sizeof(view.title),
+             vault.recording() ? "DIARIO CIFRATO" : vault.configured() ? "DIARIO SOSPESO" : "DIARIO SPENTO");
+    drawHeader(view, false, 0, nowMs);
   } else {
     const bool cellsPage = page == Page::Cells;
     const uint32_t dataMs = cellsPage ? s.cellsMs : s.basicMs;
@@ -95,7 +105,11 @@ void Display::render(const BmsSnapshot& s, const GpsView& gps, Page page, uint32
   }
   // Gli avvisi della batteria restano visibili su ogni pagina.
   if (s.hasBasic) drawNotice(s, nowMs - s.basicMs > config::kStaleMs, nowMs);
-  drawFooter(pageName(previousPage(page)), page == Page::Gps ? "ODO" : "LUCE", pageName(nextPage(page)));
+  char previous[16];
+  char next[16];
+  pageName(previous, sizeof(previous), previousPage(page), vault);
+  pageName(next, sizeof(next), nextPage(page), vault);
+  drawFooter(previous, page == Page::Gps ? "ODO" : page == Page::Diary ? "MENU" : "LUCE", next);
   gfx_.endWrite();
 }
 
@@ -156,6 +170,105 @@ void Display::drawFooter(const char* a, const char* b, const char* c) {
     }
     field(ids[i], kButtonX[i], kFooterTop + 5, 0, &fonts::DejaVu18, lgfx::top_center, kWhite, kDark, labels[i]);
   }
+}
+
+void Display::drawDiary(const Vault& vault) {
+  const char* title = "";
+  const char* lines[3] = {"", "", ""};
+  switch (vault.state()) {
+    case VaultState::NotConfigured:
+      title = "Non salvo nulla";
+      lines[0] = "Posizioni e viaggi non";
+      lines[1] = "vengono registrati.";
+      lines[2] = "MENU per attivarlo";
+      break;
+    case VaultState::Recording:
+      title = "Registro";
+      lines[0] = "Viaggi, soste, rifornimenti.";
+      lines[1] = "Qui non si rileggono.";
+      if (vault.pendingRefuel()) lines[2] = "Rifornimento da completare";
+      break;
+    case VaultState::NoCard:
+      title = "Senza microSD";
+      lines[0] = "Non registro nulla.";
+      lines[1] = "Inseriscila, poi MENU";
+      break;
+    case VaultState::FileMissing:
+      title = "Diario non trovato";
+      lines[0] = "Non registro nulla.";
+      lines[1] = "E' la microSD giusta?";
+      break;
+    case VaultState::FileShortened:
+      title = "Mancano delle righe";
+      lines[0] = "Non registro nulla.";
+      lines[1] = "Apri MENU per decidere";
+      break;
+    case VaultState::KeyError:
+      title = "Chiave illeggibile";
+      lines[0] = "Non registro nulla.";
+      lines[1] = "Apri MENU per decidere";
+      break;
+  }
+  field(kFirstBody, 160, 48, 316, &fonts::DejaVu24, lgfx::top_center, kWhite, kBlack, title);
+  for (int i = 0; i < 3; ++i) {
+    field(static_cast<uint8_t>(kFirstBody + 1 + i), 160, 92 + i * 27, 316, &fonts::DejaVu18, lgfx::top_center,
+          i == 2 ? kAmber : kGrey, kBlack, lines[i]);
+  }
+}
+
+void Display::renderSetup(const SetupMenu& menu) {
+  MenuView view;
+  menu.view(view);
+  if (menu.special() == SetupMenu::Special::None) {
+    renderMenu(view, NumberEditor());
+    return;
+  }
+  gfx_.startWrite();
+  if (menu.special() == SetupMenu::Special::Qr) {
+    // Il testo del codice non passa mai da fields_ ne' dal log.
+    const bool changed = layout_ != Layout::Qr;
+    useLayout(Layout::Qr);
+    if (changed) {
+      gfx_.fillRect(0, 0, 320, kFooterTop, kWhite);
+      gfx_.qrcode(menu.qrText(), 62, 9, 196, 6);
+    }
+  } else {
+    useLayout(Layout::Words);
+    char text[16];
+    for (size_t i = 0; i < kWordCount; ++i) {
+      snprintf(text, sizeof(text), "%2u %s", static_cast<unsigned>(i + 1), menu.word(i));
+      field(static_cast<uint8_t>(kFirstBody + i), i < 6 ? 8 : 166, 8 + static_cast<int>(i % 6) * 33, 150,
+            &fonts::DejaVu18, lgfx::top_left, kWhite, kBlack, text);
+    }
+    memset(text, 0, sizeof(text));
+  }
+  drawFooter(view.buttonA, view.buttonB, view.buttonC);
+  gfx_.endWrite();
+}
+
+void Display::renderMenu(const MenuView& m, const NumberEditor& editor) {
+  if (m.editing) {
+    renderEditor(m.title, m.unit, m.hint, editor);
+    return;
+  }
+  gfx_.startWrite();
+  useLayout(Layout::Menu);
+  field(kFirstBody, 160, 8, 316, &fonts::DejaVu18, lgfx::top_center, kCyan, kBlack, m.title);
+  for (size_t i = 0; i < MenuView::kLines; ++i) {
+    const int y = 38 + static_cast<int>(i) * 28;
+    const bool selected = i < m.lineCount && i == m.selected;
+    Field& f = fields_[kFirstBody + 1 + i];
+    const uint16_t background = selected ? kCyan : kBlack;
+    if (!f.drawn || f.background != background) {
+      gfx_.fillRect(4, y - 3, 312, 27, background);
+      f.drawn = false;
+    }
+    field(static_cast<uint8_t>(kFirstBody + 1 + i), 12, y, 300, &fonts::DejaVu18, lgfx::top_left,
+          selected ? kBlack : kWhite, background, i < m.lineCount ? m.lines[i] : "");
+  }
+  field(kFirstBody + 6, 160, 190, 316, &fonts::DejaVu12, lgfx::top_center, kAmber, kBlack, m.hint);
+  drawFooter(m.buttonA, m.buttonB, m.buttonC);
+  gfx_.endWrite();
 }
 
 void Display::drawGps(const GpsView& g, uint32_t nowMs) {

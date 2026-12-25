@@ -6,10 +6,10 @@ esiti e limiti di [M1](m1-hardware-results.md) e [M1b](m1b-hardware-results.md).
 | Milestone | Codice | Test nativi | Compila | Provata su hardware |
 |---|---|---|---|---|
 | **M1** Batteria sul display | in `main`, PR n. 1 unita | sì | sì | **sì**, 23/12/2026, con i limiti indicati |
-| **M1b** Robustezza BMS | scritto, in revisione | sì | sì | **sì**, 25/12/2026, avvisi di protezione non osservati |
+| **M1b** Robustezza BMS | in `main`, PR n. 4 unita | sì | sì | **sì**, 25/12/2026, avvisi di protezione non osservati |
 | **M2** GPS e odometro | scritto, in revisione | sì | sì | **no**, modulo da identificare |
 | **M3** Diario e rifornimenti | da scrivere | | | no |
 | **M4** Distributori | da progettare | | | no |
 | **M5** Esportazione | non iniziata | | | no |
 
-Le PR sono impilate: ognuna parte dalla precedente. M1 è unita; le altre vanno unite in ordine, dalla M1b in poi.
+Le PR sono impilate: ognuna parte dalla precedente. M1 e M1b sono unite; le altre vanno unite in ordine, dalla M2 in poi.

@@ -60,7 +60,7 @@ si aggiungono dopo, con calma, magari la sera in cellula.
 |---|---|---|
 | **M1** | Lettura BLE del BMS JBD/Xiaoxiang e display batteria/celle | 🟢 Provata su un Core Basic e un BMS JBD reale |
 | **M1b** | Allarmi sul display, riconnessione robusta, rifinitura interfaccia | 🟢 Provata su un Core Basic e un BMS JBD reale; avvisi di protezione non osservati |
-| **M2** | GPS, velocità, distanza e contachilometri stimato | ⚪ Pianificata |
+| **M2** | GPS, velocità, distanza e contachilometri stimato | 🟡 Codice scritto, in revisione nella PR n. 5. Non provata su hardware: il GPS resta spento finché non si identificano modulo e pin |
 | **M3** | Diario viaggi, soste e rifornimenti pendenti su microSD | ⚪ Pianificata |
 | **M4** | Rilevamento sosta vicino a un distributore | ⚪ Pianificata |
 | **M5** | Esportazione e completamento dati da telefono/computer | ⚪ Pianificata |

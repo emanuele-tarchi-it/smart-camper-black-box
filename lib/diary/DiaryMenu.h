@@ -13,6 +13,7 @@ struct MenuView {
   size_t lineCount;
   size_t selected;       // riga evidenziata
   bool editing;          // mostra l'editor invece delle righe
+  bool masked;           // editor di un PIN: si vede solo la cifra corrente
   const char* unit;
   char hint[40];
   const char* buttonA;
@@ -27,6 +28,12 @@ class DiaryMenu {
   bool open() const { return screen_ != Screen::Closed; }
   void start();
   void close() { screen_ = Screen::Closed; }
+  // true una volta sola, se e' stato scelto "Blocca adesso".
+  bool takeLockRequest() {
+    const bool wanted = lockRequested_;
+    lockRequested_ = false;
+    return wanted;
+  }
   void pressA();
   void pressC();
   // now serve per "rifornimento adesso".
@@ -36,8 +43,9 @@ class DiaryMenu {
 
  private:
   enum class Screen : uint8_t { Closed, Main, PickPending, PickStop, Litres, Cost, AskOdometer, Odometer, FullTank, Message };
-  enum class Item : uint8_t { RefuelNow, Complete, FromStop, Exit };
-  size_t buildItems(Item (&items)[4]) const;
+  enum class Item : uint8_t { RefuelNow, Complete, FromStop, Lock, Exit };
+  static const size_t kMaxItems = 5;
+  size_t buildItems(Item (&items)[kMaxItems]) const;
   size_t choices() const;
   size_t openStops() const;
   const Stop* stopChoice(size_t index) const;
@@ -50,6 +58,7 @@ class DiaryMenu {
   uint32_t refuelId_;
   RefuelDetails details_;
   NumberEditor editor_;
+  bool lockRequested_;
   char messageTitle_[32];
   char messageText_[32];
 };

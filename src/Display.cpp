@@ -59,13 +59,17 @@ void Display::useLayout(Layout layout) {
   gfx_.fillScreen(kBlack);
 }
 
-void pageName(char* out, size_t size, Page page, size_t pendingRefuels) {
+void pageName(char* out, size_t size, Page page, size_t pendingRefuels, bool suspended) {
   const char* name = "?";
   switch (page) {
     case Page::Battery: name = "BATTERIA"; break;
     case Page::Cells: name = "CELLE"; break;
     case Page::Gps: name = "GPS"; break;
     case Page::Diary:
+      if (suspended) {
+        name = "DIARIO !";
+        break;
+      }
       if (pendingRefuels > 0) {
         snprintf(out, size, "DIARIO %u", static_cast<unsigned>(pendingRefuels));
         return;
@@ -79,7 +83,7 @@ void pageName(char* out, size_t size, Page page, size_t pendingRefuels) {
 Page nextPage(Page page) { return static_cast<Page>((static_cast<uint8_t>(page) + 1) % kPageCount); }
 Page previousPage(Page page) { return static_cast<Page>((static_cast<uint8_t>(page) + kPageCount - 1) % kPageCount); }
 
-void Display::render(const BmsSnapshot& s, const GpsView& gps, const Diary& diary, bool cardReady, Page page,
+void Display::render(const BmsSnapshot& s, const GpsView& gps, const Diary& diary, const Vault& vault, Page page,
                      uint32_t nowMs) {
   gfx_.startWrite();
   if (page == Page::Gps) {
@@ -87,11 +91,18 @@ void Display::render(const BmsSnapshot& s, const GpsView& gps, const Diary& diar
     drawGps(gps, nowMs);
     drawHeader(gpsStatus(gps, nowMs), gps.everFixed, gps.fixMs, nowMs);
   } else if (page == Page::Diary) {
-    useLayout(Layout::Diary);
-    drawDiary(diary, gps);
+    const bool readable = vault.state() == VaultState::Unlocked;
+    useLayout(readable ? Layout::Diary : Layout::DiaryClosed);
+    if (readable) {
+      drawDiary(diary, gps);
+    } else {
+      drawDiaryClosed(vault);
+    }
     StatusView view;
-    view.health = cardReady ? Health::Good : Health::Bad;
-    snprintf(view.title, sizeof(view.title), cardReady ? "DIARIO" : "SENZA microSD");
+    const bool off = !vault.configured();
+    const bool active = vault.recording() || vault.state() == VaultState::Reading;
+    view.health = active ? Health::Good : off ? Health::Busy : Health::Bad;
+    snprintf(view.title, sizeof(view.title), active ? "DIARIO CIFRATO" : off ? "DIARIO SPENTO" : "DIARIO SOSPESO");
     drawHeader(view, false, 0, nowMs);
   } else {
     const bool cellsPage = page == Page::Cells;
@@ -113,13 +124,15 @@ void Display::render(const BmsSnapshot& s, const GpsView& gps, const Diary& diar
   if (s.hasBasic) drawNotice(s, nowMs - s.basicMs > config::kStaleMs, nowMs);
   char previous[16];
   char next[16];
-  pageName(previous, sizeof(previous), previousPage(page), diary.pendingCount());
-  pageName(next, sizeof(next), nextPage(page), diary.pendingCount());
+  const bool suspended = vault.configured() && !vault.recording() && vault.state() != VaultState::Reading;
+  pageName(previous, sizeof(previous), previousPage(page), diary.pendingCount(), suspended);
+  pageName(next, sizeof(next), nextPage(page), diary.pendingCount(), suspended);
   drawFooter(previous, page == Page::Gps ? "ODO" : page == Page::Diary ? "MENU" : "LUCE", next);
   gfx_.endWrite();
 }
 
-void Display::renderEditor(const char* title, const char* unit, const char* hint, const NumberEditor& editor) {
+void Display::renderEditor(const char* title, const char* unit, const char* hint, const NumberEditor& editor,
+                           bool masked) {
   char digits[16];
   char cursor[16];
   editor.format(digits, cursor, sizeof(digits));
@@ -131,15 +144,15 @@ void Display::renderEditor(const char* title, const char* unit, const char* hint
   const int step = 32;
   const int left = 160 - count * step / 2 + step / 2;
   for (int i = 0; i < count && i < 9; ++i) {
-    const char one[] = {digits[i], '\0'};
     const bool selected = cursor[i] == '^';
+    const char one[] = {masked && !selected ? '*' : digits[i], '\0'};
     field(kFirstBody + 1 + i, left + i * step, 58, 30, &fonts::DejaVu40, lgfx::top_center, selected ? kBlack : kWhite,
           selected ? kCyan : kBlack, one);
   }
   field(kFirstBody + 10, 160, 112, 316, &fonts::DejaVu24, lgfx::top_center, kWhite, kBlack, unit);
   field(kFirstBody + 11, 160, 156, 316, &fonts::DejaVu12, lgfx::top_center, kAmber, kBlack, hint);
   field(kFirstBody + 12, 160, 180, 316, &fonts::DejaVu12, lgfx::top_center, kGrey, kBlack,
-        "30 s senza premere: annulla");
+        masked ? "" : "30 s senza premere: annulla");
   drawFooter("+1", "OK", "CIFRA");
   gfx_.endWrite();
 }
@@ -218,9 +231,86 @@ void Display::drawDiary(const Diary& d, const GpsView& gps) {
   field(kFirstBody + 4, 160, 157, 316, &fonts::DejaVu18, lgfx::top_center, kGrey, kBlack, text);
 }
 
+void Display::drawDiaryClosed(const Vault& vault) {
+  const char* title = "";
+  const char* lines[3] = {"", "", ""};
+  switch (vault.state()) {
+    case VaultState::NotConfigured:
+      title = "Non salvo nulla";
+      lines[0] = "Posizioni e viaggi non";
+      lines[1] = "vengono registrati.";
+      lines[2] = "MENU per attivarlo";
+      break;
+    case VaultState::Locked:
+      title = "Registro";
+      lines[0] = "Per leggere serve il PIN.";
+      lines[1] = "Rifornimenti: anche senza.";
+      break;
+    case VaultState::Reading:
+      title = "Apro il diario...";
+      break;
+    case VaultState::NoCard:
+      title = "Senza microSD";
+      lines[0] = "Non registro nulla.";
+      lines[1] = "Inseriscila, poi MENU";
+      break;
+    case VaultState::FileMissing:
+      title = "Diario non trovato";
+      lines[0] = "Non registro nulla.";
+      lines[1] = "E' la microSD giusta?";
+      break;
+    case VaultState::FileShortened:
+      title = "Mancano delle righe";
+      lines[0] = "Non registro nulla.";
+      lines[1] = "Apri MENU per decidere";
+      break;
+    case VaultState::KeyError:
+      title = "Chiave illeggibile";
+      lines[0] = "Non registro nulla.";
+      lines[1] = "Serve il codice di recupero";
+      break;
+    case VaultState::Unlocked: break;
+  }
+  field(kFirstBody, 160, 48, 316, &fonts::DejaVu24, lgfx::top_center, kWhite, kBlack, title);
+  for (int i = 0; i < 3; ++i) {
+    field(static_cast<uint8_t>(kFirstBody + 1 + i), 160, 92 + i * 27, 316, &fonts::DejaVu18, lgfx::top_center,
+          i == 2 ? kAmber : kGrey, kBlack, lines[i]);
+  }
+}
+
+void Display::renderVaultMenu(const VaultMenu& menu, uint32_t nowMs) {
+  MenuView view;
+  menu.view(view, nowMs);
+  if (menu.special() == VaultMenu::Special::None) {
+    renderMenu(view, menu.editor());
+    return;
+  }
+  gfx_.startWrite();
+  if (menu.special() == VaultMenu::Special::Qr) {
+    // Il testo del codice non passa mai da fields_ ne' dal log.
+    const bool changed = layout_ != Layout::Qr;
+    useLayout(Layout::Qr);
+    if (changed) {
+      gfx_.fillRect(0, 0, 320, kFooterTop, kWhite);
+      gfx_.qrcode(menu.qrText(), 62, 9, 196, 6);
+    }
+  } else {
+    useLayout(Layout::Words);
+    char text[16];
+    for (size_t i = 0; i < kWordCount; ++i) {
+      snprintf(text, sizeof(text), "%2u %s", static_cast<unsigned>(i + 1), menu.word(i));
+      field(static_cast<uint8_t>(kFirstBody + i), i < 6 ? 8 : 166, 8 + static_cast<int>(i % 6) * 33, 150,
+            &fonts::DejaVu18, lgfx::top_left, kWhite, kBlack, text);
+    }
+    memset(text, 0, sizeof(text));
+  }
+  drawFooter(view.buttonA, view.buttonB, view.buttonC);
+  gfx_.endWrite();
+}
+
 void Display::renderMenu(const MenuView& m, const NumberEditor& editor) {
   if (m.editing) {
-    renderEditor(m.title, m.unit, m.hint, editor);
+    renderEditor(m.title, m.unit, m.hint, editor, m.masked);
     return;
   }
   gfx_.startWrite();

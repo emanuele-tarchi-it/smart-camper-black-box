@@ -24,6 +24,7 @@ jobs:
       - name: Segreti e dati personali
         run: python3 tools/check_privacy.py --history
       - run: pip install platformio==6.1.19
+      - run: sudo apt-get update -q && sudo apt-get install -y -q libsodium-dev
       - run: pio test -e native -v
   firmware:
     strategy:

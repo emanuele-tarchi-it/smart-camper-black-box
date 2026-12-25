@@ -22,7 +22,9 @@
 | `src/BmsBleClient` | Bluetooth, task `bms` sul core 0 | sì |
 | `src/GpsReceiver` | UART2 in sola ricezione | sì |
 | `src/OdometerStore` | Odometro nella memoria interna (NVS) | sì |
-| `src/SdDiary` | File del diario su microSD | sì |
+| `lib/vault` | Cifratura del diario, PIN, codice di recupero e relativi menu. Usa libsodium | no |
+| `src/SdCard` | File cifrato su microSD | sì |
+| `src/NvsKeyStore` | Chiavi del diario nella memoria interna | sì |
 | `src/Display` | Interfaccia 320x240 | solo M5GFX, disegnabile anche su PC |
 | `src/main` | Avvio, pulsanti, ridisegno | sì |
 
@@ -41,7 +43,7 @@ Il GPS viene letto nel loop principale: a 9600 baud arrivano meno di mille carat
 Il diario scrive sulla microSD dal loop principale, nello stesso task del display: i due condividono il bus SPI e così
 non si sovrappongono mai.
 
-**Posizione e log:** la posizione appare sul display e, da M3, nel diario sulla microSD. Non viene mai scritta sulla
+**Posizione e log:** la posizione appare sul display e, da M3, nel diario sulla microSD: solo dopo l'attivazione e solo cifrata. Non viene mai scritta sulla
 seriale.
 
 ## Controlli automatici

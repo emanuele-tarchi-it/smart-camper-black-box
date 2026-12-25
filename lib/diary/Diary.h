@@ -67,6 +67,7 @@ class Diary {
   static const size_t kMaxStops = 16;
   static const size_t kMaxLine = 256;
   static const size_t kMaxNote = 80;
+  static const uint32_t kTripEndMinutes = 240;  // sosta che chiude il viaggio
 
   explicit Diary(DiarySink& sink);
 
@@ -74,11 +75,21 @@ class Diary {
   void beginLoad();
   void load(const char* data, size_t length);
   void finishLoad();
+  // Diario che si puo' solo scrivere: nessuno stato in memoria, le righe nuove
+  // partono da nextId. Vale finche' non si rilegge con beginLoad().
+  void beginBlind(uint32_t nextId);
+  bool blind() const { return blind_; }
+  void skipTo(uint32_t nextId) { nextId_ = nextId > nextId_ ? nextId : nextId_; }
   uint32_t goodLines() const { return goodLines_; }
   uint32_t badLines() const { return badLines_; }
 
   // Restituiscono l'id del nuovo evento, o 0 se non e' stato salvato. In quel
   // caso anche lo stato in memoria resta com'era.
+  // Fatti annotati senza sapere che cosa c'e' gia' scritto: il significato
+  // (fine sosta, viaggio nuovo o lo stesso) si ricava rileggendo.
+  uint32_t depart(const Moment& moment, uint32_t stopMinutes);  // 0 = non si sa
+  uint32_t endTripAtStop();
+  uint32_t markLoss();  // il proprietario sa che mancano righe e prosegue
   uint32_t startTrip(const Moment& moment);
   uint32_t endTrip(const Moment& moment);
   uint32_t addStop(const Moment& moment);
@@ -117,6 +128,7 @@ class Diary {
   void insertRefuel(const Refuel& refuel);
 
   DiarySink& sink_;
+  bool blind_;
   bool tailDirty_;  // il file puo' finire a meta' riga
   uint32_t nextId_;
   uint32_t goodLines_;

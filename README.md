@@ -65,8 +65,8 @@ si aggiungono dopo, con calma, magari la sera in cellula.
 |---|---|---|
 | **M1** | Lettura BLE del BMS JBD/Xiaoxiang e display batteria/celle | 🟢 Provata su un Core Basic e un BMS JBD reale |
 | **M1b** | Allarmi sul display, riconnessione robusta, rifinitura interfaccia | 🟢 Provata su un Core Basic e un BMS JBD reale; avvisi di protezione non osservati |
-| **M2** | GPS, velocità, distanza e contachilometri stimato | 🟡 In revisione nella PR n. 5. Provata da fermo con un Module GPS NEO-M8N, non in marcia. Il GPS è attivo solo nell'ambiente `m5stack-core-gps` o indicando il pin |
-| **M3** | Diario viaggi, soste e rifornimenti pendenti su microSD | ⚪ Pianificata |
+| **M2** | GPS, velocità, distanza e contachilometri stimato | 🟢 Provata da fermo con un Module GPS NEO-M8N, non in marcia. Il GPS è attivo solo nell'ambiente `m5stack-core-gps` o indicando il pin |
+| **M3** | Diario cifrato di viaggi, soste e rifornimenti pendenti su microSD | 🟡 Codice scritto, in revisione nella PR n. 6. Non provata su hardware |
 | **M4** | Rilevamento sosta vicino a un distributore | ⚪ Pianificata |
 | **M5** | Esportazione e completamento dati da telefono/computer | ⚪ Pianificata |
 
@@ -157,6 +157,7 @@ anni di viaggi.
 - [Protocollo del BMS JBD, fonti e incertezze](docs/bms-jbd-protocol.md)
 - [GPS e odometro (M2)](docs/m2-gps-odometer.md)
 - [Diario di viaggio e rifornimenti (M3)](docs/m3-trip-diary.md)
+- [Cifratura del diario, PIN e recupero (M3)](docs/m3-privacy.md)
 - [Architettura](docs/architecture.md) e [roadmap con lo stato di ogni milestone](docs/roadmap.md)
 
 ## Compilazione e test

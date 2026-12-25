@@ -22,7 +22,7 @@ void formatDateTime(char* out, size_t size, uint32_t utc) {
 }
 
 DiaryMenu::DiaryMenu(Diary& diary)
-    : diary_(diary), screen_(Screen::Closed), selected_(0), refuelId_(0), details_(), messageTitle_(), messageText_() {}
+    : diary_(diary), screen_(Screen::Closed), selected_(0), refuelId_(0), details_(), lockRequested_(false), messageTitle_(), messageText_() {}
 
 void DiaryMenu::start() {
   screen_ = Screen::Main;
@@ -42,17 +42,18 @@ const Stop* DiaryMenu::stopChoice(size_t index) const {  // dalla piu' recente
   return nullptr;
 }
 
-size_t DiaryMenu::buildItems(Item (&items)[4]) const {
+size_t DiaryMenu::buildItems(Item (&items)[kMaxItems]) const {
   size_t count = 0;
   items[count++] = Item::RefuelNow;
   if (diary_.pendingCount() > 0) items[count++] = Item::Complete;
   if (openStops() > 0) items[count++] = Item::FromStop;
+  items[count++] = Item::Lock;
   items[count++] = Item::Exit;
   return count;
 }
 
 size_t DiaryMenu::choices() const {
-  Item items[4];
+  Item items[kMaxItems];
   switch (screen_) {
     case Screen::Main: return buildItems(items);
     case Screen::PickPending: return diary_.pendingCount() + 1;  // l'ultima e' "Indietro"
@@ -110,7 +111,7 @@ void DiaryMenu::pressB(const Moment& now) {
     case Screen::Closed: break;
     case Screen::Message: close(); break;
     case Screen::Main: {
-      Item items[4];
+      Item items[kMaxItems];
       const size_t count = buildItems(items);
       switch (items[selected_ < count ? selected_ : count - 1]) {
         case Item::RefuelNow:
@@ -127,6 +128,10 @@ void DiaryMenu::pressB(const Moment& now) {
         case Item::FromStop:
           screen_ = Screen::PickStop;
           selected_ = 0;
+          break;
+        case Item::Lock:
+          lockRequested_ = true;
+          close();
           break;
         case Item::Exit: close(); break;
       }
@@ -204,7 +209,7 @@ void DiaryMenu::view(MenuView& v) const {
     const size_t size = sizeof(v.lines[0]);
     char when[16];
     if (screen_ == Screen::Main) {
-      Item items[4];
+      Item items[kMaxItems];
       buildItems(items);
       switch (items[i]) {
         case Item::RefuelNow: snprintf(line, size, "Rifornimento adesso"); break;
@@ -212,6 +217,7 @@ void DiaryMenu::view(MenuView& v) const {
           snprintf(line, size, "Da completare: %u", static_cast<unsigned>(diary_.pendingCount()));
           break;
         case Item::FromStop: snprintf(line, size, "Era un rifornimento"); break;
+        case Item::Lock: snprintf(line, size, "Blocca adesso"); break;
         case Item::Exit: snprintf(line, size, "Esci"); break;
       }
     } else if (screen_ == Screen::AskOdometer) {

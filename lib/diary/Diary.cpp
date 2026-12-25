@@ -19,6 +19,12 @@ struct Diary::Line {
 
 namespace {
 
+// Azzera davvero: un memset su dati non piu' letti puo' essere eliminato.
+void wipe(void* data, size_t size) {
+  volatile uint8_t* p = static_cast<volatile uint8_t*>(data);
+  while (size-- > 0) *p++ = 0;
+}
+
 bool parseNumber(const char*& p, int64_t limit, int64_t& out) {
   const bool negative = *p == '-';
   if (negative) ++p;
@@ -53,6 +59,7 @@ void appendMoment(char* out, size_t size, const Moment& m) {
 
 Diary::Diary(DiarySink& sink)
     : sink_(sink),
+      blind_(false),
       tailDirty_(false),
       nextId_(1),
       goodLines_(0),
@@ -69,7 +76,17 @@ Diary::Diary(DiarySink& sink)
 
 // --- Rilettura ---------------------------------------------------------------------
 
+void Diary::beginBlind(uint32_t nextId) {
+  beginLoad();
+  wipe(refuels_, sizeof(refuels_));
+  wipe(stops_, sizeof(stops_));
+  wipe(partial_, sizeof(partial_));
+  blind_ = true;
+  nextId_ = nextId;
+}
+
 void Diary::beginLoad() {
+  blind_ = false;
   tailDirty_ = false;
   nextId_ = 1;
   goodLines_ = badLines_ = notes_ = 0;
@@ -198,9 +215,30 @@ bool Diary::apply(const Line& l) {
     trip_.id = l.id;
     trip_.start = moment;
     trip_.open = true;
+  } else if (strcmp(l.type, "DP") == 0) {
+    const Stop* open = openStop();
+    if (open != nullptr) {
+      Stop* stop = &stops_[stopCount_ - 1];
+      const uint32_t from = stop->moment.utcSeconds;
+      stop->minutes = from && l.utc > from ? (l.utc - from) / 60 : l.minutes;
+      stop->ended = true;
+      // Spento durante una sosta lunga: il viaggio era finito li'.
+      if (trip_.open && stop->minutes >= kTripEndMinutes) {
+        trip_.end = stop->moment;
+        trip_.open = false;
+      }
+    }
+    if (!trip_.open) {
+      memset(&trip_, 0, sizeof(trip_));
+      trip_.id = l.id;
+      trip_.start = moment;
+      trip_.open = true;
+    }
   } else if (strcmp(l.type, "TE") == 0) {
     if (!trip_.open) return false;
-    trip_.end = moment;
+    // Senza dati propri vale l'inizio della sosta in corso.
+    const Stop* open = openStop();
+    trip_.end = !l.utc && !l.hasPosition && !l.odometer && open != nullptr ? open->moment : moment;
     trip_.open = false;
   } else if (strcmp(l.type, "ST") == 0) {
     if (stopCount_ == kMaxStops) memmove(stops_, stops_ + 1, sizeof(Stop) * --stopCount_);
@@ -271,8 +309,27 @@ uint32_t Diary::write(const char* body) {
     return 0;
   }
   tailDirty_ = false;
+  if (blind_) {
+    ++nextId_;
+    return id;
+  }
   return applyLine(text + start, lineLength) ? id : 0;
 }
+
+uint32_t Diary::depart(const Moment& moment, uint32_t stopMinutes) {
+  char body[128];
+  snprintf(body, sizeof(body), "%lu;DP", static_cast<unsigned long>(moment.utcSeconds));
+  if (stopMinutes > 0) {
+    const size_t used = strlen(body);
+    snprintf(body + used, sizeof(body) - used, ";m=%lu", static_cast<unsigned long>(stopMinutes));
+  }
+  appendMoment(body, sizeof(body), moment);
+  return write(body);
+}
+
+uint32_t Diary::endTripAtStop() { return write("0;TE"); }
+
+uint32_t Diary::markLoss() { return write("0;GP"); }
 
 uint32_t Diary::startTrip(const Moment& moment) {
   if (trip_.open) return 0;

@@ -354,9 +354,8 @@ void test_tracker_tunnel_is_not_a_stop() {
 
 void test_tracker_resume_after_power_off() {
   Run r;
-  r.tracker.resume(true);
   r.go(600, 0);
-  TEST_ASSERT_EQUAL_INT(0, r.stopped);  // la sosta c'era gia'
+  TEST_ASSERT_EQUAL_INT(0, r.stopped);  // la sosta era gia' annotata prima di spegnere
   r.go(60, 40);
   TEST_ASSERT_EQUAL_INT(1, r.departed);
 }
@@ -372,7 +371,6 @@ struct Journey {
       : diary(card), recorder(diary), now(1), utc(startUtc), metres(startMetres) {
     card.file = file;
     reload(diary, file, 64);
-    recorder.begin();
   }
   void go(uint32_t seconds, double kmh) {
     for (uint32_t i = 0; i < seconds; ++i, now += 1000, ++utc) {
@@ -444,7 +442,7 @@ void test_menu_refuel_now_then_complete() {
   DiaryMenu menu(d);
   const Moment now = at(1782036672u, 287654);
   menu.start();
-  TEST_ASSERT_EQUAL_UINT32(2, look(menu).lineCount);
+  TEST_ASSERT_EQUAL_UINT32(3, look(menu).lineCount);
   menu.pressB(now);
   TEST_ASSERT_EQUAL_STRING("RIFORNIMENTO SALVATO", look(menu).title);
   menu.pressB(now);

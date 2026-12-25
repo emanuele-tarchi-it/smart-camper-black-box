@@ -45,6 +45,7 @@ constexpr uint32_t kUiPeriodMs = 250;
 constexpr uint32_t kNoticePeriodMs = 2500;  // rotazione degli avvisi
 constexpr uint8_t kBrightness[] = {200, 70, 12};  // giorno, sera, notte
 constexpr uint32_t kEditTimeoutMs = 30000;  // inserimento abbandonato
+constexpr uint32_t kDiaryLockMs = 300000;   // poi serve di nuovo il PIN
 // microSD del Core Basic, sullo stesso bus SPI del display (documentazione M5Stack).
 constexpr uint8_t kSdCsPin = 4;
 constexpr uint32_t kSdHz = 10000000;

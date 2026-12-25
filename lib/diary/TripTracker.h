@@ -18,8 +18,6 @@ class TripTracker {
   explicit TripTracker(const TripSettings& settings = kDefaultTripSettings)
       : settings_(settings), phase_(Phase::Unknown), candidateMs_(0), haltMs_(0), candidate_(false) {}
 
-  // Dopo un riavvio: true se nel diario c'e' una sosta ancora aperta.
-  void resume(bool stopped) { phase_ = stopped ? Phase::Stopped : Phase::Unknown; }
   Event update(uint32_t nowMs, bool gpsFresh, int32_t speedMmS);
   // Quando e' iniziata la sosta appena segnalata con Stopped.
   uint32_t haltMs() const { return haltMs_; }

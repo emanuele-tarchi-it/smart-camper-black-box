@@ -1,0 +1,6 @@
+{"t":1781524860,"type":"energy.sample","dt":60,"cov":100,"soc":87,"ah":173.8,"v":13.28,"a":-12.0,"wh_in":0,"wh_out":2.66}
+{"t":1781524920,"type":"energy.sample","dt":60,"cov":100,"soc":87,"ah":173.6,"v":13.28,"a":-12.0,"wh_in":0,"wh_out":2.66}
+{"t":1781524980,"type":"energy.sample","dt":60,"cov":100,"soc":87,"ah":173.4,"v":13.28,"a":-12.0,"wh_in":0,"wh_out":2.66}
+{"t":1781525040,"type":"energy.sample","dt":60,"cov":40,"soc":87,"ah":173.2,"v":13.28,"a":-12.0,"wh_in":0,"wh_out":1.06}
+{"t":1781525100,"type":"energy.sample","dt":60,"cov":100,"soc":87,"ah":173.0,"v":13.28,"a":-12.0,"wh_in":0,"wh_out":2.66}
+{"t":1781525160,"type":"energy.sample","dt":60,"cov":100,"soc":87,"ah":172.8,"v":13.28,"a":-12.0,"wh_in":0,"wh_out":2.66}

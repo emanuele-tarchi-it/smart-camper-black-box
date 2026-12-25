@@ -8,7 +8,8 @@
 | Test nativi | Superati in CI |
 | M5Stack Core Basic | **Provato** il 23/12/2026, una scheda |
 | BMS reale | **Provato** il 23/12/2026, un BMS JBD a 4 celle |
-| Scarica, ricollegamento, uso prolungato, marcia | **Non provati** |
+| Scarica, ricollegamento | **Provati** il 25/12/2026 con il firmware M1b: [esito](m1b-hardware-results.md) |
+| Uso prolungato, alimentazione definitiva, marcia | **Non provati** |
 
 Risultati e limiti della prova: [m1-hardware-results.md](m1-hardware-results.md).
 

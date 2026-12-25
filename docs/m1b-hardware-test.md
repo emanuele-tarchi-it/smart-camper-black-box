@@ -1,6 +1,8 @@
 # Prova hardware di M1b da Windows
 
-**Non ancora eseguita.** Riusa l'ambiente già pronto in `C:\vanlibre` ([come è stato creato](m1-hardware-test-windows.md)).
+**Eseguita il 25 dicembre 2026** sul commit `29676ab`: [esito](m1b-hardware-results.md). Le caselle restano vuote per ripeterla.
+
+Riusa l'ambiente già pronto in `C:\vanlibre` ([come è stato creato](m1-hardware-test-windows.md)).
 
 ## Regole di sicurezza
 

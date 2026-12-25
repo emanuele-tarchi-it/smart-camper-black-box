@@ -1,7 +1,7 @@
 # Protocollo JBD: cosa usa M1, fonti, incertezze
 
-Provato il 23/12/2026 sul BMS del camper: il display e l'app mostravano gli stessi valori, e in carica la corrente era
-**positiva**. Non ancora confermati sul BMS reale: segno negativo in scarica e bit di protezione attivi.
+Provato il 23 e il 25/12/2026 sul BMS del camper: il display e l'app mostravano gli stessi valori (in scarica il
+confronto non è stato fatto). La corrente era **positiva** in carica e **negativa** in scarica. Non ancora osservati sul BMS reale: bit di protezione attivi e MOS disattivati.
 
 ## BLE
 

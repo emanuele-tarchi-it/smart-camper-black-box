@@ -34,6 +34,9 @@ Il display arrotonda la capacità totale (321 Ah), il log no (320,8 Ah). Foto e 
 
 ## Non provato, o non riportato
 
+Elenco riferito alla prova del 23 dicembre. Scarica e ricollegamento sono stati poi provati con il firmware M1b:
+[esito del 25 dicembre](m1b-hardware-results.md).
+
 - **Corrente in scarica** e suo segno negativo: finora verificati solo nei test.
 - Perdita del segnale, valori grigi e **ricollegamento automatico**.
 - Funzionamento per un'ora o più.

@@ -41,6 +41,9 @@ Il progetto legge via Bluetooth il BMS della batteria servizi e, nelle
 milestone successive, userà il GPS per costruire un diario locale dei viaggi:
 partenze, arrivi, soste, pernottamenti, chilometri e rifornimenti.
 
+Il diario è cifrato e il dispositivo può soltanto scriverlo: si leggerà con il
+codice di recupero in una futura app, che oggi non esiste ancora.
+
 Se fai gasolio e non hai voglia di inserire subito litri e costo, nessun
 problema: l’evento viene salvato come **rifornimento da completare**. I dati
 si aggiungono dopo, con calma, magari la sera in cellula.
@@ -66,9 +69,9 @@ si aggiungono dopo, con calma, magari la sera in cellula.
 | **M1** | Lettura BLE del BMS JBD/Xiaoxiang e display batteria/celle | 🟢 Provata su un Core Basic e un BMS JBD reale |
 | **M1b** | Allarmi sul display, riconnessione robusta, rifinitura interfaccia | 🟢 Provata su un Core Basic e un BMS JBD reale; avvisi di protezione non osservati |
 | **M2** | GPS, velocità, distanza e contachilometri stimato | 🟢 Provata da fermo con un Module GPS NEO-M8N, non in marcia. Il GPS è attivo solo nell'ambiente `m5stack-core-gps` o indicando il pin |
-| **M3** | Diario cifrato di viaggi, soste e rifornimenti pendenti su microSD | 🟡 Codice scritto, in revisione nella PR n. 6. Non provata su hardware |
+| **M3** | Diario cifrato, in sola scrittura, di viaggi, soste e rifornimenti pendenti su microSD | 🟡 Codice scritto, in revisione nella PR n. 6. Non provata su hardware |
 | **M4** | Rilevamento sosta vicino a un distributore | ⚪ Pianificata |
-| **M5** | Esportazione e completamento dati da telefono/computer | ⚪ Pianificata |
+| **M5** | App per leggere il diario, completare i dati ed esportarli | ⚪ Pianificata |
 
 ## Cosa fa la M1
 
@@ -157,7 +160,7 @@ anni di viaggi.
 - [Protocollo del BMS JBD, fonti e incertezze](docs/bms-jbd-protocol.md)
 - [GPS e odometro (M2)](docs/m2-gps-odometer.md)
 - [Diario di viaggio e rifornimenti (M3)](docs/m3-trip-diary.md)
-- [Cifratura del diario, PIN e recupero (M3)](docs/m3-privacy.md)
+- [Cifratura del diario, codice di recupero e lettura futura (M3)](docs/m3-privacy.md)
 - [Architettura](docs/architecture.md) e [roadmap con lo stato di ogni milestone](docs/roadmap.md)
 
 ## Compilazione e test
@@ -211,15 +214,16 @@ da un valore iniziale inserito manualmente, con correzioni periodiche.
 
 Viaggi, soste, pernottamenti e rifornimenti salvati su microSD.
 I rifornimenti incompleti restano in attesa senza bloccare il viaggio.
+Il M5Stack scrive righe cifrate e non può rileggerle: nessun PIN da ricordare.
 
 ### M4 — “Hai fatto rifornimento?”
 
 Riconoscimento di una sosta vicino a un distributore e domanda discreta
 all’utente, con protezioni contro i falsi positivi.
 
-### M5 — Esportazione
+### M5 — App ed esportazione
 
-Esportazione del diario e completamento dei dati da telefono o computer,
+App per leggere il diario con il codice di recupero, completare i dati ed esportarli,
 mantenendo il funzionamento locale come modalità principale.
 
 ## Sicurezza e limiti

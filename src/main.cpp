@@ -3,6 +3,7 @@
 
 #include "BmsBleClient.h"
 #include "Config.h"
+#include "DiaryMenu.h"
 #include "Display.h"
 #include "GpsReceiver.h"
 #include "Log.h"
@@ -11,9 +12,9 @@
 #include "OdometerStore.h"
 #include "NvsKeyStore.h"
 #include "SdCard.h"
+#include "SetupMenu.h"
 #include "TripRecorder.h"
 #include "Vault.h"
-#include "VaultMenu.h"
 
 // Le funzioni crittografiche usano piu' stack degli 8 KB predefiniti.
 SET_LOOP_TASK_STACK_SIZE(16 * 1024);
@@ -27,10 +28,10 @@ static NumberEditor editor;
 static SdCard card;
 static NvsKeyStore keyStore;
 static Vault vault(card, keyStore);
-static Diary diary(vault);
+static DiaryWriter diary(vault);
 static TripRecorder recorder(diary);
-static DiaryMenu menu(diary);
-static VaultMenu vaultMenu(vault, diary);
+static DiaryMenu menu(vault, diary);
+static SetupMenu setupMenu(vault);
 
 static Page page = Page::Battery;
 static bool ready = false;
@@ -60,10 +61,10 @@ static Moment currentMoment(const GpsView& view) {
 }
 
 static void openMenu() {
-  if (vault.state() == VaultState::Unlocked) {
+  if (vault.recording()) {
     menu.start();
-  } else if (vault.state() != VaultState::Reading) {
-    vaultMenu.start(millis());
+  } else {
+    setupMenu.start();
   }
 }
 
@@ -74,36 +75,20 @@ static const char* vaultText(VaultState state) {
     case VaultState::NoCard: return "sospeso: microSD assente o illeggibile";
     case VaultState::FileMissing: return "sospeso: file non trovato";
     case VaultState::FileShortened: return "sospeso: mancano righe";
-    case VaultState::Locked: return "bloccato: registra cifrato";
-    case VaultState::Reading: return "rilettura";
-    case VaultState::Unlocked: return "sbloccato";
+    case VaultState::Recording: return "registra, cifrato";
   }
   return "?";
 }
 
-// Rilettura, blocco automatico e log dello stato. Nel log mai chiavi, PIN,
-// posizioni o contenuto del diario.
-static void updateVault(bool moving) {
+// Nel log mai chiavi, codice, posizioni o contenuto del diario.
+static void logVault() {
   static VaultState last = VaultState::NotConfigured;
   static bool first = true;
-  static uint32_t readingMs = 0;
-  if (vault.state() == VaultState::Reading && !vault.readStep(diary, 2)) {
-    LOG("SD", "diario riletto in %lu ms: %lu righe, %lu rovinate, %lu mancanti", millis() - readingMs,
-        static_cast<unsigned long>(vault.goodLines()), static_cast<unsigned long>(vault.badLines()),
-        static_cast<unsigned long>(vault.missingLines()));
-  }
-  const bool readable = vault.state() == VaultState::Unlocked || vault.state() == VaultState::Reading;
-  const bool expired = moving || millis() - lastPressMs >= config::kDiaryLockMs;
-  if ((readable && expired) || (!readable && !diary.blind()) || menu.takeLockRequest()) {
-    menu.close();
-    vault.lock(diary);
-  }
-  if (first || vault.state() != last) {
-    first = false;
-    last = vault.state();
-    if (last == VaultState::Reading) readingMs = millis();
-    LOG("DIARI", "%s", vaultText(last));
-  }
+  if (!first && vault.state() == last) return;
+  first = false;
+  last = vault.state();
+  LOG("DIARI", "%s; righe %lu, rovinate %lu, mancanti %lu", vaultText(last), static_cast<unsigned long>(vault.goodLines()),
+      static_cast<unsigned long>(vault.badLines()), static_cast<unsigned long>(vault.missingLines()));
 }
 
 static void nextBrightness() {
@@ -127,8 +112,8 @@ static bool handleButtons(const GpsView& view) {
   const bool a = M5.BtnA.wasPressed();
   const bool b = M5.BtnB.wasPressed();
   const bool c = M5.BtnC.wasPressed();
-  if (vaultMenu.open() && (gpsMoving(view, millis()) || millis() - lastPressMs >= vaultMenu.timeoutMs())) {
-    vaultMenu.close();
+  if (setupMenu.open() && (gpsMoving(view, millis()) || millis() - lastPressMs >= setupMenu.timeoutMs())) {
+    setupMenu.close();
     return true;
   }
   if ((editing || menu.open()) && (gpsMoving(view, millis()) || millis() - lastPressMs >= config::kEditTimeoutMs)) {
@@ -144,13 +129,12 @@ static bool handleButtons(const GpsView& view) {
     if (b) confirmOdometer();
     return true;
   }
-  if (vaultMenu.open()) {
-    if (a) vaultMenu.pressA();
-    if (c) vaultMenu.pressC();
+  if (setupMenu.open()) {
+    if (a) setupMenu.pressA();
+    if (c) setupMenu.pressC();
     if (b) {
       const uint32_t start = millis();
-      vaultMenu.pressB(currentMoment(view), start);
-      // Attivazione, PIN e righe cifrate: tempi da misurare sull'hardware.
+      setupMenu.pressB();
       if (millis() - start >= 20) LOG("DIARI", "operazione in %lu ms", millis() - start);
     }
     return true;
@@ -158,7 +142,12 @@ static bool handleButtons(const GpsView& view) {
   if (menu.open()) {
     if (a) menu.pressA();
     if (c) menu.pressC();
-    if (b) menu.pressB(currentMoment(view));
+    if (b) {
+      const uint32_t start = millis();
+      menu.pressB(currentMoment(view));
+      if (millis() - start >= 20) LOG("DIARI", "operazione in %lu ms", millis() - start);
+    }
+    if (menu.takeNewDiaryRequest()) setupMenu.startNewDiary();
     return true;
   }
   if (b && page == Page::Diary) {
@@ -195,7 +184,9 @@ void setup() {
   // 1 = accensione, 4-7 = errore o watchdog, 9 = calo di tensione (esp_reset_reason_t).
   LOG("AVVIO", "motivo dell'ultimo riavvio: %d", static_cast<int>(esp_reset_reason()));
   odometerStore.begin(odometer);
-  vault.begin(diary);
+  const uint32_t start = millis();
+  vault.begin();
+  LOG("DIARI", "controllo del file in %lu ms", millis() - start);
   gps.begin();
   ready = bms.begin();
   if (!ready) {
@@ -213,24 +204,22 @@ void loop() {
     if (odometer.started()) odometerStore.poll(odometer, gps.moving());
 
     const GpsView view = gpsView();
-    updateVault(gpsMoving(view, millis()));
+    logVault();
     // Prima dell'attivazione le partenze e le soste non vengono nemmeno cercate.
-    if (vault.configured() && vault.state() != VaultState::Reading) {
-      recorder.update(millis(), gpsFresh(view, millis()), view.speedMmS, currentMoment(view));
-    }
+    if (vault.configured()) recorder.update(millis(), gpsFresh(view, millis()), view.speedMmS, currentMoment(view));
     if (handleButtons(view) || millis() - lastDrawMs >= config::kUiPeriodMs) {
       const BmsSnapshot snapshot = bms.snapshot();
       lastDrawMs = millis();
       if (editing) {
         display.renderEditor("Contachilometri del cruscotto", "km", "Solo da fermo. Solo chilometri interi.", editor);
-      } else if (vaultMenu.open()) {
-        display.renderVaultMenu(vaultMenu, lastDrawMs);
+      } else if (setupMenu.open()) {
+        display.renderSetup(setupMenu);
       } else if (menu.open()) {
         MenuView menuView;
         menu.view(menuView);
         display.renderMenu(menuView, menu.editor());
       } else {
-        display.render(snapshot, view, diary, vault, page, lastDrawMs);
+        display.render(snapshot, view, vault, page, lastDrawMs);
       }
     }
   }

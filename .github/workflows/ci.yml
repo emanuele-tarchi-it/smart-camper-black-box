@@ -26,6 +26,8 @@ jobs:
       - run: pip install platformio==6.1.19
       - run: sudo apt-get update -q && sudo apt-get install -y -q libsodium-dev
       - run: pio test -e native -v
+      - name: Vettore di prova del formato del diario
+        run: python3 tools/diary_reference.py --self-test
   firmware:
     strategy:
       fail-fast: false
@@ -43,6 +45,14 @@ jobs:
         run: pio run -e m5stack-core -e m5stack-core-gps 2>&1 | tee build.txt
       - name: Nessun avviso nel nostro codice
         run: if grep -E "^(src|lib|include)/.*warning:" build.txt; then exit 1; fi
+      - name: Il firmware non sa leggere il diario
+        run: |
+          for env in m5stack-core m5stack-core-gps; do
+            nm=$(ls ~/.platformio/packages/toolchain-xtensa-esp32/bin/xtensa-esp32-elf-nm)
+            "$nm" -C .pio/build/$env/firmware.elf > symbols.txt
+            grep -q "sealRecord" symbols.txt
+            if grep -E "openRecord|DiaryReader|crypto_box_seal_open|crypto_box_open|entropyFromWords" symbols.txt; then exit 1; fi
+          done
       - name: Memoria usata
         run: |
           { echo '```'; uname -sm; grep -E "^(RAM|Flash):" build.txt; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"

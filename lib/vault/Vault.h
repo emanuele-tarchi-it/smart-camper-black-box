@@ -1,9 +1,9 @@
-// Custodia del diario: cifra cio' che Diary scrive e decide se si puo' registrare.
-// Non conosce ne' la microSD ne' la memoria del M5Stack, che stanno dietro due
-// interfacce: nei test sono finte.
+// Custodia del diario: cifra cio' che viene annotato e decide se si puo' registrare.
+// Non sa decifrare. Non conosce ne' la microSD ne' la memoria del M5Stack, che
+// stanno dietro due interfacce: nei test sono finte.
 #pragma once
-#include "Diary.h"
 #include "DiaryCrypto.h"
+#include "DiaryWriter.h"
 
 class CardStore {
  public:
@@ -22,13 +22,15 @@ class KeyStore {
  public:
   enum class Status : uint8_t { Missing, Found, Error };
   virtual ~KeyStore() {}
-  virtual Status load(uint8_t (&bytes)[kKeyRecordSize]) = 0;
-  virtual bool save(const uint8_t (&bytes)[kKeyRecordSize]) = 0;
+  virtual Status load(uint8_t (&bytes)[kWriteKeysSize]) = 0;
+  virtual bool save(const uint8_t (&bytes)[kWriteKeysSize]) = 0;
   // Ultimo numero di riga scritto: rivela un file accorciato o sostituito.
   virtual uint32_t lastNumber() = 0;
   virtual bool saveLastNumber(uint32_t number) = 0;
-  virtual uint8_t failures() = 0;
-  virtual bool saveFailures(uint8_t count) = 0;
+  // Numero dell'ultimo rifornimento da completare, 0 = nessuno. Solo il numero:
+  // niente ora, posizione o chilometri.
+  virtual uint32_t pendingRefuel() = 0;
+  virtual bool savePendingRefuel(uint32_t number) = 0;
 };
 
 enum class VaultState : uint8_t {
@@ -37,68 +39,48 @@ enum class VaultState : uint8_t {
   NoCard,         // microSD assente o illeggibile
   FileMissing,    // la microSD non contiene questo diario
   FileShortened,  // mancano le ultime righe
-  Locked,         // registra, ma non si puo' leggere
-  Reading,        // PIN corretto, rilettura in corso
-  Unlocked
+  Recording
 };
-
-enum class UnlockResult : uint8_t { Ok, WrongPin, Wait, NoMemory, NotNow };
 
 class Vault : public DiarySink {
  public:
   Vault(CardStore& card, KeyStore& store);
 
-  void begin(Diary& diary);    // all'avvio
-  void refresh(Diary& diary);  // ritenta la microSD e ricontrolla il file
+  void begin();    // all'avvio
+  void refresh();  // ritenta la microSD e ricontrolla il file
   VaultState state() const { return state_; }
-  bool recording() const { return state_ == VaultState::Locked || state_ == VaultState::Unlocked; }
+  bool recording() const { return state_ == VaultState::Recording; }
   bool configured() const { return state_ != VaultState::NotConfigured; }
-
+  bool suspended() const { return configured() && !recording(); }
   bool cardReady() { return card_.mounted() || card_.mount(); }
-  // Attiva un diario nuovo. Prima di questa chiamata nulla viene scritto.
-  bool activate(const uint8_t (&entropy)[kEntropySize], const char* pin, Diary& diary);
-  // Riprende un diario esistente dal codice di recupero, con un PIN nuovo.
-  bool hasDiaryFor(const uint8_t (&entropy)[kEntropySize]);
-  bool restore(const uint8_t (&entropy)[kEntropySize], const char* pin, Diary& diary);
 
-  UnlockResult unlock(const char* pin, uint32_t nowMs, Diary& diary);
-  uint32_t waitMs(uint32_t nowMs) const;  // attesa dopo troppi PIN sbagliati
-  // Rilettura a pezzi, per non fermare display e GPS. true = ancora da finire.
-  bool readStep(Diary& diary, size_t maxLines);
-  void lock(Diary& diary);
-  // Il proprietario, con il PIN, accetta di proseguire dopo una perdita.
-  UnlockResult acceptLoss(const char* pin, uint32_t nowMs, Diary& diary);
+  // Inizia un diario nuovo, in un file nuovo. Prima di questa chiamata nulla
+  // viene scritto. Il codice non viene conservato in nessuna forma.
+  bool activate(const uint8_t (&entropy)[kEntropySize]);
+  // Il proprietario sceglie di proseguire dopo una perdita; resta annotato.
+  bool acceptLoss();
+
+  uint32_t pendingRefuel() const { return pending_; }
+  void setPendingRefuel(uint32_t number);
 
   uint32_t goodLines() const { return good_; }
   uint32_t badLines() const { return bad_; }
-  uint32_t missingLines() const;
+  uint32_t missingLines() const { return lastInFile_ > good_ ? lastInFile_ - good_ : 0; }
 
-  bool append(const char* data, size_t length) override;  // da Diary
+  // Da DiaryWriter.
+  uint32_t nextNumber() override { return nextNumber_; }
+  bool append(uint32_t number, const char* text, size_t length) override;
 
  private:
-  enum class Next : uint8_t { Line, End, Error };
-  Next nextLine();
-  void rewind();
-  bool scan(const WriteKeys& keys, const char* name);
-  UnlockResult check(const char* pin, uint32_t nowMs, uint8_t (&entropy)[kEntropySize]);
-  void adopt(const KeyRecord& record);
+  bool scan();
+  void scanLine(const char* line, size_t length, bool tooLong);
   bool createFile(const WriteKeys& keys);
-  void dropSecrets();
 
   CardStore& card_;
   KeyStore& store_;
   VaultState state_;
-  KeyRecord record_;
+  WriteKeys keys_;
   char name_[24];
-  uint8_t secretBox_[32];  // solo durante la rilettura
-  uint32_t good_, bad_, lastInFile_, nextNumber_;
-  bool tailDirty_;
-  uint8_t failures_;
-  uint32_t lastFailureMs_;
-  // Lettura per righe.
-  char chunk_[256];
-  size_t chunkAt_, chunkSize_;
-  char line_[kMaxRecord];
-  size_t lineLength_;
-  bool lineTooLong_, lineEnded_;
+  uint32_t good_, bad_, lastInFile_, nextNumber_, pending_;
+  bool tailDirty_;  // il file finisce a meta' riga
 };

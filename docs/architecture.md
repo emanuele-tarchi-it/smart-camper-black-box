@@ -17,14 +17,15 @@
 | `lib/jbd` | Frame e decodifica del protocollo JBD | no |
 | `lib/bordo_core` | Scelta del BMS, ritmo delle richieste, riconnessione, avvisi, testi | no |
 | `lib/gnss` | Frasi NMEA, filtro della distanza, odometro | no |
-| `lib/diary` | Diario append-only, viaggi e soste, menu, consumi | no |
+| `lib/diary` | Riconosce viaggi e soste e scrive le righe del diario | no |
+| `lib/diary_reader` | Decifra e interpreta il diario: riferimento per la futura app e per i test, **fuori dal firmware** | no |
 | `lib/common` | CRC e inserimento di numeri | no |
 | `src/BmsBleClient` | Bluetooth, task `bms` sul core 0 | sì |
 | `src/GpsReceiver` | UART2 in sola ricezione | sì |
 | `src/OdometerStore` | Odometro nella memoria interna (NVS) | sì |
-| `lib/vault` | Cifratura del diario, PIN, codice di recupero e relativi menu. Usa libsodium | no |
+| `lib/vault` | Cifratura in sola scrittura, codice di recupero e menu con i pulsanti. Usa libsodium | no |
 | `src/SdCard` | File cifrato su microSD | sì |
-| `src/NvsKeyStore` | Chiavi del diario nella memoria interna | sì |
+| `src/NvsKeyStore` | Chiavi per scrivere il diario nella memoria interna: non bastano per leggerlo | sì |
 | `src/Display` | Interfaccia 320x240 | solo M5GFX, disegnabile anche su PC |
 | `src/main` | Avvio, pulsanti, ridisegno | sì |
 
@@ -43,10 +44,11 @@ Il GPS viene letto nel loop principale: a 9600 baud arrivano meno di mille carat
 Il diario scrive sulla microSD dal loop principale, nello stesso task del display: i due condividono il bus SPI e così
 non si sovrappongono mai.
 
-**Posizione e log:** la posizione appare sul display e, da M3, nel diario sulla microSD: solo dopo l'attivazione e solo cifrata. Non viene mai scritta sulla
-seriale.
+**Posizione e log:** la posizione appare sul display e, da M3, nel diario sulla microSD: solo dopo l'attivazione e solo cifrata,
+senza che il M5Stack possa rileggerla. Non viene mai scritta sulla seriale.
 
 ## Controlli automatici
 
-Su ogni PR: ricerca di segreti e dati personali (anche nella cronologia), test nativi, compilazione su Linux e macOS senza
+Su ogni PR: ricerca di segreti e dati personali (anche nella cronologia), test nativi, vettore di prova del formato del diario, nessun
+codice di lettura del diario nel firmware, compilazione su Linux e macOS senza
 avvisi nel nostro codice, memoria usata.

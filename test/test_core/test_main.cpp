@@ -105,6 +105,38 @@ void test_log_throttle() {
   TEST_ASSERT_EQUAL_UINT32(0, t.takeSuppressed());
 }
 
+void test_log_is_sparser_than_polling() {
+  // Nella prova reale le righe RAW/DATI comparivano ogni 30 s circa e un
+  // "frammento" isolato ogni 60 s. E' il freno ai log: le letture sono ogni 1,5 s.
+  // Stessi limiti di dataLog_ e fragmentLog_ in src/BmsBleClient.cpp.
+  LogThrottle data(3, 30000);
+  LogThrottle fragments(4, 60000);
+  PollScheduler s(kTiming);
+  s.begin(0);
+  uint32_t readings = 0, dataLines = 0, fragmentLines = 0;
+  uint32_t lastData = 0, lastFragment = 0;
+  for (uint32_t now = 0; now < 155000; now += 50) {
+    const Action action = s.next(now);
+    TEST_ASSERT_TRUE(action != Action::LinkTimeout);
+    if (action == Action::None) continue;
+    const bool basic = action == Action::SendBasic;
+    for (int i = 0; i < (basic ? 3 : 1); ++i) {  // 20 + 20 + 1 byte, oppure 15
+      if (!fragments.allow(now)) continue;
+      if (++fragmentLines > 4) TEST_ASSERT_UINT32_WITHIN(1500, 61500, now - lastFragment);
+      lastFragment = now;
+    }
+    s.onResponse(basic ? jbd::Request::BasicInfo : jbd::Request::CellVoltages, now);
+    if (!basic) continue;
+    ++readings;
+    if (!data.allow(now)) continue;
+    if (++dataLines > 3) TEST_ASSERT_UINT32_WITHIN(1500, 31500, now - lastData);
+    lastData = now;
+  }
+  TEST_ASSERT_GREATER_THAN_UINT32(100, readings);
+  TEST_ASSERT_EQUAL_UINT32(8, dataLines);      // 3 subito, poi 5: come nel log reale
+  TEST_ASSERT_EQUAL_UINT32(6, fragmentLines);  // 4 subito, poi 2: come nel log reale
+}
+
 static void assertMilli(const char* expected, int32_t value, uint8_t decimals, bool plus) {
   char out[16];
   formatMilli(out, sizeof(out), value, decimals, plus);
@@ -163,6 +195,7 @@ int main(int, char**) {
   RUN_TEST(test_scheduler_survives_millis_rollover);
   RUN_TEST(test_backoff);
   RUN_TEST(test_log_throttle);
+  RUN_TEST(test_log_is_sparser_than_polling);
   RUN_TEST(test_format_milli);
   RUN_TEST(test_format_age_and_hex);
   RUN_TEST(test_mask_address_hides_most_of_it);

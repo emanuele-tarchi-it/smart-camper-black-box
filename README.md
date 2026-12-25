@@ -12,14 +12,15 @@ Batteria servizi sempre sotto controllo, viaggi registrati come un diario,
 chilometri, soste e rifornimenti ricordati senza trasformare ogni fermata
 in un lavoro d’ufficio.
 
-![Status](https://img.shields.io/badge/Status-prototype%20%E2%80%94%20M1%20in%20review-lightgrey)
+![Status](https://img.shields.io/badge/Status-prototype%20%E2%80%94%20M1%20tested%20on%20hardware-green)
 ![Platform](https://img.shields.io/badge/Platform-M5Stack%20Core%20Basic%20%28ESP32%29-orange)
 ![Framework](https://img.shields.io/badge/Framework-Arduino%20%2F%20PlatformIO-blue)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 
-> **Stato attuale:** il firmware M1 è in revisione nella PR n. 1, sul branch
-> `feature/m1-bms-display`. I comandi di compilazione qui sotto funzionano da
-> quel branch; in `main` arriveranno dopo la prova su hardware reale.
+> **Stato attuale:** M1 e M1b sono state provate a dicembre 2026 su un M5Stack
+> Core Basic e un BMS JBD reale; M2 solo da fermo, con un Module GPS NEO-M8N.
+> Esiti e limiti: [M1](docs/m1-hardware-results.md),
+> [M1b](docs/m1b-hardware-results.md), [M2](docs/m2-hardware-results.md).
 
 </div>
 
@@ -48,14 +49,23 @@ si aggiungono dopo, con calma, magari la sera in cellula.
 
 > [!IMPORTANT]
 > Smart Camper Black Box è un progetto in sviluppo attivo.
-> La milestone M1 compila in CI e supera i test nativi, ma deve ancora essere
-> provata sul M5Stack e sul BMS reale.
+> M1 e M1b sono state provate su **un** M5Stack Core Basic e **un** BMS JBD
+> reale: ricerca, collegamento, schermate Batteria e Celle, corrente in carica
+> (M1) e in scarica (M1b), ricollegamento automatico (M1b).
+> Gli avvisi di protezione e MOS non sono ancora stati osservati su hardware.
+> M2 è stata provata **da fermo** con **un** Module GPS NEO-M8N: ricerca dei
+> satelliti, posizione trovata, odometro conservato dopo lo spegnimento.
+> Restano da provare velocità e distanza in marcia, un percorso noto, una
+> galleria, l'uso prolungato e l'alimentazione definitiva.
+> Le altre milestone non sono state provate su hardware.
+> Dettagli: [M1](docs/m1-hardware-results.md), [M1b](docs/m1b-hardware-results.md),
+> [M2](docs/m2-hardware-results.md).
 
 | Milestone | Contenuto | Stato |
 |---|---|---|
-| **M1** | Lettura BLE del BMS JBD/Xiaoxiang e display batteria/celle | 🟡 Codice e CI pronti, prova hardware da fare |
-| **M1b** | Allarmi sul display, riconnessione robusta, rifinitura interfaccia | ⚪ Da progettare |
-| **M2** | GPS, velocità, distanza e contachilometri stimato | ⚪ Pianificata |
+| **M1** | Lettura BLE del BMS JBD/Xiaoxiang e display batteria/celle | 🟢 Provata su un Core Basic e un BMS JBD reale |
+| **M1b** | Allarmi sul display, riconnessione robusta, rifinitura interfaccia | 🟢 Provata su un Core Basic e un BMS JBD reale; avvisi di protezione non osservati |
+| **M2** | GPS, velocità, distanza e contachilometri stimato | 🟡 In revisione nella PR n. 5. Provata da fermo con un Module GPS NEO-M8N, non in marcia. Il GPS è attivo solo nell'ambiente `m5stack-core-gps` o indicando il pin |
 | **M3** | Diario viaggi, soste e rifornimenti pendenti su microSD | ⚪ Pianificata |
 | **M4** | Rilevamento sosta vicino a un distributore | ⚪ Pianificata |
 | **M5** | Esportazione e completamento dati da telefono/computer | ⚪ Pianificata |
@@ -101,7 +111,7 @@ Configurazione di riferimento:
   - Bluetooth LE e Wi-Fi;
   - slot microSD.
 - **Batteria servizi LiFePO4** con BMS JBD/Xiaoxiang Bluetooth.
-- **Modulo GPS M5Stack** per le milestone successive.
+- **M5Stack Module GPS** (NEO-M8N) da M2, facoltativo.
 - Alimentazione camper **12 V → 5 V** stabile e protetta da fusibile.
 
 I pulsanti fisici non sono un ripiego nostalgico: in un camper sono più
@@ -167,7 +177,8 @@ pio run -e m5stack-core -t upload
 pio device monitor
 ```
 
-Prima della prova sul camper:
+Prima della prova sul camper (guida passo per passo anche
+[da Windows](docs/m1-hardware-test-windows.md)):
 
 1. chiudere l’app BMS sul telefono;
 2. disattivare temporaneamente il Bluetooth del telefono;

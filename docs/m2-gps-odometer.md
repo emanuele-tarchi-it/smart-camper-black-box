@@ -1,15 +1,19 @@
 # M2: GPS, distanza e odometro stimato
 
-**Stato: compilata e coperta da test nativi con coordinate sintetiche. Mai collegata a un GPS reale.**
+**Stato: coperta da test nativi con coordinate sintetiche e [provata da fermo il 25 dicembre 2026](m2-hardware-results.md)** su un
+M5Stack Core Basic, un BMS JBD e un Module GPS NEO-M8N. **Non ancora provata in marcia.**
 
 ![](img/m2-gps.png) ![](img/m2-odometro.png)
 
 Immagini disegnate su PC con dati inventati.
 
-## Collegamento: da verificare sul modulo reale
+## Collegamento
 
-Non è noto quale modulo GPS abbia Emanuele. Per questo il GPS è **spento** finché non si indica il pin.
-SCBB riceve soltanto: non invia nulla al modulo.
+Il modulo di Emanuele è un **M5Stack Module GPS con NEO-M8N** e ponticelli di fabbrica: trasmette su GPIO 16. È l'unico provato;
+per gli altri in tabella vale solo la documentazione M5Stack.
+
+Il GPS è attivo **solo se si indica il pin**, per esempio con l'ambiente `m5stack-core-gps`. L'ambiente normale `m5stack-core` resta
+senza GPS e la pagina mostra "GPS SPENTO". SCBB riceve soltanto: non invia nulla al modulo.
 
 | Modulo | Pin su cui riceve il Core Basic | Baud | Fonte |
 |---|---|---|---|
@@ -21,7 +25,7 @@ SCBB riceve soltanto: non invia nulla al modulo.
 Il Core Basic da solo ha la Porta A, che è I2C. Per la Unit GPS serve una base con la Porta C.
 La velocità viene trovata da sola tra 9600 e 38400.
 
-Da controllare prima di accendere:
+Da controllare prima di accendere, con qualsiasi modulo:
 
 - [ ] Sigla del modulo, sul retro o sulla confezione.
 - [ ] Posizione dei DIP, se ci sono.
@@ -80,11 +84,14 @@ perde al massimo circa un chilometro.
 
 La posizione resta sul display. Non viene salvata in questa milestone e non compare mai nel log seriale.
 
-## Da verificare sul camper
+## Verifiche su hardware
 
-- [ ] La pagina GPS passa da GPS ASSENTE a CERCO SATELLITI a GPS OK.
+Dettagli e limiti: [esito della prova da fermo](m2-hardware-results.md).
+
+- [x] La pagina GPS passa da CERCO SATELLITI a GPS OK.
+- [x] Da fermo per poco tempo: "Da acceso" resta a 0,0 km.
 - [ ] Velocità vicina a quella del tachimetro, che di solito segna un po' di più.
 - [ ] Una notte da fermi: "Da acceso" non cresce.
 - [ ] Un tragitto noto di almeno 20 km: confronto con il cruscotto.
 - [ ] Una galleria.
-- [ ] Spegnere e riaccendere: l'odometro riparte dal valore salvato.
+- [x] Spegnere e riaccendere: l'odometro inserito a mano viene conservato.

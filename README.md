@@ -18,8 +18,9 @@ in un lavoro d’ufficio.
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 
 > **Stato attuale:** M1 e M1b sono state provate a dicembre 2026 su un M5Stack
-> Core Basic e un BMS JBD reale. Esiti e limiti: [M1](docs/m1-hardware-results.md),
-> [M1b](docs/m1b-hardware-results.md).
+> Core Basic e un BMS JBD reale; M2 solo da fermo, con un Module GPS NEO-M8N.
+> Esiti e limiti: [M1](docs/m1-hardware-results.md),
+> [M1b](docs/m1b-hardware-results.md), [M2](docs/m2-hardware-results.md).
 
 </div>
 
@@ -52,15 +53,19 @@ si aggiungono dopo, con calma, magari la sera in cellula.
 > reale: ricerca, collegamento, schermate Batteria e Celle, corrente in carica
 > (M1) e in scarica (M1b), ricollegamento automatico (M1b).
 > Gli avvisi di protezione e MOS non sono ancora stati osservati su hardware.
-> Restano da provare l'uso prolungato, l'alimentazione definitiva e la marcia.
+> M2 è stata provata **da fermo** con **un** Module GPS NEO-M8N: ricerca dei
+> satelliti, posizione trovata, odometro conservato dopo lo spegnimento.
+> Restano da provare velocità e distanza in marcia, un percorso noto, una
+> galleria, l'uso prolungato e l'alimentazione definitiva.
 > Le altre milestone non sono state provate su hardware.
-> Dettagli: [M1](docs/m1-hardware-results.md), [M1b](docs/m1b-hardware-results.md).
+> Dettagli: [M1](docs/m1-hardware-results.md), [M1b](docs/m1b-hardware-results.md),
+> [M2](docs/m2-hardware-results.md).
 
 | Milestone | Contenuto | Stato |
 |---|---|---|
 | **M1** | Lettura BLE del BMS JBD/Xiaoxiang e display batteria/celle | 🟢 Provata su un Core Basic e un BMS JBD reale |
 | **M1b** | Allarmi sul display, riconnessione robusta, rifinitura interfaccia | 🟢 Provata su un Core Basic e un BMS JBD reale; avvisi di protezione non osservati |
-| **M2** | GPS, velocità, distanza e contachilometri stimato | ⚪ Pianificata |
+| **M2** | GPS, velocità, distanza e contachilometri stimato | 🟡 In revisione nella PR n. 5. Provata da fermo con un Module GPS NEO-M8N, non in marcia. Il GPS è attivo solo nell'ambiente `m5stack-core-gps` o indicando il pin |
 | **M3** | Diario viaggi, soste e rifornimenti pendenti su microSD | ⚪ Pianificata |
 | **M4** | Rilevamento sosta vicino a un distributore | ⚪ Pianificata |
 | **M5** | Esportazione e completamento dati da telefono/computer | ⚪ Pianificata |
@@ -106,7 +111,7 @@ Configurazione di riferimento:
   - Bluetooth LE e Wi-Fi;
   - slot microSD.
 - **Batteria servizi LiFePO4** con BMS JBD/Xiaoxiang Bluetooth.
-- **Modulo GPS M5Stack** per le milestone successive.
+- **M5Stack Module GPS** (NEO-M8N) da M2, facoltativo.
 - Alimentazione camper **12 V → 5 V** stabile e protetta da fusibile.
 
 I pulsanti fisici non sono un ripiego nostalgico: in un camper sono più
@@ -150,6 +155,7 @@ anni di viaggi.
 - [Prova di M1 sul M5Stack e sul BMS reale](docs/m1-hardware-test.md): dal Mac, passo per passo, con i sintomi più comuni
 - [Limiti e dettagli tecnici di M1](docs/m1-technical-notes.md)
 - [Protocollo del BMS JBD, fonti e incertezze](docs/bms-jbd-protocol.md)
+- [GPS e odometro (M2)](docs/m2-gps-odometer.md)
 - [Architettura](docs/architecture.md) e [roadmap con lo stato di ogni milestone](docs/roadmap.md)
 
 ## Compilazione e test

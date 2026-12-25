@@ -4,20 +4,84 @@
 #include "BmsBleClient.h"
 #include "Config.h"
 #include "Display.h"
+#include "GpsReceiver.h"
 #include "Log.h"
+#include "NumberEditor.h"
+#include "Odometer.h"
+#include "OdometerStore.h"
 
 static BmsBleClient bms;
 static Display display(M5.Display);
+static GpsReceiver gps;
+static Odometer odometer;
+static OdometerStore odometerStore;
+static NumberEditor editor;
+
 static Page page = Page::Battery;
 static bool ready = false;
+static bool editing = false;
+static uint32_t lastPressMs = 0;
 static uint8_t brightness = 0;
+static double sessionMetres = 0;
 static uint32_t lastDrawMs = 0;
 static uint32_t lastBeatMs = 0;
+
+static GpsView gpsView() {
+  GpsView view = {};
+  gps.fill(view);
+  view.odometerSet = odometer.started();
+  view.odometerMetres = odometer.metres();
+  view.sessionMetres = sessionMetres;
+  return view;
+}
+
+static void nextBrightness() {
+  brightness = (brightness + 1) % sizeof(config::kBrightness);
+  M5.Display.setBrightness(config::kBrightness[brightness]);
+}
+
+static void confirmOdometer() {
+  switch (odometer.correct(editor.value() * 1000.0)) {
+    case Odometer::Correction::Started: LOG("ODO", "valore iniziale inserito"); break;
+    case Odometer::Correction::Learned: LOG("ODO", "corretto, fattore %.4f", odometer.factor()); break;
+    case Odometer::Correction::ValueOnly: LOG("ODO", "corretto, tratto troppo corto per il fattore"); break;
+    case Odometer::Correction::Implausible: LOG("ODO", "corretto, scarto eccessivo: fattore invariato"); break;
+  }
+  odometerStore.save(odometer);
+  editing = false;
+}
+
+// Restituisce true se lo schermo va ridisegnato subito.
+static bool handleButtons(const GpsView& view) {
+  const bool a = M5.BtnA.wasPressed();
+  const bool b = M5.BtnB.wasPressed();
+  const bool c = M5.BtnC.wasPressed();
+  if (editing && (gpsMoving(view, millis()) || millis() - lastPressMs >= config::kEditTimeoutMs)) {
+    editing = false;
+    return true;
+  }
+  if (!a && !b && !c) return false;
+  lastPressMs = millis();
+  if (editing) {
+    if (a) editor.increment();
+    if (c) editor.nextDigit();
+    if (b) confirmOdometer();
+    return true;
+  }
+  if (a) page = previousPage(page);
+  if (c) page = nextPage(page);
+  if (b && page != Page::Gps) nextBrightness();
+  if (b && page == Page::Gps && !gpsMoving(view, millis())) {
+    editor.begin(static_cast<uint32_t>(odometer.metres() / 1000), 6, 0);
+    editing = true;
+  }
+  return true;
+}
 
 void setup() {
   auto cfg = M5.config();
   cfg.serial_baudrate = 115200;
-  cfg.internal_imu = false;  // non usati in M1
+  cfg.internal_imu = false;  // non usati
   cfg.internal_rtc = false;
   cfg.internal_mic = false;
   cfg.internal_spk = false;
@@ -32,6 +96,8 @@ void setup() {
       static_cast<unsigned>(ESP.getFreeHeap()));
   // 1 = accensione, 4-7 = errore o watchdog, 9 = calo di tensione (esp_reset_reason_t).
   LOG("AVVIO", "motivo dell'ultimo riavvio: %d", static_cast<int>(esp_reset_reason()));
+  odometerStore.begin(odometer);
+  gps.begin();
   ready = bms.begin();
   if (!ready) {
     LOG("ERR", "avvio Bluetooth fallito");
@@ -42,17 +108,20 @@ void setup() {
 void loop() {
   M5.update();
   if (ready) {
-    if (M5.BtnB.wasPressed()) {
-      brightness = (brightness + 1) % sizeof(config::kBrightness);
-      M5.Display.setBrightness(config::kBrightness[brightness]);
-    }
-    const Page before = page;
-    if (M5.BtnA.wasPressed()) page = Page::Battery;
-    if (M5.BtnC.wasPressed()) page = Page::Cells;
-    if (page != before || millis() - lastDrawMs >= config::kUiPeriodMs) {
+    const double metres = gps.poll();
+    odometer.addGpsMetres(metres);
+    sessionMetres += metres;
+    if (odometer.started()) odometerStore.poll(odometer, gps.moving());
+
+    const GpsView view = gpsView();
+    if (handleButtons(view) || millis() - lastDrawMs >= config::kUiPeriodMs) {
       const BmsSnapshot snapshot = bms.snapshot();
       lastDrawMs = millis();
-      display.render(snapshot, page, lastDrawMs);
+      if (editing) {
+        display.renderEditor("Contachilometri del cruscotto", "km", "Solo da fermo. Solo chilometri interi.", editor);
+      } else {
+        display.render(snapshot, view, page, lastDrawMs);
+      }
     }
   }
   if (millis() - lastBeatMs >= 60000) {

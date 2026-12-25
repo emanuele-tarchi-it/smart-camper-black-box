@@ -23,7 +23,13 @@
 #endif
 
 #ifndef SCBB_VERSION
-#define SCBB_VERSION "M1b"
+#define SCBB_VERSION "M2"
+#endif
+
+// GPIO del M5Stack su cui arriva la trasmissione del modulo GPS.
+// -1 = GPS spento: il pin dipende dal modulo e va verificato prima.
+#ifndef SCBB_GPS_RX_PIN
+#define SCBB_GPS_RX_PIN -1
 #endif
 
 namespace config {
@@ -38,4 +44,5 @@ constexpr int32_t kIdleCurrentMa = 100;        // sotto 0,1 A: "FERMO"
 constexpr uint32_t kUiPeriodMs = 250;
 constexpr uint32_t kNoticePeriodMs = 2500;  // rotazione degli avvisi
 constexpr uint8_t kBrightness[] = {200, 70, 12};  // giorno, sera, notte
+constexpr uint32_t kEditTimeoutMs = 30000;  // inserimento abbandonato
 }  // namespace config

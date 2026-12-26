@@ -48,13 +48,31 @@ Rileggendo il codice sono emersi tre difetti:
 
 **Quale abbia prodotto gli 800 m non è dimostrato:** quel firmware non lo registrava. Le velocità di 1-2 km/h non bastano per il primo;
 con il segnale al limite il secondo è il più probabile. La [correzione](m2-gps-odometer.md#fermo-o-in-viaggio) riguarda tutti e tre e
-conta quanto avrebbe pesato ciascuno dei primi due. **Non è ancora stata provata su hardware.**
+conta quanto avrebbe pesato ciascuno dei primi due.
+
+## Prova iniziale della correzione
+
+**Superata**, 26 dicembre 2026, sera, da Emanuele Tarchi. Dispositivo fermo alla finestra, firmware del branch `fix/m2-gps-drift`.
+**Non è una notte intera:** la durata non è stata annotata.
+
+| | |
+|---|---|
+| Stato | GPS OK |
+| Velocità indicata | 0-1 km/h |
+| "Da acceso" | **0,0 km** |
+| `Evitati: picchi` | 16 m |
+| Picchi oltre 3 km/h | 3 |
+| Deriva massima | 12 m |
+
+I picchi da fermi quindi esistono davvero, anche quando il display indica 0-1 km/h ogni volta che lo si guarda: la prima versione
+avrebbe aggiunto quei 16 m. `Evitati: segnale`, minuti di segnale debole e partenze non sono stati riferiti. La prova **non** dice ancora
+quale causa abbia prodotto gli 800 m.
 
 ## Non ancora provato
 
 - Velocità e distanza **in marcia**, e confronto con il cruscotto su un percorso noto.
 - Galleria o perdita lunga del segnale.
-- La correzione della deriva: una notte da fermi, manovre, semafori, soste.
+- La correzione della deriva per una **notte intera**, e in manovre, semafori e soste reali.
 - Altro uso prolungato.
 - Alimentazione definitiva nel camper.
 

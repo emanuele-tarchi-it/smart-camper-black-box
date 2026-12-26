@@ -1,8 +1,9 @@
 # M2: GPS, distanza e odometro stimato
 
 **Stato: la prima versione è stata [provata da fermo](m2-hardware-results.md)** su un M5Stack Core Basic, un BMS JBD e un Module GPS
-NEO-M8N, e lasciata ferma una notte contava metri inesistenti. **La correzione descritta qui è coperta da test nativi e simulazione, con
-rumore inventato: non è ancora stata provata su hardware, né da fermi né in marcia.**
+NEO-M8N, e lasciata ferma una notte contava metri inesistenti. La correzione descritta qui è coperta da test nativi e simulazione, con
+rumore inventato, e ha superato una
+[prova iniziale da fermo](m2-hardware-results.md#prova-iniziale-della-correzione). **Notte intera e marcia non sono ancora state provate.**
 
 ![](img/m2-gps.png) ![](img/m2-odometro.png)
 
@@ -153,7 +154,8 @@ Dettagli e limiti: [esito della prova da fermo](m2-hardware-results.md).
 - [x] La pagina GPS passa da CERCO SATELLITI a GPS OK.
 - [x] Da fermo per poco tempo: "Da acceso" resta a 0,0 km. Prima versione.
 - [ ] Velocità vicina a quella del tachimetro, che di solito segna un po' di più.
-- [ ] Una notte alla finestra, con la correzione: "Da acceso" 0,0 km e 0 partenze. Annota gli altri contatori.
+- [x] Prova iniziale alla finestra, con la correzione: "Da acceso" 0,0 km.
+- [ ] Una notte intera alla finestra, con la correzione: "Da acceso" 0,0 km e 0 partenze. Annota gli altri contatori.
 - [ ] Una notte nel camper.
 - [ ] Una manovra nel piazzale: nessuna partenza.
 - [ ] Semafori e una sosta di 10 minuti: lo stato torna FERMO solo nella sosta.

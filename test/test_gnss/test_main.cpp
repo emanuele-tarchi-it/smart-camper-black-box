@@ -4,14 +4,15 @@
 #include <string.h>
 #include <unity.h>
 
+#include <algorithm>
 #include <string>
 
 #include "Crc32.h"
 #include "GpsView.h"
+#include "MotionTracker.h"
 #include "Nmea.h"
 #include "NumberEditor.h"
 #include "Odometer.h"
-#include "TrackFilter.h"
 
 typedef NmeaParser::Event Event;
 void setUp() {}
@@ -133,101 +134,368 @@ void test_distance() {
 
 const double kMetresPerE7 = 0.0111195080;
 
+// Guida un camper sintetico. Rumore e segnale sono inventati, non misurati.
 struct Drive {
-  TrackFilter filter;
-  double east, total;
-  uint32_t now;
-  Drive() : east(0), total(0), now(0) {}
-  void at(double x, double y, double kmh, bool fix = true) {
-    TrackFilter::Sample s;
+  MotionTracker motion;
+  double x, y, kmh, total, driftX, driftY;
+  uint32_t now, random;
+  uint8_t satellites;
+  uint16_t hdop;
+  Drive() : x(0), y(0), kmh(0), total(0), driftX(0), driftY(0), now(1000), random(12345), satellites(9), hdop(120) {}
+  double noise() {  // tra -1 e 1
+    random = random * 1103515245u + 12345u;
+    return (random >> 16 & 1023) / 511.5 - 1;
+  }
+  void at(double px, double py, double speed, bool fix = true) {
+    MotionTracker::Sample s;
     s.timeMs = now;
     s.fix = fix;
-    s.position.latE7 = static_cast<int32_t>(lround(y / kMetresPerE7));
-    s.position.lonE7 = static_cast<int32_t>(lround(x / kMetresPerE7));
-    s.speedMmS = static_cast<int32_t>(kmh / 3.6 * 1000);
-    s.satellites = 9;
-    s.hdopCenti = 120;
-    total += filter.update(s);
+    s.position.latE7 = static_cast<int32_t>(lround(py / kMetresPerE7));
+    s.position.lonE7 = static_cast<int32_t>(lround(px / kMetresPerE7));
+    s.speedMmS = static_cast<int32_t>(speed / 3.6 * 1000);
+    s.satellites = satellites;
+    s.hdopCenti = hdop;
+    total += motion.update(s);
     now += 1000;
   }
-  void run(int seconds, double kmh, bool fix = true) {
+  // Accelera e frena come un mezzo vero, al massimo 1,5 m/s2.
+  void run(int seconds, double target, bool fix = true) {
     for (int i = 0; i < seconds; ++i) {
-      east += kmh / 3.6;
-      at(east, 0, kmh, fix);
+      kmh += std::max(-5.4, std::min(5.4, target - kmh));
+      x += kmh / 3.6;
+      at(x + driftX, driftY, kmh, fix);
     }
   }
+  // Finestra: deriva lenta entro una quarantina di metri, 0-2 km/h, segnale che va e viene.
+  void window(int seconds) {
+    for (int i = 0; i < seconds; ++i) {
+      driftX = driftX * 0.998 + noise() * 2;
+      driftY = driftY * 0.998 + noise() * 2;
+      const bool weak = i % 97 >= 60;
+      satellites = weak ? 4 : 5;
+      hdop = weak ? 450 : 370;
+      at(x + driftX, driftY, (noise() + 1));
+    }
+  }
+  void spike(double speed) { at(x + driftX, driftY, speed); }
+  const MotionDiagnostics& diag() const { return motion.diagnostics(); }
+  bool is(Motion state) const { return motion.state() == state; }
 };
 
-void test_track_straight_drive() {
+void test_motion_straight_drive_counts_from_the_first_metres() {
   Drive d;
-  d.run(3601, 80);
-  TEST_ASSERT_DOUBLE_WITHIN(30, 80000, d.total);
+  d.run(60, 0);
+  d.run(5, 20);
+  TEST_ASSERT_TRUE(d.is(Motion::MaybeDeparting));
+  TEST_ASSERT_EQUAL_DOUBLE(0, d.total);  // non ancora confermati
+  d.run(3600, 80);
+  TEST_ASSERT_TRUE(d.is(Motion::Driving));
+  TEST_ASSERT_DOUBLE_WITHIN(30, d.x, d.total);
+  TEST_ASSERT_TRUE(d.diag().startMetres >= 90);
+  TEST_ASSERT_DOUBLE_WITHIN(0.001, d.total, d.diag().startMetres + d.diag().drivenMetres + d.diag().bridgedMetres);
+  TEST_ASSERT_UINT32_WITHIN(3000, 61000, d.motion.departedMs());  // l'inizio vero
 }
 
-void test_track_parked_drift_adds_nothing() {
+void test_motion_switched_on_while_driving() {
   Drive d;
-  d.run(60, 50);
+  d.kmh = 80;
+  d.run(300, 80);
+  TEST_ASSERT_DOUBLE_WITHIN(40, d.x, d.total);
+  TEST_ASSERT_EQUAL_UINT32(1, d.diag().departures);
+}
+
+// La prova reale del 26/12/2026: una notte alla finestra, 1-2 km/h indicati.
+void test_motion_night_at_the_window() {
+  Drive d;
+  d.window(10 * 3600);
+  TEST_ASSERT_EQUAL_DOUBLE(0, d.total);
+  TEST_ASSERT_TRUE(d.is(Motion::Parked));
+  TEST_ASSERT_EQUAL_UINT32(0, d.diag().departures);
+  // Il segnale intermittente basta a ingannare il filtro precedente, senza picchi.
+  TEST_ASSERT_TRUE(d.diag().falseGapMetres > 300);
+  TEST_ASSERT_EQUAL_DOUBLE(0, d.diag().falseSpikeMetres);
+  TEST_ASSERT_EQUAL_UINT32(0, d.diag().spikes);
+  TEST_ASSERT_TRUE(d.diag().maxDriftMetres > 20);
+  TEST_ASSERT_UINT32_WITHIN(20, 10 * 60 * 37 / 97, d.diag().weakMs / 60000);
+}
+
+void test_motion_night_after_a_real_trip() {
+  Drive d;
+  d.run(600, 60);
+  d.run(25, 0);
   const double before = d.total;
-  uint32_t random = 12345;
-  for (int i = 0; i < 8 * 3600; ++i) {  // una notte: rumore di +/- 15 m, 0-2 km/h
-    random = random * 1103515245u + 12345u;
-    const double dx = (random >> 16 & 1023) / 1023.0 * 30 - 15;
-    random = random * 1103515245u + 12345u;
-    const double dy = (random >> 16 & 1023) / 1023.0 * 30 - 15;
-    d.at(d.east + dx, dy, (random >> 8 & 255) / 255.0 * 2.0);
-  }
-  TEST_ASSERT_DOUBLE_WITHIN(0.001, before, d.total);
-  TEST_ASSERT_FALSE(d.filter.moving());
+  d.window(10 * 3600);
+  TEST_ASSERT_DOUBLE_WITHIN(30, d.x, before);
+  TEST_ASSERT_EQUAL_DOUBLE(before, d.total);
+  TEST_ASSERT_TRUE(d.is(Motion::Parked));
+  TEST_ASSERT_EQUAL_UINT32(1, d.diag().stops);
+  TEST_ASSERT_EQUAL_UINT32(1, d.diag().departures);
+  TEST_ASSERT_UINT32_WITHIN(20000, 606000, d.motion.haltMs());
 }
 
-void test_track_tunnel_is_bridged() {
+void test_motion_single_spikes_while_parked() {
+  Drive d;
+  d.satellites = 9;
+  for (int i = 0; i < 200; ++i) {
+    d.driftX = i % 2 ? 14 : -14;  // la posizione e' gia' lontana dall'ultimo punto contato
+    d.run(120, 0);
+    d.spike(i % 3 == 0 ? 40 : 8);
+  }
+  TEST_ASSERT_EQUAL_DOUBLE(0, d.total);
+  TEST_ASSERT_EQUAL_UINT32(0, d.diag().departures);
+  TEST_ASSERT_EQUAL_UINT32(0, d.diag().abandoned);
+  TEST_ASSERT_UINT32_WITHIN(1, 200, d.diag().spikes);
+  TEST_ASSERT_TRUE(d.diag().falseSpikeMetres > 2000);  // prima li avrebbe contati
+  TEST_ASSERT_EQUAL_INT32(11111, d.diag().maxParkedMmS);
+}
+
+void test_motion_long_burst_is_discarded() {
+  Drive d;
+  d.run(600, 0);
+  for (int i = 0; i < 12; ++i) {  // 12 s "in moto" a 12 km/h, ma la posizione va e viene
+    d.driftX = i % 4 * 12;
+    d.spike(12);
+  }
+  TEST_ASSERT_TRUE(d.is(Motion::MaybeDeparting));
+  d.run(180, 0);
+  TEST_ASSERT_TRUE(d.is(Motion::Parked));
+  TEST_ASSERT_EQUAL_DOUBLE(0, d.total);
+  TEST_ASSERT_EQUAL_UINT32(1, d.diag().abandoned);
+  TEST_ASSERT_TRUE(d.diag().discardedMetres > 0);
+}
+
+void test_motion_jump_after_hours_parked() {
+  Drive d;
+  d.run(8 * 3600, 0);
+  const double home = d.x;
+  d.x = 100000;  // dopo ore, 100 km "in regola" con il vecchio limite
+  d.spike(5);
+  TEST_ASSERT_EQUAL_UINT32(1, d.diag().rejectedJumps);
+  d.x = home;
+  d.run(60, 0);
+  d.x = 100000;  // questa volta insiste
+  d.run(600, 0);
+  TEST_ASSERT_EQUAL_DOUBLE(0, d.total);
+  TEST_ASSERT_TRUE(d.is(Motion::Parked));
+  TEST_ASSERT_EQUAL_UINT32(1, d.diag().lostGaps);
+  d.run(300, 50);  // e da li' riparte normalmente
+  TEST_ASSERT_DOUBLE_WITHIN(30, d.x - 100000, d.total);
+}
+
+void test_motion_jumps_while_driving() {
+  Drive d;
+  d.run(100, 72);
+  d.at(d.x + 50000, 0, 72);
+  d.run(100, 72);
+  TEST_ASSERT_EQUAL_UINT32(1, d.diag().rejectedJumps);
+  TEST_ASSERT_DOUBLE_WITHIN(60, d.x, d.total);
+  d.x += 500000;  // riappare altrove, per esempio dopo un traghetto
+  d.run(100, 72);
+  TEST_ASSERT_EQUAL_UINT32(1, d.diag().lostGaps);
+  TEST_ASSERT_DOUBLE_WITHIN(200, d.x - 500000, d.total);
+  // Lo stesso mentre si sta fermando.
+  const double before = d.total;
+  d.run(16, 0);
+  d.x += 500000;
+  d.run(60, 0);
+  TEST_ASSERT_DOUBLE_WITHIN(160, before, d.total);
+  TEST_ASSERT_TRUE(d.is(Motion::MaybeStopping));
+}
+
+void test_motion_manoeuvre_is_not_a_trip() {
+  Drive d;
+  d.run(120, 0);
+  d.run(36, 4);  // 40 m a passo d'uomo
+  d.run(60, 0);
+  d.run(25, 9);  // avanti di 60 m
+  d.run(300, 0);
+  TEST_ASSERT_EQUAL_DOUBLE(0, d.total);
+  TEST_ASSERT_TRUE(d.is(Motion::Parked));
+  TEST_ASSERT_EQUAL_UINT32(1, d.diag().abandoned);
+  TEST_ASSERT_DOUBLE_WITHIN(15, 60, d.diag().discardedMetres);
+}
+
+void test_motion_queue_from_parked() {
+  Drive d;
+  d.run(120, 0);
+  for (int i = 0; i < 15; ++i) {
+    d.run(12, 7);
+    d.run(25, 0);
+  }
+  d.run(300, 50);
+  TEST_ASSERT_EQUAL_UINT32(1, d.diag().departures);
+  TEST_ASSERT_EQUAL_UINT32(0, d.diag().stops);
+  TEST_ASSERT_UINT32_WITHIN(3000, 122000, d.motion.departedMs());
+  TEST_ASSERT_DOUBLE_WITHIN(60, d.x, d.total);
+}
+
+void test_motion_traffic_lights() {
+  Drive d;
+  for (int i = 0; i < 10; ++i) {
+    d.run(60, 45);
+    d.run(90, 0);
+    TEST_ASSERT_TRUE(d.is(Motion::MaybeStopping));
+    const double before = d.total;
+    d.run(60, 0);
+    TEST_ASSERT_EQUAL_DOUBLE(before, d.total);
+  }
+  d.run(60, 45);
+  TEST_ASSERT_EQUAL_UINT32(1, d.diag().departures);
+  TEST_ASSERT_EQUAL_UINT32(0, d.diag().stops);
+  TEST_ASSERT_DOUBLE_WITHIN(40, d.x, d.total);  // frenate e ripartenze comprese
+}
+
+void test_motion_slow_road() {
+  Drive d;
+  d.run(60, 0);
+  d.run(900, 8);  // mai sopra i 10 km/h
+  TEST_ASSERT_EQUAL_UINT32(1, d.diag().departures);
+  TEST_ASSERT_DOUBLE_WITHIN(20, d.x, d.total);
+}
+
+void test_motion_poor_signal() {
+  Drive d;
+  d.satellites = 5;  // come alla finestra il 25/12/2026
+  d.hdop = 370;
+  d.run(60, 0);
+  d.run(60, 15);
+  TEST_ASSERT_TRUE(d.is(Motion::MaybeDeparting));  // 15 km/h non bastano
+  d.run(600, 50);
+  TEST_ASSERT_TRUE(d.is(Motion::Driving));
+  TEST_ASSERT_DOUBLE_WITHIN(40, d.x, d.total);
+  Drive unusable;
+  unusable.satellites = 4;
+  unusable.run(600, 50);
+  TEST_ASSERT_EQUAL_DOUBLE(0, unusable.total);
+  TEST_ASSERT_UINT32_WITHIN(2000, 600000, unusable.diag().weakMs);
+}
+
+void test_motion_tunnel() {
   Drive d;
   d.run(100, 72);
   d.run(120, 72, false);  // 2,4 km senza fix
   d.run(100, 72);
-  TEST_ASSERT_DOUBLE_WITHIN(40, 319 * 20.0, d.total);
-  TEST_ASSERT_DOUBLE_WITHIN(60, 2400, d.filter.bridgedMetres());
+  TEST_ASSERT_DOUBLE_WITHIN(40, d.x, d.total);
+  TEST_ASSERT_DOUBLE_WITHIN(60, 2400, d.diag().bridgedMetres);
+  TEST_ASSERT_EQUAL_UINT32(0, d.diag().stops);
 }
 
-void test_track_long_blackout_is_not_invented() {
+void test_motion_implausible_tunnels_are_not_invented() {
+  Drive tooLong;
+  tooLong.run(100, 72);
+  tooLong.run(16 * 60, 72, false);
+  const double before = tooLong.total;
+  tooLong.run(1, 72);
+  TEST_ASSERT_EQUAL_DOUBLE(before, tooLong.total);
+  TEST_ASSERT_EQUAL_UINT32(1, tooLong.diag().lostGaps);
+  TEST_ASSERT_TRUE(tooLong.is(Motion::Driving));
+
+  Drive tooFast;
+  tooFast.run(100, 72);
+  tooFast.run(60, 72, false);
+  tooFast.x += 5000;  // quasi 400 km/h di media
+  tooFast.run(1, 72);
+  TEST_ASSERT_EQUAL_DOUBLE(0, tooFast.diag().bridgedMetres);
+
+  Drive tooSlow;  // entrata a passo d'uomo
+  tooSlow.run(100, 72);
+  tooSlow.run(20, 8);
+  tooSlow.run(120, 40, false);
+  tooSlow.run(1, 40);
+  TEST_ASSERT_EQUAL_DOUBLE(0, tooSlow.diag().bridgedMetres);
+
+  Drive parkedOne;  // da fermi una galleria non esiste
+  parkedOne.run(100, 0);
+  parkedOne.run(120, 72, false);
+  parkedOne.run(1, 72);
+  TEST_ASSERT_EQUAL_DOUBLE(0, parkedOne.total);
+}
+
+void test_motion_garage() {
   Drive d;
-  d.run(100, 72);
-  d.run(3600, 72, false);
+  d.run(300, 50);
+  d.run(12, 0);  // fermo da poco quando il segnale sparisce
   const double before = d.total;
-  d.run(1, 72);
-  TEST_ASSERT_DOUBLE_WITHIN(0.001, before, d.total);
-  TEST_ASSERT_EQUAL_UINT32(1, d.filter.lostGaps());
+  d.run(3600, 0, false);
+  d.driftX = 35;
+  d.run(5, 0);
+  TEST_ASSERT_TRUE(d.is(Motion::Parked));
+  TEST_ASSERT_EQUAL_UINT32(1, d.diag().stops);
+  TEST_ASSERT_UINT32_WITHIN(15000, 305000, d.motion.haltMs());
+  TEST_ASSERT_EQUAL_DOUBLE(before, d.total);
+  d.run(300, 50);
+  TEST_ASSERT_EQUAL_UINT32(2, d.diag().departures);
+  // Rampa e corsia senza segnale: entrato in movimento, uscito dallo stesso posto.
+  d.run(3600, 0, false);
+  d.run(5, 0);
+  TEST_ASSERT_EQUAL_UINT32(2, d.diag().stops);
 }
 
-void test_track_single_jump_is_ignored() {
+void test_motion_short_and_long_stops() {
   Drive d;
-  d.run(100, 72);
-  d.at(d.east + 50000, 0, 72);
-  d.run(100, 72);
-  TEST_ASSERT_EQUAL_UINT32(1, d.filter.rejectedJumps());
-  TEST_ASSERT_DOUBLE_WITHIN(60, 200 * 20.0, d.total);
+  d.run(300, 50);
+  d.run(3 * 60, 0);
+  d.run(300, 50);
+  TEST_ASSERT_EQUAL_UINT32(0, d.diag().stops);  // 3 minuti: non e' una sosta
+  d.run(8 * 60, 0);
+  TEST_ASSERT_EQUAL_UINT32(1, d.diag().stops);
+  TEST_ASSERT_UINT32_WITHIN(15000, 781000, d.motion.haltMs());  // l'inizio, non 5 minuti dopo
+  d.run(300, 50);
+  TEST_ASSERT_EQUAL_UINT32(2, d.diag().departures);
+  TEST_ASSERT_DOUBLE_WITHIN(60, d.x, d.total);
 }
 
-void test_track_persistent_jump_restarts_without_distance() {
+void test_motion_switched_off_while_departing() {
+  Odometer odometer;
+  odometer.correct(1000e3);
+  uint8_t saved[Odometer::kStoredSize];
+  odometer.store(saved);
+  Drive first;
+  first.run(60, 0);
+  first.run(8, 30);
+  TEST_ASSERT_TRUE(first.is(Motion::MaybeDeparting));
+  odometer.addGpsMetres(first.total);
+  TEST_ASSERT_DOUBLE_WITHIN(0.01, 1000e3, odometer.metres());  // nulla di provvisorio
+  Odometer after;  // corrente tolta e ridata mentre il camper prosegue
+  TEST_ASSERT_TRUE(after.load(saved, sizeof(saved)));
+  Drive second;
+  second.kmh = 30;
+  second.run(300, 50);
+  after.addGpsMetres(second.total);
+  TEST_ASSERT_DOUBLE_WITHIN(30, 1000e3 + second.x, after.metres());
+  TEST_ASSERT_EQUAL_UINT32(1, second.diag().departures);
+}
+
+void test_motion_survives_the_clock_wrap() {
   Drive d;
-  d.run(100, 72);
-  d.east += 500000;  // riacceso altrove, per esempio dopo un traghetto
-  d.run(100, 72);
-  TEST_ASSERT_DOUBLE_WITHIN(150, 200 * 20.0, d.total);
-  TEST_ASSERT_EQUAL_UINT32(1, d.filter.lostGaps());
+  d.now = UINT32_MAX - 100000;  // millis() riparte da zero dopo 49 giorni
+  d.run(60, 0);
+  d.run(300, 50);
+  d.run(400, 0);
+  TEST_ASSERT_EQUAL_UINT32(1, d.diag().departures);
+  TEST_ASSERT_EQUAL_UINT32(1, d.diag().stops);
+  TEST_ASSERT_DOUBLE_WITHIN(30, d.x, d.total);
 }
 
-void test_track_weak_signal_is_not_used() {
-  TrackFilter filter;
-  TrackFilter::Sample s = {0, true, {0, 0}, 20000, 3, 120};  // 3 satelliti
-  for (int i = 0; i < 100; ++i) {
-    s.timeMs += 1000;
-    s.position.lonE7 += 1800;
-    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 0, filter.update(s));
+void test_diagnostics_never_show_position_or_odometer() {
+  GpsView g = {};
+  g.everFixed = g.odometerSet = true;
+  g.position.latE7 = -5000000;
+  g.position.lonE7 = 1791234567;
+  g.odometerMetres = 287654000;
+  g.motion = Motion::MaybeDeparting;
+  g.diagnostics.falseGapMetres = 799.6;
+  g.diagnostics.weakMs = 61 * 60000;
+  char text[40];
+  std::string all;
+  for (uint8_t i = 0; i < kDiagnosticLines; ++i) {
+    formatDiagnostic(text, sizeof(text), g, i);
+    all += std::string(text) + "\n";
   }
-  s.satellites = 9;
-  s.hdopCenti = 900;
-  TEST_ASSERT_DOUBLE_WITHIN(1e-9, 0, filter.update(s));
+  TEST_ASSERT_EQUAL_STRING(
+      "POSSIBILE PARTENZA\nEvitati: picchi 0 m\nEvitati: segnale 800 m\nPicchi 0, deriva 0 m\n"
+      "Debole 61 min, partenze 0\n",
+      all.c_str());
 }
 
 // --- Odometro ---------------------------------------------------------------------------
@@ -344,13 +612,26 @@ int main(int, char**) {
   RUN_TEST(test_every_single_character_corruption_is_rejected);
   RUN_TEST(test_utc_seconds);
   RUN_TEST(test_distance);
-  RUN_TEST(test_track_straight_drive);
-  RUN_TEST(test_track_parked_drift_adds_nothing);
-  RUN_TEST(test_track_tunnel_is_bridged);
-  RUN_TEST(test_track_long_blackout_is_not_invented);
-  RUN_TEST(test_track_single_jump_is_ignored);
-  RUN_TEST(test_track_persistent_jump_restarts_without_distance);
-  RUN_TEST(test_track_weak_signal_is_not_used);
+  RUN_TEST(test_motion_straight_drive_counts_from_the_first_metres);
+  RUN_TEST(test_motion_switched_on_while_driving);
+  RUN_TEST(test_motion_night_at_the_window);
+  RUN_TEST(test_motion_night_after_a_real_trip);
+  RUN_TEST(test_motion_single_spikes_while_parked);
+  RUN_TEST(test_motion_long_burst_is_discarded);
+  RUN_TEST(test_motion_jump_after_hours_parked);
+  RUN_TEST(test_motion_jumps_while_driving);
+  RUN_TEST(test_motion_manoeuvre_is_not_a_trip);
+  RUN_TEST(test_motion_queue_from_parked);
+  RUN_TEST(test_motion_traffic_lights);
+  RUN_TEST(test_motion_slow_road);
+  RUN_TEST(test_motion_poor_signal);
+  RUN_TEST(test_motion_tunnel);
+  RUN_TEST(test_motion_implausible_tunnels_are_not_invented);
+  RUN_TEST(test_motion_garage);
+  RUN_TEST(test_motion_short_and_long_stops);
+  RUN_TEST(test_motion_switched_off_while_departing);
+  RUN_TEST(test_motion_survives_the_clock_wrap);
+  RUN_TEST(test_diagnostics_never_show_position_or_odometer);
   RUN_TEST(test_odometer_start_and_learn);
   RUN_TEST(test_odometer_does_not_learn_from_little_or_nonsense);
   RUN_TEST(test_odometer_storage);

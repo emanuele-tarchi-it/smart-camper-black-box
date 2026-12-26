@@ -205,8 +205,8 @@ void loop() {
 
     const GpsView view = gpsView();
     logVault();
-    // Prima dell'attivazione le partenze e le soste non vengono nemmeno cercate.
-    if (vault.configured()) recorder.update(millis(), gpsFresh(view, millis()), view.speedMmS, currentMoment(view));
+    // Prima dell'attivazione partenze e soste non vengono annotate, nemmeno dopo.
+    recorder.update(millis(), gps.motion(), currentMoment(view), vault.configured());
     if (handleButtons(view) || millis() - lastDrawMs >= config::kUiPeriodMs) {
       const BmsSnapshot snapshot = bms.snapshot();
       lastDrawMs = millis();

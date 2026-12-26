@@ -170,89 +170,73 @@ void test_reader_limits_keep_pending() {
   TEST_ASSERT_EQUAL_UINT32(1, r.pendingCount());
 }
 
-// --- Viaggi e soste dalla velocita' --------------------------------------------------------
-typedef TripTracker::Event TripEvent;
-struct Run {
-  TripTracker tracker;
-  uint32_t now;
-  int departed, stopped, ended;
-  Run() : now(1), departed(0), stopped(0), ended(0) {}
-  void go(uint32_t seconds, double kmh, bool fresh = true) {
-    for (uint32_t i = 0; i < seconds; ++i, now += 1000) {
-      const TripEvent e = tracker.update(now, fresh, static_cast<int32_t>(kmh * 1000 / 3.6));
-      departed += e == TripEvent::Departed;
-      stopped += e == TripEvent::Stopped;
-      ended += e == TripEvent::TripEnded;
-    }
-  }
-};
-
-void test_tracker_trip_with_traffic_light_and_stop() {
-  Run r;
-  r.go(600, 0);
-  TEST_ASSERT_EQUAL_INT(0, r.departed);
-  r.go(1200, 60);
-  TEST_ASSERT_EQUAL_INT(1, r.departed);
-  r.go(120, 0);  // semaforo
-  r.go(600, 60);
-  TEST_ASSERT_EQUAL_INT(0, r.stopped);
-  const uint32_t halt = r.now;
-  r.go(900, 0.5);  // sosta
-  TEST_ASSERT_EQUAL_INT(1, r.stopped);
-  TEST_ASSERT_EQUAL_UINT32(halt, r.tracker.haltMs());
-  r.go(5, 20);  // spostato nel parcheggio
-  r.go(60, 0);
-  TEST_ASSERT_EQUAL_INT(1, r.departed);
-  r.go(600, 60);
-  TEST_ASSERT_EQUAL_INT(2, r.departed);
-  r.go(5 * 3600, 0);
-  TEST_ASSERT_EQUAL_INT(2, r.stopped);
-  TEST_ASSERT_EQUAL_INT(1, r.ended);
-}
-
-void test_tracker_tunnel_is_not_a_stop() {
-  Run r;
-  r.go(600, 60);
-  r.go(900, 0, false);
-  r.go(600, 60);
-  TEST_ASSERT_EQUAL_INT(1, r.departed);
-  TEST_ASSERT_EQUAL_INT(0, r.stopped);
-}
-
-void test_tracker_resume_after_power_off() {
-  Run r;
-  r.go(600, 0);
-  TEST_ASSERT_EQUAL_INT(0, r.stopped);  // la sosta era gia' annotata prima di spegnere
-  r.go(60, 40);
-  TEST_ASSERT_EQUAL_INT(1, r.departed);
-}
-
 // --- Dal movimento al diario ---------------------------------------------------------------
-// Un'accensione. Le righe sopravvivono, la memoria del dispositivo no.
+// Un'accensione: GPS, odometro e diario insieme, come nel firmware. Le righe
+// sopravvivono, la memoria del dispositivo no. Posizioni lungo un parallelo.
 struct Journey {
+  MotionTracker motion;
   DiaryWriter diary;
   TripRecorder recorder;
   uint32_t now, utc;
-  double metres;
-  Journey(Lines& lines, uint32_t startUtc, double startMetres = 1000000)
-      : diary(lines), recorder(diary), now(1), utc(startUtc), metres(startMetres) {}
-  void go(uint32_t seconds, double kmh, bool clock = true) {
+  double x, kmh, odometer;
+  bool enabled;
+  Journey(Lines& lines, uint32_t startUtc, double startX = 0, double startOdometer = 1000000)
+      : diary(lines), recorder(diary), now(1000), utc(startUtc), x(startX), kmh(0), odometer(startOdometer),
+        enabled(true) {}
+  static int32_t lon(double metres) { return static_cast<int32_t>(metres / 0.0111195080); }
+  void go(uint32_t seconds, double target, bool fix = true, bool clock = true) {
     for (uint32_t i = 0; i < seconds; ++i, now += 1000, ++utc) {
-      metres += kmh / 3.6;
-      const Moment m = {clock ? utc : 0, true, {0, 0}, static_cast<uint32_t>(metres)};
-      recorder.update(now, true, static_cast<int32_t>(kmh / 3.6 * 1000), m);
+      kmh += target > kmh ? (target - kmh < 5.4 ? target - kmh : 5.4) : (kmh - target < 5.4 ? target - kmh : -5.4);
+      x += kmh / 3.6;
+      const MotionTracker::Sample s = {now, fix, {0, lon(x)}, static_cast<int32_t>(kmh / 3.6 * 1000), 9, 120};
+      odometer += motion.update(s);
+      const Moment m = {clock ? utc : 0, fix, s.position, static_cast<uint32_t>(odometer)};
+      recorder.update(now, motion, m, enabled);
     }
   }
 };
+static void near(uint32_t metres, const Moment& m) {
+  TEST_ASSERT_TRUE(m.hasPosition);
+  TEST_ASSERT_INT32_WITHIN(Journey::lon(20), Journey::lon(metres), m.position.lonE7);
+}
+
+void test_journey_departure_only_when_confirmed() {
+  Lines lines;
+  Journey j(lines, 1800000000u);
+  j.go(300, 0);
+  j.go(12, 9);  // manovra di una ventina di metri
+  j.go(300, 0);
+  j.go(9, 12);  // un'altra, piu' decisa
+  j.go(300, 0);
+  TEST_ASSERT_EQUAL_UINT32(0, lines.rows.size());
+  TEST_ASSERT_EQUAL_DOUBLE(1000000, j.odometer);  // e nemmeno l'odometro si e' mosso
+  const uint32_t leaving = j.utc;
+  const double from = j.x;
+  j.go(8, 40);
+  TEST_ASSERT_TRUE(j.motion.state() == Motion::MaybeDeparting);
+  TEST_ASSERT_EQUAL_UINT32(0, lines.rows.size());
+  j.go(60, 40);
+  TEST_ASSERT_EQUAL_UINT32(1, lines.rows.size());
+  const DiaryReader r = read(lines);
+  // Ora, luogo e chilometri dell'inizio, non della conferma.
+  TEST_ASSERT_UINT32_WITHIN(3, leaving, r.trip().start.utcSeconds);
+  near(from, r.trip().start);
+  TEST_ASSERT_EQUAL_UINT32(1000000, r.trip().start.odometerMetres);
+  TEST_ASSERT_TRUE(j.odometer > 1000400);
+}
 
 void test_journey_with_stop() {
   Lines lines;
   Journey j(lines, 1800000000u);
   j.go(3600, 60);
   TEST_ASSERT_TRUE(read(lines).trip().open);
+  j.go(12, 0);
   const uint32_t halt = j.utc;
+  const double where = j.x, metres = j.odometer;
   j.go(1200, 0);
-  TEST_ASSERT_EQUAL_UINT32(halt, read(lines).stop(0).moment.utcSeconds);  // l'inizio, non 5 minuti dopo
+  TEST_ASSERT_UINT32_WITHIN(3, halt, read(lines).stop(0).moment.utcSeconds);  // l'inizio, non 5 minuti dopo
+  near(where, read(lines).stop(0).moment);
+  TEST_ASSERT_DOUBLE_WITHIN(12, metres, read(lines).stop(0).moment.odometerMetres);
   j.go(600, 60);
   TEST_ASSERT_TRUE(read(lines).stop(0).ended);
   TEST_ASSERT_EQUAL_UINT32(20, read(lines).stop(0).minutes);
@@ -261,7 +245,44 @@ void test_journey_with_stop() {
   const DiaryReader r = read(lines);
   TEST_ASSERT_FALSE(r.trip().open);
   TEST_ASSERT_EQUAL_UINT32(r.stop(1).moment.utcSeconds, r.trip().end.utcSeconds);
+  TEST_ASSERT_EQUAL_UINT32(5, lines.rows.size());  // partenza, sosta, partenza, sosta, fine: niente altro
   TEST_ASSERT_EQUAL_UINT32(0, j.recorder.lostEvents());
+}
+
+void test_journey_traffic_lights_and_queue_write_nothing() {
+  Lines lines;
+  Journey j(lines, 1800000000u);
+  j.go(300, 50);
+  for (int i = 0; i < 6; ++i) {
+    j.go(120, 0);
+    j.go(60, 45);
+  }
+  for (int i = 0; i < 20; ++i) {
+    j.go(12, 9);
+    j.go(40, 0);
+  }
+  j.go(300, 50);
+  TEST_ASSERT_EQUAL_UINT32(1, lines.rows.size());
+  TEST_ASSERT_DOUBLE_WITHIN(100, j.x, j.odometer - 1000000);
+}
+
+void test_journey_signal_lost() {
+  Lines lines;
+  Journey j(lines, 1800000000u);
+  j.go(300, 70);
+  j.go(600, 70, false);  // galleria
+  j.go(300, 70);
+  TEST_ASSERT_EQUAL_UINT32(1, lines.rows.size());
+  TEST_ASSERT_DOUBLE_WITHIN(60, j.x, j.odometer - 1000000);
+  j.go(25, 0);  // garage: il segnale sparisce appena fermi
+  const uint32_t halt = j.utc;
+  const double where = j.x;
+  j.go(2 * 3600, 0, false);
+  TEST_ASSERT_EQUAL_UINT32(1, lines.rows.size());  // senza segnale non si decide
+  j.go(5, 0);
+  TEST_ASSERT_EQUAL_UINT32(2, lines.rows.size());
+  TEST_ASSERT_UINT32_WITHIN(20, halt, read(lines).stop(0).moment.utcSeconds);
+  near(where, read(lines).stop(0).moment);
 }
 
 void test_journey_switched_off_overnight() {
@@ -269,7 +290,7 @@ void test_journey_switched_off_overnight() {
   Journey first(lines, 1800000000u);
   first.go(3600, 60);
   first.go(400, 0);  // sosta annotata, poi si toglie corrente
-  Journey second(lines, first.utc + 10 * 3600, first.metres);
+  Journey second(lines, first.utc + 10 * 3600, first.x, first.odometer);
   second.go(600, 60);
   const DiaryReader r = read(lines);
   TEST_ASSERT_TRUE(r.stop(0).ended);
@@ -282,17 +303,65 @@ void test_journey_restart_while_driving() {
   Lines lines;
   Journey first(lines, 1800000000u);
   first.go(600, 60);
-  Journey second(lines, first.utc + 5, first.metres);  // calo di tensione in marcia
+  Journey second(lines, first.utc + 5, first.x, first.odometer);  // calo di tensione in marcia
+  second.kmh = 60;
   second.go(600, 60);
   TEST_ASSERT_EQUAL_UINT32(1, read(lines).trip().id);  // stesso viaggio
+}
+
+void test_journey_switched_off_while_departing() {
+  Lines lines;
+  Journey first(lines, 1800000000u);
+  first.go(60, 0);
+  first.go(8, 40);
+  TEST_ASSERT_TRUE(first.motion.state() == Motion::MaybeDeparting);
+  Journey second(lines, first.utc + 5, first.x, first.odometer);
+  TEST_ASSERT_EQUAL_UINT32(0, lines.rows.size());  // ne' partenza ne' metri
+  TEST_ASSERT_EQUAL_DOUBLE(1000000, second.odometer);
+  second.kmh = 40;
+  second.go(300, 60);
+  TEST_ASSERT_EQUAL_UINT32(1, lines.rows.size());  // una sola, con pochi metri in meno
+  TEST_ASSERT_UINT32_WITHIN(5, first.utc + 5, read(lines).trip().start.utcSeconds);
+}
+
+void test_journey_pending_refuel_survives_departure_and_reboot() {
+  Lines lines;
+  Journey j(lines, 1800000000u);
+  j.go(600, 60);
+  j.go(400, 0);
+  const Moment pump = {j.utc, true, {0, Journey::lon(j.x)}, static_cast<uint32_t>(j.odometer)};
+  const uint32_t refuel = j.diary.addRefuel(pump);
+  j.go(600, 60);
+  j.go(400, 0);
+  Journey evening(lines, j.utc + 3600, j.x, j.odometer);
+  evening.diary.completeRefuel(refuel, details(4550, 8190, 1010, 1));
+  const DiaryReader r = read(lines);
+  TEST_ASSERT_EQUAL_UINT32(0, r.pendingCount());
+  TEST_ASSERT_EQUAL_UINT32(r.stop(0).moment.odometerMetres, r.findRefuel(refuel)->moment.odometerMetres);
+  TEST_ASSERT_EQUAL_UINT32(2, r.stopCount());
+}
+
+// Cio' che succede prima del consenso non finisce nel diario nemmeno dopo.
+void test_journey_before_activation_is_never_written() {
+  Lines lines;
+  Journey j(lines, 1800000000u);
+  j.enabled = false;
+  j.go(600, 60);
+  j.go(400, 0);
+  j.enabled = true;  // attivato durante la sosta
+  j.go(6 * 3600, 0);
+  TEST_ASSERT_EQUAL_UINT32(0, lines.rows.size());
+  j.go(300, 60);
+  TEST_ASSERT_EQUAL_UINT32(1, lines.rows.size());
+  TEST_ASSERT_EQUAL_UINT32(1, read(lines).trip().id);
 }
 
 void test_journey_without_clock() {
   Lines lines;
   Journey j(lines, 1800000000u);
-  j.go(600, 60, false);
-  j.go(1200, 0, false);
-  j.go(600, 60, false);
+  j.go(600, 60, true, false);
+  j.go(1212, 0, true, false);
+  j.go(600, 60, true, false);
   TEST_ASSERT_EQUAL_UINT32(20, read(lines).stop(0).minutes);  // dal tempo di accensione
 }
 
@@ -316,12 +385,15 @@ int main() {
   RUN_TEST(test_consumption_needs_growing_odometer);
   RUN_TEST(test_reader_rejects_and_tolerates);
   RUN_TEST(test_reader_limits_keep_pending);
-  RUN_TEST(test_tracker_trip_with_traffic_light_and_stop);
-  RUN_TEST(test_tracker_tunnel_is_not_a_stop);
-  RUN_TEST(test_tracker_resume_after_power_off);
+  RUN_TEST(test_journey_departure_only_when_confirmed);
   RUN_TEST(test_journey_with_stop);
+  RUN_TEST(test_journey_traffic_lights_and_queue_write_nothing);
+  RUN_TEST(test_journey_signal_lost);
   RUN_TEST(test_journey_switched_off_overnight);
   RUN_TEST(test_journey_restart_while_driving);
+  RUN_TEST(test_journey_switched_off_while_departing);
+  RUN_TEST(test_journey_pending_refuel_survives_departure_and_reboot);
+  RUN_TEST(test_journey_before_activation_is_never_written);
   RUN_TEST(test_journey_without_clock);
   RUN_TEST(test_journey_counts_unsaved_events);
   return UNITY_END();

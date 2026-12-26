@@ -35,7 +35,7 @@ MotionTracker::MotionTracker(const MotionSettings& settings)
     : settings_(settings), diag_(), state_(Motion::Parked), started_(false), hasLast_(false), lastSampleMs_(0), last_(),
       jumpsInARow_(0), anchor_(), running_(false), runMs_(0), runPoint_(), spiking_(false), startPoint_(), startMs_(0),
       lastCreepMs_(0), fastMs_(0), slowMs_(0), weakFastMs_(0), pendingMetres_(0), slow_(false), slowSinceMs_(0),
-      slowPoint_(), departedMs_(0), haltMs_(0), meanLat_(0), meanLon_(0), meanCount_(0), shadow_(),
+      slowPoint_(), departedMs_(0), haltMs_(0), haltPoint_(), meanLat_(0), meanLon_(0), meanCount_(0), shadow_(),
       falseBeforeRun_(0) {}
 
 bool MotionTracker::usable(const Sample& s) const {
@@ -230,6 +230,7 @@ double MotionTracker::driving(const Sample& s) {
   } else if (s.timeMs - slowSinceMs_ >= settings_.slowDownMs) {
     state_ = Motion::MaybeStopping;
     haltMs_ = slowSinceMs_;
+    haltPoint_ = slowPoint_;
     running_ = slow_ = false;
     shadow_ = s.position;
     const double tail = distanceMetres(anchor_, slowPoint_);  // la frenata, sotto il passo minimo
@@ -269,6 +270,7 @@ double MotionTracker::resumeAfterGap(const Sample& s, uint32_t gap) {
   const double nearby = settings_.tunnelMinMmS * 1e-6 * gap + kJumpTolerance;
   const bool wasSlow = state_ == Motion::MaybeStopping || slow_;
   const uint32_t stillSince = state_ == Motion::MaybeStopping ? haltMs_ : slow_ ? slowSinceMs_ : last_.timeMs;
+  const GeoPoint stillPoint = state_ == Motion::MaybeStopping ? haltPoint_ : slow_ ? slowPoint_ : last_.position;
   slow_ = false;
   if (distance <= nearby) {
     if (!wasSlow && gap < settings_.stopMs && last_.speedMmS >= settings_.haltMmS && s.speedMmS >= settings_.haltMmS) {
@@ -281,6 +283,7 @@ double MotionTracker::resumeAfterGap(const Sample& s, uint32_t gap) {
     anchorAt(s);
     if (s.timeMs - stillSince >= settings_.stopMs) {
       haltMs_ = stillSince;
+      haltPoint_ = stillPoint;
       ++diag_.stops;
       park(s);
     }

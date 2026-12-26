@@ -37,19 +37,24 @@ porta alla pagina diventa `DIARIO 1`. Completarlo aggiunge una riga che cita que
 
 ## Viaggi e soste
 
-Vengono riconosciuti dalla velocità GPS:
+Il diario non ha regole proprie: usa lo **stesso stato dell'odometro**, descritto in
+[Fermo o in viaggio](m2-gps-odometer.md#fermo-o-in-viaggio). Se l'odometro non conta metri, il diario non scrive partenze.
 
-| Evento | Regola proposta |
-|---|---|
-| Partenza | oltre 10 km/h per 15 secondi |
-| Sosta | sotto 3 km/h per 5 minuti; vale l'inizio, non il quinto minuto |
-| Fine viaggio | sosta di 4 ore, anche se nel frattempo si toglie corrente |
+| Evento | Quando si scrive | Che cosa si annota |
+|---|---|---|
+| Partenza | alla conferma: velocità **e** spostamento sostenuti | ora, luogo e odometro dell'inizio, prima dei primi metri |
+| Sosta | dopo 5 minuti da fermi | ora e luogo in cui ci si è fermati |
+| Fine viaggio | dopo 4 ore di sosta, anche se nel frattempo si toglie corrente | vale l'inizio della sosta |
+
+- Una possibile partenza scartata, un semaforo o una coda **non scrivono nulla**.
+- Senza segnale non viene deciso nulla: una galleria non è una sosta. In un garage la sosta si scrive quando il segnale torna, con l'ora
+  giusta. **Se si toglie corrente prima, quella sosta manca** e alla ripartenza il viaggio risulta continuato.
+- Se si toglie corrente durante una possibile partenza non resta traccia; alla riaccensione la partenza viene riconosciuta da lì.
+- Partenze e soste precedenti all'attivazione non vengono annotate, nemmeno dopo.
+- Valgono anche qui i [limiti di M2](m2-gps-odometer.md#che-cosa-si-perde): per esempio, una coda a passo d'uomo può risultare una sosta.
 
 Si annotano solo partenze e soste, senza dover rileggere: funziona anche dopo uno spegnimento. Fine sosta e viaggio nuovo si ricavano alla
-lettura.
-
-Senza segnale GPS non viene deciso nulla: una galleria non è una sosta. Senza modulo GPS restano i rifornimenti manuali,
-senza ora né posizione.
+lettura. Senza modulo GPS restano i rifornimenti manuali, senza ora né posizione.
 
 ## Come si ricostruisce il diario
 

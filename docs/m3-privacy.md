@@ -22,8 +22,9 @@ Immagini disegnate su PC con dati inventati.
 | Il numero di riga dell'ultimo rifornimento da completare | sì: solo il numero, senza ora, luogo o chilometri |
 | Posizione, velocità e odometro di **adesso** | sì, nella pagina GPS come in M2; l'odometro resta in chiaro nella memoria interna |
 
-Gli eventi passano dalla RAM per il tempo di cifrarli. L'inizio della sosta in corso resta in RAM, mai sul display, finché non viene
-scritto: chi estraesse la RAM a dispositivo acceso vedrebbe il presente, non lo storico.
+Gli eventi passano dalla RAM per il tempo di cifrarli. Ora e luogo dell'ultima partenza e dell'ultima sosta restano in RAM fino allo
+spegnimento, perché servono a riconoscere il movimento: mai sul display né nel log. Chi estraesse la RAM a dispositivo acceso vedrebbe
+quelli, non lo storico.
 
 ## In breve
 

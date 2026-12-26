@@ -69,6 +69,9 @@ class MotionTracker {
   Motion state() const { return state_; }
   uint32_t departedMs() const { return departedMs_; }  // inizio vero dell'ultima partenza
   uint32_t haltMs() const { return haltMs_; }          // inizio vero dell'ultima sosta
+  // Dove, negli stessi momenti. Solo per il diario cifrato: mai nel log.
+  const GeoPoint& departedPoint() const { return startPoint_; }
+  const GeoPoint& haltPoint() const { return haltPoint_; }
   const MotionDiagnostics& diagnostics() const { return diag_; }
 
  private:
@@ -106,6 +109,7 @@ class MotionTracker {
   uint32_t slowSinceMs_;
   GeoPoint slowPoint_;
   uint32_t departedMs_, haltMs_;
+  GeoPoint haltPoint_;
   double meanLat_, meanLon_;
   uint32_t meanCount_;
   GeoPoint shadow_;         // ultimo punto contato dal filtro precedente

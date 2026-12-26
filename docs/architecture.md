@@ -16,8 +16,8 @@
 |---|---|---|
 | `lib/jbd` | Frame e decodifica del protocollo JBD | no |
 | `lib/bordo_core` | Scelta del BMS, ritmo delle richieste, riconnessione, avvisi, testi | no |
-| `lib/gnss` | Frasi NMEA, filtro della distanza, odometro | no |
-| `lib/diary` | Riconosce viaggi e soste e scrive le righe del diario | no |
+| `lib/gnss` | Frasi NMEA, stato fermo o in viaggio, odometro | no |
+| `lib/diary` | Annota le partenze e le soste decise da `lib/gnss`, scrive le righe del diario | no |
 | `lib/diary_reader` | Decifra e interpreta il diario: riferimento per la futura app e per i test, **fuori dal firmware** | no |
 | `lib/common` | CRC e inserimento di numeri | no |
 | `src/BmsBleClient` | Bluetooth, task `bms` sul core 0 | sì |

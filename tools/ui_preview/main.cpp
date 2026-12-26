@@ -127,6 +127,27 @@ int main(int argc, char** argv) {
   g.sessionMetres = 1234500.0;
   display.render(s, g, Page::Gps, 900500);
   save(screen, out + "/b-gps.ppm");
+  // I contatori della prova si alternano alla posizione. Il caso peggiore deve starci.
+  g.diagnostics.falseSpikeMetres = g.diagnostics.falseGapMetres = 123456;
+  g.diagnostics.maxDriftMetres = 12345;
+  g.diagnostics.spikes = 12345;
+  g.diagnostics.departures = 123;
+  g.diagnostics.weakMs = 9999 * 60000u;
+  bool diagnosticsFit = true;
+  for (uint8_t i = 0; i < kDiagnosticLines; ++i) {
+    char line[40];
+    g.motion = Motion::MaybeDeparting;
+    formatDiagnostic(line, sizeof(line), g, i);
+    screen.setFont(&fonts::DejaVu18);
+    if (screen.textWidth(line) > 316) {
+      printf("troppo lungo: %s\n", line);
+      diagnosticsFit = false;
+    }
+    g.fixMs = 900000 + (i + 1) * 3000u;
+    display.render(s, g, Page::Gps, g.fixMs);
+    save(screen, out + "/b" + std::to_string(i + 1) + "-gps-prova.ppm");
+  }
+  g.fixMs = 900000;
   s.basic.protection = 1;
   display.render(s, g, Page::Gps, 925000);
   save(screen, out + "/c-gps-perso-allarme.ppm");
@@ -135,5 +156,5 @@ int main(int argc, char** argv) {
   editor.nextDigit();
   display.renderEditor("Contachilometri del cruscotto", "km", "Solo da fermo. Solo chilometri interi.", editor);
   save(screen, out + "/d-odometro.ppm");
-  return noticesFit(screen) ? 0 : 1;
+  return noticesFit(screen) && diagnosticsFit ? 0 : 1;
 }

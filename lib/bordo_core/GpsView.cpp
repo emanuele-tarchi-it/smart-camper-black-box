@@ -39,3 +39,29 @@ void formatUtcTime(char* out, size_t size, uint32_t utcSeconds) {
   const unsigned minutes = static_cast<unsigned>(utcSeconds / 60 % 1440);
   snprintf(out, size, "%02u:%02u UTC", minutes / 60, minutes % 60);
 }
+
+const char* motionName(Motion motion) {
+  switch (motion) {
+    case Motion::Parked: return "FERMO";
+    case Motion::MaybeDeparting: return "POSSIBILE PARTENZA";
+    case Motion::Driving: return "IN VIAGGIO";
+    case Motion::MaybeStopping: return "POSSIBILE SOSTA";
+  }
+  return "?";
+}
+
+void formatDiagnostic(char* out, size_t size, const GpsView& gps, uint8_t line) {
+  const MotionDiagnostics& d = gps.diagnostics;
+  switch (line) {
+    case 0: snprintf(out, size, "%s", motionName(gps.motion)); break;
+    case 1: snprintf(out, size, "Evitati: picchi %.0f m", d.falseSpikeMetres); break;
+    case 2: snprintf(out, size, "Evitati: segnale %.0f m", d.falseGapMetres); break;
+    case 3:
+      snprintf(out, size, "Picchi %lu, deriva %.0f m", static_cast<unsigned long>(d.spikes), d.maxDriftMetres);
+      break;
+    default:
+      snprintf(out, size, "Debole %lu min, partenze %lu", static_cast<unsigned long>(d.weakMs / 60000),
+               static_cast<unsigned long>(d.departures));
+      break;
+  }
+}

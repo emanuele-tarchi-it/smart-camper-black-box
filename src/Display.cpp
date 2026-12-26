@@ -20,6 +20,7 @@ const uint16_t kRed = 0xF800;
 const uint16_t kCyan = 0x07FF;
 
 const int kHeaderHeight = 28;
+const uint32_t kDiagnosticMs = 3000;
 const int kFooterTop = 214;
 const int kNoticeTop = 186;
 const int kNoticeHeight = 25;
@@ -205,14 +206,18 @@ void Display::drawGps(const GpsView& g, uint32_t nowMs) {
   field(kFirstBody + 5, 160, 103, 316, &fonts::DejaVu24, lgfx::top_center, g.odometerSet ? kWhite : kAmber, kBlack, text);
   snprintf(text, sizeof(text), "Da acceso %.1f km", g.sessionMetres / 1000);
   field(kFirstBody + 6, 160, 132, 316, &fonts::DejaVu18, lgfx::top_center, kWhite, kBlack, text);
-  if (g.everFixed) {
+  // La posizione si alterna ai contatori della prova, uno ogni tre secondi.
+  const uint8_t turn = static_cast<uint8_t>(nowMs / kDiagnosticMs % (kDiagnosticLines + 1));
+  if (turn > 0) {
+    formatDiagnostic(text, sizeof(text), g, turn - 1);
+  } else if (g.everFixed) {
     formatDegrees(number, sizeof(number), g.position.latE7, 'N', 'S');
     formatDegrees(other, sizeof(other), g.position.lonE7, 'E', 'W');
     snprintf(text, sizeof(text), "%s  %s", number, other);
   } else {
     snprintf(text, sizeof(text), "posizione sconosciuta");
   }
-  field(kFirstBody + 7, 160, 159, 316, &fonts::DejaVu18, lgfx::top_center, normal, kBlack, text);
+  field(kFirstBody + 7, 160, 159, 316, &fonts::DejaVu18, lgfx::top_center, turn > 0 ? kWhite : normal, kBlack, text);
 }
 
 void Display::drawNotice(const BmsSnapshot& s, bool stale, uint32_t nowMs) {

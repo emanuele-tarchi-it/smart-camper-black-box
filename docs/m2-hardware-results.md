@@ -33,13 +33,29 @@ Module GPS NEO-M8N. **Velocità e distanza in marcia non sono ancora state prova
 | Odometro | il valore inserito a mano resta dopo spegnimento e riaccensione |
 
 Il segnale era **appena sufficiente**: SCBB usa un punto solo con almeno 5 satelliti e HDOP fino a 4. Per una prova in marcia conviene
-aspettare valori migliori. La velocità di 1 km/h da fermo è rumore del GPS: sotto 3 km/h la distanza non cresce.
+aspettare valori migliori. La velocità di 1 km/h da fermo è rumore del GPS.
+
+## Notte alla finestra
+
+**Non superata**, 26 dicembre 2026. Dopo una notte con il dispositivo fermo sulla finestra, "Da acceso" era arrivato a
+**circa 800 m** e il display indicava ogni tanto 1-2 km/h.
+
+Rileggendo il codice sono emersi tre difetti:
+
+1. un solo punto oltre 3 km/h bastava ad aggiungere tutta la deriva accumulata;
+2. un segnale debole per più di 5 secondi era trattato come una galleria, anche da fermi;
+3. il limite sui salti partiva dall'ultimo punto contato: dopo ore da fermi, qualunque distanza sembrava possibile.
+
+**Quale abbia prodotto gli 800 m non è dimostrato:** quel firmware non lo registrava. Le velocità di 1-2 km/h non bastano per il primo;
+con il segnale al limite il secondo è il più probabile. La [correzione](m2-gps-odometer.md#fermo-o-in-viaggio) riguarda tutti e tre e
+conta quanto avrebbe pesato ciascuno dei primi due. **Non è ancora stata provata su hardware.**
 
 ## Non ancora provato
 
 - Velocità e distanza **in marcia**, e confronto con il cruscotto su un percorso noto.
 - Galleria o perdita lunga del segnale.
-- Uso prolungato, compresa una notte da fermi.
+- La correzione della deriva: una notte da fermi, manovre, semafori, soste.
+- Altro uso prolungato.
 - Alimentazione definitiva nel camper.
 
 ## Non riportato nella prova

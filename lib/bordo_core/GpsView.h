@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "Geo.h"
+#include "MotionTracker.h"
 #include "UiText.h"
 
 struct GpsView {
@@ -19,6 +20,8 @@ struct GpsView {
   bool odometerSet;
   double odometerMetres;
   double sessionMetres;  // dall'accensione
+  Motion motion;
+  MotionDiagnostics diagnostics;
 };
 
 StatusView gpsStatus(const GpsView& gps, uint32_t nowMs);
@@ -28,3 +31,7 @@ bool gpsMoving(const GpsView& gps, uint32_t nowMs);
 // "0.50000 N", con segno trasformato in lettera.
 void formatDegrees(char* out, size_t size, int32_t valueE7, char positive, char negative);
 void formatUtcTime(char* out, size_t size, uint32_t utcSeconds);
+const char* motionName(Motion motion);
+// Righe per la prova hardware, senza posizione ne' odometro.
+const uint8_t kDiagnosticLines = 5;
+void formatDiagnostic(char* out, size_t size, const GpsView& gps, uint8_t line);

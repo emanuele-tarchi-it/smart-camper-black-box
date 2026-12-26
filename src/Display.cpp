@@ -125,6 +125,26 @@ void Display::renderEditor(const char* title, const char* unit, const char* hint
   gfx_.endWrite();
 }
 
+void Display::renderClock(const GpsView& gps) {
+  char text[40];
+  gfx_.startWrite();
+  useLayout(Layout::Clock);
+  field(kFirstBody, 160, 8, 316, &fonts::DejaVu18, lgfx::top_center, kCyan, kBlack, "Ora legale automatica");
+  field(kFirstBody + 1, 160, 48, 316, &fonts::DejaVu40, lgfx::top_center, kWhite, kBlack,
+        gps.automaticSummerTime ? "SI" : "NO");
+  if (gps.timeValid) {
+    formatLocalTime(text, sizeof(text), gps.utcSeconds, gps.automaticSummerTime);
+  } else {
+    snprintf(text, sizeof(text), "ora non ancora ricevuta");
+  }
+  field(kFirstBody + 2, 160, 106, 316, &fonts::DejaVu18, lgfx::top_center, kWhite, kBlack, text);
+  field(kFirstBody + 3, 160, 140, 316, &fonts::DejaVu12, lgfx::top_center, kAmber, kBlack,
+        gps.automaticSummerTime ? "Cambia da sola a marzo e a ottobre" : "Sempre ora solare, UTC+1");
+  field(kFirstBody + 4, 160, 180, 316, &fonts::DejaVu12, lgfx::top_center, kGrey, kBlack, "30 s senza premere: esce");
+  drawFooter("CAMBIA", "OK", "");
+  gfx_.endWrite();
+}
+
 void Display::drawHeader(const StatusView& view, bool hasData, uint32_t dataMs, uint32_t nowMs) {
   const uint16_t color = view.health == Health::Good ? kGreen : view.health == Health::Bad ? kRed : kAmber;
   const uint16_t ink = color == kRed ? kWhite : kBlack;
@@ -192,9 +212,9 @@ void Display::drawGps(const GpsView& g, uint32_t nowMs) {
   }
   field(kFirstBody + 3, 314, 80, 96, &fonts::DejaVu12, lgfx::top_right, normal, kBlack, text);
   if (g.timeValid) {
-    formatUtcTime(text, sizeof(text), g.utcSeconds);
+    formatLocalTime(text, sizeof(text), g.utcSeconds, g.automaticSummerTime);
   } else {
-    snprintf(text, sizeof(text), "--:-- UTC");
+    snprintf(text, sizeof(text), "--:--");
   }
   field(kFirstBody + 4, 314, 58, 90, &fonts::DejaVu12, lgfx::top_right, normal, kBlack, text);
 

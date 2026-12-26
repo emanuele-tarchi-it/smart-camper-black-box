@@ -2,6 +2,7 @@
 #include <esp_system.h>
 
 #include "BmsBleClient.h"
+#include "ClockSetting.h"
 #include "Config.h"
 #include "Display.h"
 #include "GpsReceiver.h"
@@ -20,6 +21,9 @@ static NumberEditor editor;
 static Page page = Page::Battery;
 static bool ready = false;
 static bool editing = false;
+static bool settingClock = false;
+static bool holdingB = false;  // B premuto sulla pagina GPS, non ancora rilasciato
+static bool automaticSummerTime = true;
 static uint32_t lastPressMs = 0;
 static uint8_t brightness = 0;
 static double sessionMetres = 0;
@@ -32,6 +36,7 @@ static GpsView gpsView() {
   view.odometerSet = odometer.started();
   view.odometerMetres = odometer.metres();
   view.sessionMetres = sessionMetres;
+  view.automaticSummerTime = automaticSummerTime;
   return view;
 }
 
@@ -51,15 +56,33 @@ static void confirmOdometer() {
   editing = false;
 }
 
+// Sulla pagina GPS il pulsante B vale al rilascio: breve ODO, lungo ora legale.
+static bool handleGpsButton() {
+  if (!holdingB) return false;
+  if (M5.BtnB.pressedFor(config::kHoldMs)) {
+    settingClock = true;
+  } else if (M5.BtnB.wasReleased()) {
+    editor.begin(static_cast<uint32_t>(odometer.metres() / 1000), 6, 0);
+    editing = true;
+  } else {
+    return false;
+  }
+  holdingB = false;
+  lastPressMs = millis();
+  return true;
+}
+
 // Restituisce true se lo schermo va ridisegnato subito.
 static bool handleButtons(const GpsView& view) {
   const bool a = M5.BtnA.wasPressed();
   const bool b = M5.BtnB.wasPressed();
   const bool c = M5.BtnC.wasPressed();
-  if (editing && (gpsMoving(view, millis()) || millis() - lastPressMs >= config::kEditTimeoutMs)) {
-    editing = false;
+  if ((editing || settingClock) && (gpsMoving(view, millis()) || millis() - lastPressMs >= config::kEditTimeoutMs)) {
+    editing = settingClock = false;
     return true;
   }
+  if (a || c || gpsMoving(view, millis())) holdingB = false;
+  if (handleGpsButton()) return true;
   if (!a && !b && !c) return false;
   lastPressMs = millis();
   if (editing) {
@@ -68,13 +91,18 @@ static bool handleButtons(const GpsView& view) {
     if (b) confirmOdometer();
     return true;
   }
+  if (settingClock) {
+    if (a) {
+      automaticSummerTime = !automaticSummerTime;
+      saveAutomaticSummerTime(automaticSummerTime);
+    }
+    if (b) settingClock = false;
+    return true;
+  }
   if (a) page = previousPage(page);
   if (c) page = nextPage(page);
   if (b && page != Page::Gps) nextBrightness();
-  if (b && page == Page::Gps && !gpsMoving(view, millis())) {
-    editor.begin(static_cast<uint32_t>(odometer.metres() / 1000), 6, 0);
-    editing = true;
-  }
+  if (b && page == Page::Gps && !gpsMoving(view, millis())) holdingB = true;
   return true;
 }
 
@@ -97,6 +125,7 @@ void setup() {
   // 1 = accensione, 4-7 = errore o watchdog, 9 = calo di tensione (esp_reset_reason_t).
   LOG("AVVIO", "motivo dell'ultimo riavvio: %d", static_cast<int>(esp_reset_reason()));
   odometerStore.begin(odometer);
+  automaticSummerTime = loadAutomaticSummerTime();
   gps.begin();
   ready = bms.begin();
   if (!ready) {
@@ -119,6 +148,8 @@ void loop() {
       lastDrawMs = millis();
       if (editing) {
         display.renderEditor("Contachilometri del cruscotto", "km", "Solo da fermo. Solo chilometri interi.", editor);
+      } else if (settingClock) {
+        display.renderClock(view);
       } else {
         display.render(snapshot, view, page, lastDrawMs);
       }

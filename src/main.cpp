@@ -111,7 +111,7 @@ void loop() {
     const double metres = gps.poll();
     odometer.addGpsMetres(metres);
     sessionMetres += metres;
-    if (odometer.started()) odometerStore.poll(odometer, gps.moving());
+    if (odometer.started()) odometerStore.poll(odometer, gps.motion().state() == Motion::Driving);
 
     const GpsView view = gpsView();
     if (handleButtons(view) || millis() - lastDrawMs >= config::kUiPeriodMs) {

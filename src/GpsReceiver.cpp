@@ -52,8 +52,8 @@ double GpsReceiver::poll() {
       everFixed_ = true;
       fixMs_ = now;
     }
-    const TrackFilter::Sample sample = {now, d.fix, d.position, d.speedMmS, d.satellites, d.hdopCenti};
-    metres += filter_.update(sample);
+    const MotionTracker::Sample sample = {now, d.fix, d.position, d.speedMmS, d.satellites, d.hdopCenti};
+    metres += motion_.update(sample);
   }
   if (!everValid_ && millis() - lastValidMs_ >= kBaudTrialMs) {
     baudIndex_ = (baudIndex_ + 1) % (sizeof(kBauds) / sizeof(kBauds[0]));
@@ -74,10 +74,18 @@ void GpsReceiver::logStatus() {
         static_cast<unsigned long>(badSentences_));
     return;
   }
-  LOG("GPS", "fix %s, satelliti %u, HDOP %u.%02u, salti scartati %lu, tratti persi %lu, frasi scartate %lu",
-      d.fix ? "si" : "no", d.satellites, d.hdopCenti / 100, d.hdopCenti % 100,
-      static_cast<unsigned long>(filter_.rejectedJumps()), static_cast<unsigned long>(filter_.lostGaps()),
-      static_cast<unsigned long>(badSentences_));
+  const MotionDiagnostics& m = motion_.diagnostics();
+  LOG("GPS", "fix %s, satelliti %u, HDOP %u.%02u, frasi scartate %lu", d.fix ? "si" : "no", d.satellites,
+      d.hdopCenti / 100, d.hdopCenti % 100, static_cast<unsigned long>(badSentences_));
+  LOG("MOTO", "%s; metri: viaggio %.0f, avvio %.0f, galleria %.0f, scartati %.0f; partenze %lu, soste %lu, scartate %lu",
+      motionName(motion_.state()), m.drivenMetres, m.startMetres, m.bridgedMetres, m.discardedMetres,
+      static_cast<unsigned long>(m.departures), static_cast<unsigned long>(m.stops),
+      static_cast<unsigned long>(m.abandoned));
+  LOG("MOTO", "da fermi: metri evitati da picchi %.0f, da segnale %.0f; picchi %lu, massimo %.1f km/h, deriva %.0f m",
+      m.falseSpikeMetres, m.falseGapMetres, static_cast<unsigned long>(m.spikes), m.maxParkedMmS * 0.0036,
+      m.maxDriftMetres);
+  LOG("MOTO", "segnale debole %lu min, salti %lu, tratti persi %lu", static_cast<unsigned long>(m.weakMs / 60000),
+      static_cast<unsigned long>(m.rejectedJumps), static_cast<unsigned long>(m.lostGaps));
 }
 
 void GpsReceiver::fill(GpsView& view) const {
@@ -92,4 +100,6 @@ void GpsReceiver::fill(GpsView& view) const {
   view.hdopCenti = d.hdopCenti;
   view.timeValid = d.timeValid;
   view.utcSeconds = d.utcSeconds;
+  view.motion = motion_.state();
+  view.diagnostics = motion_.diagnostics();
 }

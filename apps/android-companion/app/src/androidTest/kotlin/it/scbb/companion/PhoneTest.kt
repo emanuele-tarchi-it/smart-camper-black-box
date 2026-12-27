@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Rect
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.ParcelFileDescriptor
@@ -16,6 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -78,15 +80,26 @@ class PhoneTest {
             device.wait(Until.findObject(By.textContains(text)), if (attempt == 0) 5000 else 500)?.let { return it }
             try {
                 device.findObject(By.scrollable(true))?.scroll(if (attempt in 6..12) Direction.UP else Direction.DOWN, 0.5f)
-            } catch (_: androidx.test.uiautomator.StaleObjectException) { }
+            } catch (_: StaleObjectException) { }
         }
         shot("errore")
         throw AssertionError("Non trovo: $text\nSullo schermo:\n${visible()}")
     }
 
     private fun tap(text: String) {
-        find(text).click()
-        device.waitForIdle(1500)
+        // Mentre la pagina scorre o si apre la tastiera il pulsante si sposta: si tocca solo quando e' fermo.
+        var before: Rect? = null
+        repeat(15) {
+            val now = try { find(text).visibleBounds } catch (_: StaleObjectException) { null }
+            if (now != null && now == before) {
+                device.click(now.centerX(), now.centerY())
+                device.waitForIdle(1500)
+                return
+            }
+            before = now
+            SystemClock.sleep(250)
+        }
+        throw AssertionError("Non sta fermo: $text\n${visible()}")
     }
 
     private fun pick(button: String, file: File) {
@@ -167,6 +180,13 @@ class PhoneTest {
             MediaScannerConnection.scanFile(context, arrayOf(saved), arrayOf("image/jpeg")) { _, _ -> scanned.countDown() }
             scanned.await(10, TimeUnit.SECONDS)
             tap("Scegli la foto del QR")
+            // Android riapre l'ultima cartella usata: dal menu si passa alle immagini recenti.
+            val menu = device.wait(Until.findObject(By.desc("Show roots")), 10_000)
+            assertTrue("Manca il menu:\n${visible()}", menu != null)
+            menu.click()
+            val recent = device.wait(Until.findObject(By.text("Recent")), 5_000)
+            assertTrue("Manca Recent:\n${visible()}", recent != null)
+            recent.click()
             val item = device.wait(Until.findObject(By.textContains("qr-scbb")), 15_000)
             shot("9-galleria-android")
             assertTrue("La foto non compare:\n${visible()}", item != null)

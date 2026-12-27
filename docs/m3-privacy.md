@@ -1,9 +1,11 @@
 # M3: diario cifrato in sola scrittura
 
-**Stato: compilato e coperto da test nativi. Nella [prima prova su hardware](#prima-prova-su-hardware) l'attivazione è fallita; la
-correzione non è ancora stata provata su hardware. Nessun esperto di sicurezza lo ha ancora esaminato:** i test mostrano che fa ciò che è descritto qui, non che sia inattaccabile.
+**Stato: coperto da test nativi. Attivazione, riavvio e scrittura cifrata [provati su un M5Stack](m3-hardware-results.md), con un diario
+di prova. Nessun esperto di sicurezza lo ha ancora esaminato:** le prove mostrano che fa ciò che è descritto qui, non che sia
+inattaccabile.
 
-**L'app che leggerà il diario non esiste ancora.** Oggi si può registrare e verificare il formato, non consultare i propri viaggi.
+**L'app che leggerà il diario non esiste ancora.** Oggi si può registrare e verificare il formato, non consultare i propri
+viaggi: **usa solo diari di prova.**
 
 Decisione di Emanuele Tarchi, 25 dicembre 2026: nessun PIN sul M5Stack. Il dispositivo scrive soltanto; si legge in una futura app.
 Dopo l'attivazione il diario è **sempre** cifrato, senza ripieghi in chiaro e senza porte di servizio.
@@ -213,24 +215,15 @@ riga     = E1;1;KgSDhoMCJB2KGO_f229R3EvbvAsAHM6ncIMRzM3KXGwcSUfuputB7zad3qdl-YSr
 Stime, **da misurare sul Core Basic**: il log scrive `controllo del file in N ms` e `operazione in N ms`.
 Registrare un evento dovrebbe richiedere meno di 0,2 secondi. Il controllo all'avvio cresce con il file.
 
-## Prima prova su hardware
-
-**Attivazione non riuscita**, 27 dicembre 2026, da Emanuele Tarchi: Core Basic con Module GPS, microSD da 32 GB in FAT32 appena
-formattata, firmware del commit `4f4e129`. Prima dell'attivazione la pagina indicava che nulla veniva salvato. Spiegazioni, scelta e QR hanno
-funzionato; poi, due volte, `NON ATTIVATO`. Sulla scheda c'era un file `.dia` di 23 byte con la prima riga corretta.
-
-**Causa, trovata nel codice:** il file veniva scritto, ma la verifica lo dava per non salvato. SCBB confrontava la dimensione prima e dopo
-la scrittura; in Arduino-ESP32 2.0.17 `size()` di un file appena creato
-[restituisce memoria non inizializzata](https://github.com/espressif/arduino-esp32/blob/2.0.17/libraries/FS/src/vfs_api.cpp). Il guasto è
-riprodotto in `test/test_sdcard`, con una libreria imitata: spiega ciò che si è visto, ma **la correzione va confermata sul M5Stack**.
-
 ## Da verificare sul M5Stack
 
-- [ ] Attivazione con la correzione: `DIARIO ATTIVO`, poi `DIARIO CIFRATO` anche dopo un riavvio.
+Esiti e limiti: [prova su hardware](m3-hardware-results.md).
+
+- [x] Attivazione: `DIARIO ATTIVO`.
 - [ ] Prima dell'attivazione la microSD resta senza file in `/scbb`, anche dopo un giro con GPS.
 - [ ] Il QR si fotografa e si legge; le 12 parole coincidono.
-- [ ] Riavvio: registra da solo, `DIARIO CIFRATO`, senza chiedere nulla.
-- [ ] Aprendo il file al computer si vedono solo righe `E1;`.
+- [x] Riavvio: registra da solo, `DIARIO CIFRATO`, senza chiedere nulla.
+- [x] Aprendo il file al computer si vedono solo l'intestazione e righe `E1;`.
 - [ ] `tools/diary_reference.py` apre tutte le righe con il codice. **Con un diario di prova**, poi se ne attiva uno nuovo.
 - [ ] Rifornimento, spegnimento, "Completa l'ultimo".
 - [ ] Togliere la scheda, rimetterla, usarne una vuota.

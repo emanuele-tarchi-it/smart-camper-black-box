@@ -1,7 +1,7 @@
 # M3: diario di viaggio e rifornimenti da completare
 
-**Stato: compilata e coperta da test nativi con una scheda simulata. La [prima prova su M5Stack](m3-privacy.md#prima-prova-su-hardware) si è fermata all'attivazione; la correzione è da riprovare.** Le prove di
-[M1](m1-hardware-results.md), [M1b](m1b-hardware-results.md) e [M2, solo da fermo](m2-hardware-results.md), non la coprono.
+**Stato: coperta da test nativi. Su un M5Stack reale sono [provati](m3-hardware-results.md) attivazione, riavvio e un rifornimento di
+prova. Partenze, soste e viaggi reali non sono ancora stati provati.**
 
 **Finché non lo attivi, il diario non salva nulla.** Dopo è sempre cifrato e **il M5Stack non può rileggerlo**: si leggerà in un'app
 [non ancora esistente](m3-privacy.md). Lì trovi anche attivazione, codice di recupero e limiti.
@@ -125,7 +125,7 @@ eliminalo dal computer.
 
 ## Da verificare sul M5Stack
 
-- [ ] Una microSD FAT32 fino a 16 GB, il massimo indicato da M5Stack, viene letta. Usane una vuota.
+- [x] Una microSD FAT32 viene letta e scritta. Provata una da 32 GB, oltre i 16 GB indicati da M5Stack come massimo.
 - [ ] Display e scheda convivono: nessun disturbo sullo schermo durante il salvataggio.
 - [ ] Le verifiche su [cifratura e recupero](m3-privacy.md#da-verificare-sul-m5stack).
 - [ ] Spegnere mentre salva, più volte: le altre righe si aprono con `tools/diary_reference.py`.

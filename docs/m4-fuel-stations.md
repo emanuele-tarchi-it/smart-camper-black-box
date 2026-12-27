@@ -3,8 +3,9 @@
 **Stato, 27 dicembre 2026:**
 
 - **Convertitore: provato davvero** su Windows, con lo scaricamento reale di Italia, San Marino e Vaticano.
-- **Firmware: scritto e compilato, provato solo con i test su PC.** Lettura della microSD, domanda e schermate **non sono ancora state
-  provate su un M5Stack**, né ferme né in viaggio.
+- **Firmware: provato in parte su un M5Stack.** Lettura dell'elenco dalla microSD e numero sulla schermata `Distributori`:
+  [esito](#prova-sul-m5stack).
+- **La domanda dopo una sosta su strada non è ancora stata provata.**
 - Nel repository non c'è alcun database di distributori.
 
 ## Idea
@@ -150,7 +151,7 @@ diario, quindi trasformarla in rifornimento spetta alla futura app (M5).
 - Le domande rimandate non sopravvivono allo spegnimento, per scelta: conservarle vorrebbe dire tenere ora e luogo in chiaro nella memoria
   interna. Il rifornimento già salvato e da completare invece resta: se ne conserva solo il numero di riga.
 - Dopo uno spegnimento si perde anche il silenzio di 20 km che segue un "sì".
-- Controllo e ricerca bloccano per poco i pulsanti: i tempi vanno misurati sul M5Stack.
+- Controllo e ricerca bloccano per poco i pulsanti: il controllo ha richiesto 181 ms, la ricerca va ancora misurata.
 
 ## Preparare la microSD
 
@@ -204,8 +205,24 @@ la licenza va riletta.
 
 1. ~~Scelta della fonte~~: OpenStreetMap. 
 2. ~~Programma di conversione~~: scritto e provato con lo scaricamento vero. Resta un campione di distributori conosciuti.
-3. ~~Lettura da microSD, domanda e attribuzione sul display~~: scritte. Da provare sul M5Stack, come qui sotto.
+3. ~~Lettura da microSD, domanda e attribuzione sul display~~: scritte. Sul M5Stack è provata
+   [solo la lettura dell'elenco](#prova-sul-m5stack); il resto è qui sotto.
 4. Prove su strada e taratura delle soglie.
+
+## Prova sul M5Stack
+
+**Parziale**, 27 dicembre 2026, su **un** M5Stack Core Basic, con il firmware del commit `fdc3a4d` caricato via USB.
+
+| Prova | Risultato |
+|---|---|
+| Caricamento | riuscito, hash verificati |
+| Elenco all'avvio, dal log | file pronto, **22.724** distributori: lo stesso numero scritto dal convertitore |
+| Controllo dell'intero file | **181 ms**, una sola misura |
+| Diario cifrato, dal log | 2 righe, 0 rovinate, 0 mancanti |
+| BMS | collegato |
+| Schermata `Distributori` | `22724 in elenco`, confermato sul display da Emanuele Tarchi |
+
+**Non provati:** la domanda vicino a un distributore, le risposte, le soglie e tutte le voci ancora aperte qui sotto.
 
 ## Da verificare sul M5Stack
 
@@ -218,8 +235,10 @@ $env:PLATFORMIO_CORE_DIR = "C:\vanlibre\pio"
 ..\venv\Scripts\pio device monitor -p COM3 -b 115200
 ```
 
-- [ ] All'avvio il log dice `DISTR` `file pronto; distributori 22724`. Annotare i millisecondi del controllo e l'heap libero dopo un'ora.
-- [ ] `DIARIO` → `MENU` → `Distributori`: numero, data, attribuzione e licenza leggibili, nulla tagliato.
+- [x] All'avvio il log dice `DISTR` `file pronto; distributori 22724`. Controllo in 181 ms.
+- [ ] Heap libero dopo un'ora.
+- [x] `DIARIO` → `MENU` → `Distributori`: numero giusto.
+- [ ] Nella stessa schermata: data, attribuzione e licenza leggibili, nulla tagliato.
 - [ ] "Rifornimento adesso" salva come prima e batteria, GPS e odometro funzionano.
 - [ ] Dal computer, rinominare il file: `Elenco non trovato`, il rifornimento a mano salva ancora.
 - [ ] Una **copia** accorciata al posto del file: `Elenco rovinato`, il resto funziona. Poi rimettere quello buono.

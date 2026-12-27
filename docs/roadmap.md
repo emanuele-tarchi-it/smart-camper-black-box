@@ -1,8 +1,8 @@
 # Roadmap
 
 "Provata" vuol dire su M5Stack e camper reali. Finora lo sono M1 e M1b, su una scheda e un BMS;
-M2 e M3 solo da fermo. Esiti e limiti: [M1](m1-hardware-results.md), [M1b](m1b-hardware-results.md), [M2](m2-hardware-results.md),
-[M3](m3-hardware-results.md).
+M2 e M3 solo da fermo, M4 solo in parte. Esiti e limiti: [M1](m1-hardware-results.md), [M1b](m1b-hardware-results.md), [M2](m2-hardware-results.md),
+[M3](m3-hardware-results.md), [M4](m4-fuel-stations.md#prova-sul-m5stack).
 
 | Milestone | Codice | Test nativi | Compila | Provata su hardware |
 |---|---|---|---|---|
@@ -10,7 +10,7 @@ M2 e M3 solo da fermo. Esiti e limiti: [M1](m1-hardware-results.md), [M1b](m1b-h
 | **M1b** Robustezza BMS | in `main`, PR n. 4 unita | sì | sì | **sì**, 25/12/2026, avvisi di protezione non osservati |
 | **M2** GPS e odometro | in `main`, PR n. 5, correzione della deriva n. 13 e ora italiana n. 14 unite | sì | sì | **solo da fermo**, 25-27/12/2026, un Module GPS NEO-M8N, notte intera compresa; guida, gallerie e ora legale no |
 | **M3** Diario cifrato in sola scrittura e rifornimenti | in `main`, PR n. 6 unita | sì | sì | **solo da fermo**, 27/12/2026: attivazione, riavvio, scrittura cifrata e ripartenza dopo una microSD formattata, con diari di prova; riaperto sul PC con il codice; viaggi reali no |
-| **M4** Distributori | firmware e convertitore da OpenStreetMap nella PR n. 7, non unita | sì | sì | **no** il firmware. Convertitore provato davvero su PC, 27/12/2026 |
+| **M4** Distributori | firmware e convertitore da OpenStreetMap nella PR n. 7, non unita | sì | sì | **solo in parte**, 27/12/2026: elenco letto dalla microSD e numero sul display; domanda dopo una sosta su strada no. Convertitore provato davvero su PC |
 | **M5** App per leggere, completare ed esportare | non iniziata | | | no |
 
 Le scelte ancora aperte sono in [decisions.md](decisions.md).

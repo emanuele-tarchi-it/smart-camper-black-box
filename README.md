@@ -12,14 +12,16 @@ Batteria servizi sempre sotto controllo, viaggi registrati come un diario,
 chilometri, soste e rifornimenti ricordati senza trasformare ogni fermata
 in un lavoro d’ufficio.
 
-![Status](https://img.shields.io/badge/Status-prototype%20%E2%80%94%20M1%20in%20review-lightgrey)
+![Status](https://img.shields.io/badge/Status-prototype%20%E2%80%94%20M1%20tested%20on%20hardware-green)
 ![Platform](https://img.shields.io/badge/Platform-M5Stack%20Core%20Basic%20%28ESP32%29-orange)
 ![Framework](https://img.shields.io/badge/Framework-Arduino%20%2F%20PlatformIO-blue)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 
-> **Stato attuale:** il firmware M1 è in revisione nella PR n. 1, sul branch
-> `feature/m1-bms-display`. I comandi di compilazione qui sotto funzionano da
-> quel branch; in `main` arriveranno dopo la prova su hardware reale.
+> **Stato attuale:** M1 e M1b sono state provate a dicembre 2026 su un M5Stack
+> Core Basic e un BMS JBD reale; M2 e M3 solo da fermo, con un Module GPS
+> NEO-M8N e, per M3, un diario di prova. Esiti e limiti:
+> [M1](docs/m1-hardware-results.md), [M1b](docs/m1b-hardware-results.md),
+> [M2](docs/m2-hardware-results.md), [M3](docs/m3-hardware-results.md).
 
 </div>
 
@@ -40,6 +42,9 @@ Il progetto legge via Bluetooth il BMS della batteria servizi e, nelle
 milestone successive, userà il GPS per costruire un diario locale dei viaggi:
 partenze, arrivi, soste, pernottamenti, chilometri e rifornimenti.
 
+Il diario è cifrato e il dispositivo può soltanto scriverlo: si leggerà con il
+codice di recupero in una futura app, che oggi non esiste ancora.
+
 Se fai gasolio e non hai voglia di inserire subito litri e costo, nessun
 problema: l’evento viene salvato come **rifornimento da completare**. I dati
 si aggiungono dopo, con calma, magari la sera in cellula.
@@ -48,17 +53,31 @@ si aggiungono dopo, con calma, magari la sera in cellula.
 
 > [!IMPORTANT]
 > Smart Camper Black Box è un progetto in sviluppo attivo.
-> La milestone M1 compila in CI e supera i test nativi, ma deve ancora essere
-> provata sul M5Stack e sul BMS reale.
+> M1 e M1b sono state provate su **un** M5Stack Core Basic e **un** BMS JBD
+> reale: ricerca, collegamento, schermate Batteria e Celle, corrente in carica
+> (M1) e in scarica (M1b), ricollegamento automatico (M1b).
+> Gli avvisi di protezione e MOS non sono ancora stati osservati su hardware.
+> M2 è stata provata **da fermo** con **un** Module GPS NEO-M8N: ricerca dei
+> satelliti, posizione trovata, odometro conservato dopo lo spegnimento. Una
+> notte da fermo aveva però aggiunto circa 800 m inesistenti: la correzione è
+> unita e ha superato una notte intera da fermo.
+> Restano da provare la guida, un percorso noto, una
+> galleria, le soste reali e l'alimentazione definitiva.
+> M3 è stata provata **da fermo** con **una** microSD: attivazione, riavvio e
+> scrittura cifrata. **Non usarla ancora per viaggi veri:** nessuna app legge
+> questo diario, né su iPhone né su Android.
+> Le altre milestone non sono state provate su hardware.
+> Dettagli: [M1](docs/m1-hardware-results.md), [M1b](docs/m1b-hardware-results.md),
+> [M2](docs/m2-hardware-results.md), [M3](docs/m3-hardware-results.md).
 
 | Milestone | Contenuto | Stato |
 |---|---|---|
-| **M1** | Lettura BLE del BMS JBD/Xiaoxiang e display batteria/celle | 🟡 Codice e CI pronti, prova hardware da fare |
-| **M1b** | Allarmi sul display, riconnessione robusta, rifinitura interfaccia | ⚪ Da progettare |
-| **M2** | GPS, velocità, distanza e contachilometri stimato | ⚪ Pianificata |
-| **M3** | Diario viaggi, soste e rifornimenti pendenti su microSD | ⚪ Pianificata |
+| **M1** | Lettura BLE del BMS JBD/Xiaoxiang e display batteria/celle | 🟢 Provata su un Core Basic e un BMS JBD reale |
+| **M1b** | Allarmi sul display, riconnessione robusta, rifinitura interfaccia | 🟢 Provata su un Core Basic e un BMS JBD reale; avvisi di protezione non osservati |
+| **M2** | GPS, velocità, distanza e contachilometri stimato | 🟢 Provata da fermo con un Module GPS NEO-M8N. Correzione della deriva e ora italiana unite: superata una notte intera alla finestra. Guida, gallerie e ora legale non provate. Il GPS è attivo solo nell'ambiente `m5stack-core-gps` o indicando il pin |
+| **M3** | Diario cifrato, in sola scrittura, di viaggi, soste e rifornimenti pendenti su microSD | 🟡 Attivazione, riavvio e scrittura cifrata provati da fermo con un diario di prova. Viaggi reali non provati. L'app per leggerlo non esiste, né per Android né per iPhone |
 | **M4** | Rilevamento sosta vicino a un distributore | ⚪ Pianificata |
-| **M5** | Esportazione e completamento dati da telefono/computer | ⚪ Pianificata |
+| **M5** | App per leggere il diario, completare i dati ed esportarli | ⚪ Pianificata |
 
 ## Cosa fa la M1
 
@@ -101,7 +120,7 @@ Configurazione di riferimento:
   - Bluetooth LE e Wi-Fi;
   - slot microSD.
 - **Batteria servizi LiFePO4** con BMS JBD/Xiaoxiang Bluetooth.
-- **Modulo GPS M5Stack** per le milestone successive.
+- **M5Stack Module GPS** (NEO-M8N) da M2, facoltativo.
 - Alimentazione camper **12 V → 5 V** stabile e protetta da fusibile.
 
 I pulsanti fisici non sono un ripiego nostalgico: in un camper sono più
@@ -147,6 +166,7 @@ anni di viaggi.
 - [Protocollo del BMS JBD, fonti e incertezze](docs/bms-jbd-protocol.md)
 - [GPS e odometro (M2)](docs/m2-gps-odometer.md)
 - [Diario di viaggio e rifornimenti (M3)](docs/m3-trip-diary.md)
+- [Cifratura del diario, codice di recupero e lettura futura (M3)](docs/m3-privacy.md)
 - [Distributori, progetto (M4)](docs/m4-fuel-stations.md) e [decisioni aperte](docs/decisions.md)
 - [Architettura](docs/architecture.md) e [roadmap con lo stato di ogni milestone](docs/roadmap.md)
 
@@ -168,7 +188,8 @@ pio run -e m5stack-core -t upload
 pio device monitor
 ```
 
-Prima della prova sul camper:
+Prima della prova sul camper (guida passo per passo anche
+[da Windows](docs/m1-hardware-test-windows.md)):
 
 1. chiudere l’app BMS sul telefono;
 2. disattivare temporaneamente il Bluetooth del telefono;
@@ -200,15 +221,16 @@ da un valore iniziale inserito manualmente, con correzioni periodiche.
 
 Viaggi, soste, pernottamenti e rifornimenti salvati su microSD.
 I rifornimenti incompleti restano in attesa senza bloccare il viaggio.
+Il M5Stack scrive righe cifrate e non può rileggerle: nessun PIN da ricordare.
 
 ### M4 — “Hai fatto rifornimento?”
 
 Riconoscimento di una sosta vicino a un distributore e domanda discreta
 all’utente, con protezioni contro i falsi positivi.
 
-### M5 — Esportazione
+### M5 — App ed esportazione
 
-Esportazione del diario e completamento dei dati da telefono o computer,
+App per leggere il diario con il codice di recupero, completare i dati ed esportarli,
 mantenendo il funzionamento locale come modalità principale.
 
 ## Sicurezza e limiti

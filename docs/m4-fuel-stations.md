@@ -15,7 +15,7 @@ Quando il camper si ferma accanto a un distributore, SCBB fa una domanda. Con "s
 | Copertura | Europa e mondo | solo Italia | ovunque |
 | Licenza | [ODbL](https://www.openstreetmap.org/copyright/it): attribuzione e condivisione allo stesso modo del database derivato | [IODL 2.0](https://www.mimit.gov.it/it/open-data): attribuzione | nessuna |
 | Pro | un solo formato per tutti i viaggi, corretto dalla comunità | dati ufficiali, aggiornati ogni giorno | niente da scaricare o aggiornare |
-| Contro | copertura variabile, obblighi ODbL da rispettare con cura | coordinate dichiarate dai gestori, da verificare; all'estero non serve | nessuna domanda automatica: resta "Era un rifornimento" di M3 |
+| Contro | copertura variabile, obblighi ODbL da rispettare con cura | coordinate dichiarate dai gestori, da verificare; all'estero non serve | nessuna domanda automatica: resta "Rifornimento adesso" di M3 |
 | Rischio | distribuire il file senza rispettare la licenza | il file contiene anche dati dei gestori: vanno scartati, servono solo le coordinate | dimenticare i rifornimenti |
 
 **Raccomandazione: A**, tenendo il file dei distributori **separato** dal firmware, con licenza e attribuzione proprie, e
@@ -78,8 +78,8 @@ distributori legge meno di 2,5 KB su circa 160.
 | Ricordamelo dopo | ripropone alla prossima sosta normale, al massimo due volte |
 | Nessuna, e si riparte | come "dopo" |
 
-Se ne rimandi due, viene ricordata la più recente. L'altra resta nel diario come sosta e si può ancora trasformare in
-rifornimento, purché sia durata almeno 5 minuti.
+Se ne rimandi due, viene ricordata la più recente. L'altra può restare nel diario solo come sosta: il M5Stack non rilegge il
+diario, quindi trasformarla in rifornimento spetta alla futura app (M5).
 
 ## Limiti noti
 

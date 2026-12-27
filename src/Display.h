@@ -5,30 +5,32 @@
 #include <M5GFX.h>
 
 #include "BmsSnapshot.h"
-#include "Diary.h"
 #include "DiaryMenu.h"
 #include "GpsView.h"
 #include "NumberEditor.h"
+#include "SetupMenu.h"
 
 enum class Page : uint8_t { Battery, Cells, Gps, Diary };
 const uint8_t kPageCount = 4;
-// Il diario mostra anche quanti rifornimenti restano da completare.
-void pageName(char* out, size_t size, Page page, size_t pendingRefuels);
+// "DIARIO 1": c'e' un rifornimento da completare. "DIARIO !": attivo, ma non registra.
+void pageName(char* out, size_t size, Page page, const Vault& vault);
 Page nextPage(Page page);
 Page previousPage(Page page);
 
 class Display {
  public:
   explicit Display(lgfx::LovyanGFX& gfx) : gfx_(gfx), layout_(Layout::None), fields_() {}
-  void render(const BmsSnapshot& snapshot, const GpsView& gps, const Diary& diary, bool cardReady, Page page,
-              uint32_t nowMs);
+  void render(const BmsSnapshot& snapshot, const GpsView& gps, const Vault& vault, Page page, uint32_t nowMs);
   void renderMenu(const MenuView& menu, const NumberEditor& editor);
+  void renderSetup(const SetupMenu& menu);
   // Inserimento di un numero. hint spiega che cosa si sta scrivendo.
   void renderEditor(const char* title, const char* unit, const char* hint, const NumberEditor& editor);
+  // Impostazione dell'ora legale, con l'ora che ne risulta.
+  void renderClock(const GpsView& gps);
   void fatal(const char* message);
 
  private:
-  enum class Layout : uint8_t { None, Status, Battery, Cells, GpsOff, Gps, Diary, Menu, Editor };
+  enum class Layout : uint8_t { None, Status, Battery, Cells, GpsOff, Gps, Diary, Menu, Editor, Qr, Words, Clock };
   static const uint8_t kFieldCount = 20;
   struct Field {
     char text[40];
@@ -40,7 +42,7 @@ class Display {
   void useLayout(Layout layout);
   void drawHeader(const StatusView& view, bool hasData, uint32_t dataMs, uint32_t nowMs);
   void drawFooter(const char* a, const char* b, const char* c);
-  void drawDiary(const Diary& diary, const GpsView& gps);
+  void drawDiary(const Vault& vault);
   void drawGps(const GpsView& gps, uint32_t nowMs);
   void drawNotice(const BmsSnapshot& s, bool stale, uint32_t nowMs);
   void drawStatus(const BmsSnapshot& s);

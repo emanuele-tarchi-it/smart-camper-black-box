@@ -2,18 +2,10 @@
 
 Finché non vengono prese, il progetto usa la scelta provvisoria indicata: tutte si possono cambiare.
 
-## 1. Quale modulo GPS
+## 1. Quale modulo GPS: decisa
 
-**Provvisorio:** GPS spento, pin non configurato.
-
-| Opzione | Pro | Contro e rischi |
-|---|---|---|
-| A. Usare il modulo che hai già | nessuna spesa | va identificato: sigla, DIP e pin; alcuni pin disturbano l'avvio |
-| B. Module GPS M003 (NEO-M8N) | pin fissi, GPIO 16, configurazione già pronta | da acquistare; antenna da portare in vista del cielo |
-| C. Module GNSS M135 (NEO-M9N) | più recente e preciso, ha anche altri sensori | da acquistare; DIP da impostare; sensori non usati da SCBB |
-
-**Raccomandazione: A.** Mandami la sigla o una foto del retro. Se non hai ancora comprato nulla, B è la più semplice.
-Dettagli in [m2-gps-odometer.md](m2-gps-odometer.md).
+Emanuele usa il modulo che aveva già: M5Stack Module GPS M003 con NEO-M8N, GPIO 16.
+[Provato da fermo](m2-hardware-results.md). Per altri moduli: [m2-gps-odometer.md](m2-gps-odometer.md).
 
 ## 2. Quando finisce un viaggio
 

@@ -3,7 +3,7 @@
 #pragma once
 #include <stdint.h>
 
-#include "Diary.h"
+#include "DiaryWriter.h"
 
 struct PromptSettings {
   double nearMetres;        // distanza massima dal distributore

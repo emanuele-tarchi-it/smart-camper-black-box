@@ -2,7 +2,10 @@
 
 Parte da M1 e non cambia il protocollo: sempre e solo le letture `0x03` e `0x04`.
 
-**Stato: compilata e coperta da test nativi. Non provata su M5Stack né su BMS reale.**
+**Stato: coperta da test nativi e [provata il 25 dicembre 2026](m1b-hardware-results.md) su un M5Stack Core Basic e un BMS JBD reale.**
+
+La fascia di avviso con una protezione o un MOS anomalo **non è stata osservata** su hardware. Restano non provati l'uso prolungato,
+l'alimentazione definitiva, la marcia, i BMS con password e quelli omonimi.
 
 ## Cosa cambia
 
@@ -45,12 +48,15 @@ La sequenza è in `lib/bordo_core/LinkMachine`, separata dal Bluetooth e quindi 
 frammenti da 3 byte, una risposta su tre corrotta, una su tre troncata, celle mai ricevute, silenzio improvviso.
 In nessun caso un valore corrotto arriva al display. I frame sono sintetici, costruiti campo per campo nel test.
 
-## Da verificare sul BMS reale
+## Verifiche sul BMS reale
+
+Procedura passo per passo, da Windows: [prova hardware di M1b](m1b-hardware-test.md).
 
 - [ ] Le protezioni compaiono davvero nei bit documentati. **Non provocarle apposta**: se capitano, confronta con l'app.
-- [ ] Con carica e scarica attive nell'app non appare alcun avviso "DISATTIVATA".
-- [ ] "DATI VECCHI" e "DISCONNESSO" quando ci si allontana, ripresa al ritorno.
-- [ ] Le tre luminosità sono adatte, soprattutto quella notturna.
+- [x] Con carica e scarica attive nell'app non appare alcun avviso "DISATTIVATA".
+- [x] "DATI VECCHI" e "DISCONNESSO" quando ci si allontana, ripresa al ritorno.
+- [x] Il pulsante B cambia la luminosità.
+- [ ] La luminosità notturna è adatta al buio: non riportato nella prova.
 - [ ] Un'ora di uso senza riavvii.
 
 SCBB resta un visualizzatore: non è un allarme certificato e non sostituisce le protezioni del BMS.

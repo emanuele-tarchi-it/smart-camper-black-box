@@ -27,7 +27,7 @@ RefuelPrompt::RefuelPrompt(const PromptSettings& settings)
 
 void RefuelPrompt::defer() {
   // Si ricorda una domanda sola, la piu' recente. Le altre restano nel diario
-  // come soste, e da li' si possono ancora trasformare in rifornimento.
+  // come soste: a trasformarle in rifornimento pensera' la futura app.
   if (!reminder_) reminders_ = 0;
   deferredMoment_ = question_;
   deferred_ = reminders_ < settings_.maxReminders;

@@ -2,7 +2,9 @@
 
 Guida per compilare M1, caricarla sul M5Stack Core Basic e provarla con il BMS reale.
 
-**Finora:** compilazione e test nativi riescono in CI. **M5Stack e BMS reale non sono ancora stati provati.**
+**Finora:** M1 è stata provata da Windows su un M5Stack Core Basic e un BMS reale: [esito](m1-hardware-results.md),
+[guida Windows](m1-hardware-test-windows.md). Su macOS
+la compilazione è riuscita in CI sul commit `045979b`; la prova con la scheda dal Mac non è stata fatta.
 
 Servono: Mac, M5Stack Core Basic, cavo USB **dati** (alcuni cavi portano solo corrente), batteria servizi accesa.
 La prima volta PlatformIO scarica diverse centinaia di MB: conviene farlo a casa, prima di andare al camper.
@@ -126,6 +128,9 @@ Poi, nell'ordine:
 
 Esempio inventato: tempi, potenza del segnale e indirizzo saranno diversi.
 
+Il log è diradato di proposito: dopo le prime righe, `DATI` compare ogni 30 secondi, `CELLE` e `frammento` ogni 60. Le letture
+continuano ogni 1,5 secondi. Un `frammento` isolato non è un errore: gli altri sono arrivati ma non sono stati scritti.
+
 Il log contiene nome del BMS, coda del suo indirizzo, frame grezzi e valori della batteria. I dispositivi estranei
 appaiono come "(altro dispositivo)", senza nome né indirizzo intero.
 
@@ -156,4 +161,4 @@ comando del punto 5.
 ## Dopo la prova
 
 Conserva `~/scbb-m1.log`, la tabella compilata e una foto del display. Prima di pubblicarli rileggili.
-Anche se funziona tutto servono: i frame reali potranno sostituire quelli sintetici nei test.
+Anche se funziona tutto servono: i frame reali di altri BMS possono diventare nuovi test.

@@ -103,12 +103,12 @@ class PhoneTest {
         throw AssertionError("Non sta fermo: $text\n${visible()}")
     }
 
-    /** Nelle schermate di Android, che si ridisegnano da sole: cerca di nuovo finche' l'elemento e' fermo, poi tocca. */
-    private fun touch(what: BySelector) {
+    /** Nelle schermate di Android, che si ridisegnano da sole: cerca di nuovo finche' il primo trovato e' fermo, poi tocca. */
+    private fun touch(vararg what: BySelector) {
         val end = SystemClock.uptimeMillis() + 20_000
         var before: Rect? = null
         while (SystemClock.uptimeMillis() < end) {
-            val now = try { device.findObject(what)?.visibleBounds } catch (_: StaleObjectException) { null }
+            val now = try { what.firstNotNullOfOrNull { device.findObject(it) }?.visibleBounds } catch (_: StaleObjectException) { null }
             if (now != null && !now.isEmpty && now == before) {
                 device.click(now.centerX(), now.centerY())
                 device.waitForIdle(1500)
@@ -117,7 +117,9 @@ class PhoneTest {
             before = now
             SystemClock.sleep(300)
         }
-        throw AssertionError("Non trovo: $what\nSullo schermo:\n${visible()}")
+        val described = device.findObjects(By.desc(Pattern.compile("(?s).+")))
+            .joinToString("\n") { try { "${it.resourceName}: ${it.contentDescription}" } catch (_: StaleObjectException) { "-" } }
+        throw AssertionError("Non trovo: ${what.joinToString()}\nSullo schermo:\n${visible()}\n$described")
     }
 
     private fun pick(button: String, file: File) {
@@ -201,9 +203,10 @@ class PhoneTest {
             // Android riapre l'ultima cartella usata: dal menu si passa alle immagini recenti.
             touch(By.desc("Show roots"))
             touch(By.text("Recent"))
-            device.wait(Until.hasObject(By.textContains("qr-scbb")), 15_000)
+            device.wait(Until.hasObject(By.textContains("qr-scbb")), 5_000)
             shot("9-galleria-android")
-            touch(By.textContains("qr-scbb"))
+            // Android 15 mostra le immagini in una griglia senza nomi: c'e' solo questa, e il codice letto lo conferma.
+            touch(By.textContains("qr-scbb"), By.res(Pattern.compile(".*:id/(icon_thumb|thumbnail)")))
             find("Codice letto dal QR")
             tap("Apri il diario")
             find("Diario f3894d01")

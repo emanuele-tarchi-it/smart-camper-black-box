@@ -59,8 +59,8 @@ si aggiungono dopo, con calma, magari la sera in cellula.
 > M2 è stata provata **da fermo** con **un** Module GPS NEO-M8N: ricerca dei
 > satelliti, posizione trovata, odometro conservato dopo lo spegnimento. Una
 > notte da fermo aveva però aggiunto circa 800 m inesistenti: la correzione è
-> unita e ha superato una prova iniziale da fermo.
-> Restano da provare una notte intera, la guida, un percorso noto, una
+> unita e ha superato una notte intera da fermo.
+> Restano da provare la guida, un percorso noto, una
 > galleria, le soste reali e l'alimentazione definitiva.
 > Le altre milestone non sono state provate su hardware.
 > Dettagli: [M1](docs/m1-hardware-results.md), [M1b](docs/m1b-hardware-results.md),
@@ -70,7 +70,7 @@ si aggiungono dopo, con calma, magari la sera in cellula.
 |---|---|---|
 | **M1** | Lettura BLE del BMS JBD/Xiaoxiang e display batteria/celle | 🟢 Provata su un Core Basic e un BMS JBD reale |
 | **M1b** | Allarmi sul display, riconnessione robusta, rifinitura interfaccia | 🟢 Provata su un Core Basic e un BMS JBD reale; avvisi di protezione non osservati |
-| **M2** | GPS, velocità, distanza e contachilometri stimato | 🟢 Provata da fermo con un Module GPS NEO-M8N. Correzione della deriva unita, con sola prova iniziale. Notte intera, guida e gallerie non provate. Il GPS è attivo solo nell'ambiente `m5stack-core-gps` o indicando il pin |
+| **M2** | GPS, velocità, distanza e contachilometri stimato | 🟢 Provata da fermo con un Module GPS NEO-M8N. Correzione della deriva e ora italiana unite: superata una notte intera alla finestra. Guida, gallerie e ora legale non provate. Il GPS è attivo solo nell'ambiente `m5stack-core-gps` o indicando il pin |
 | **M3** | Diario cifrato, in sola scrittura, di viaggi, soste e rifornimenti pendenti su microSD | 🟡 Codice scritto, in revisione nella PR n. 6. Non provata su hardware. L'app per leggerlo non esiste, né per Android né per iPhone |
 | **M4** | Rilevamento sosta vicino a un distributore | ⚪ Pianificata |
 | **M5** | App per leggere il diario, completare i dati ed esportarli | ⚪ Pianificata |

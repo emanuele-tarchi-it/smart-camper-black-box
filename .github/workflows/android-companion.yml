@@ -1,0 +1,137 @@
+name: Android companion
+on:
+  push:
+    branches: [main, feature/android-companion]
+    paths: ["apps/android-companion/**", ".github/workflows/android-companion.yml", "lib/vault/WordList.cpp", "docs/m3-privacy.md", "tools/**"]
+  pull_request:
+    paths: ["apps/android-companion/**", ".github/workflows/android-companion.yml", "lib/vault/WordList.cpp", "docs/m3-privacy.md", "tools/**"]
+permissions:
+  contents: read
+concurrency:
+  group: android-companion-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+    working-directory: apps/android-companion
+jobs:
+  nucleo:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6.5.0
+      - name: Segreti e dati personali
+        working-directory: .
+        run: python tools/check_privacy.py
+      - run: python -m pip install -q --only-binary :all: -r ../../tools/requirements-diary.txt
+      - run: bash tools/ci-gradle.sh :core:test
+      - name: Un'altra implementazione riapre cio' che scrive l'app
+        run: |
+          python tools/check_files.py check core/build/prova.scbc
+          python -m json.tool core/build/prova.json > /dev/null
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6.5.0
+      - name: Diario di prova, scritto da PyNaCl
+        run: |
+          python -m pip install -q --only-binary :all: -r ../../tools/requirements-diary.txt
+          python tools/check_files.py make build/demo
+      - name: Firma stabile, solo se Emanuele ha messo la chiave nei segreti
+        env:
+          KEYSTORE: ${{ secrets.SCBB_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.SCBB_KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            base64 -d <<< "$KEYSTORE" > "$RUNNER_TEMP/firma.p12"
+            { echo "SCBB_KEYSTORE=$RUNNER_TEMP/firma.p12"; echo "SCBB_KEY_ALIAS=$KEY_ALIAS"; } >> "$GITHUB_ENV"
+          fi
+      - name: APK di debug e controlli Android
+        env:
+          SCBB_KEYSTORE_PASSWORD: ${{ secrets.SCBB_KEYSTORE_PASSWORD }}
+        run: bash tools/ci-gradle.sh :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug
+      - name: Permessi ammessi, e nessun altro
+        run: |
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/aapt2" dump permissions "$apk" | grep "uses-permission" | sed "s/.*name='\([^']*\)'.*/\1/" | sort -u | tee permessi.txt
+          printf '%s\n' android.permission.CAMERA it.scbb.companion.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION | diff - permessi.txt
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          out="$RUNNER_TEMP/out"
+          mkdir -p "$out/diario-di-prova"
+          cp "$apk" "$out/scbb-companion-debug.apk"
+          cp build/demo/* "$out/diario-di-prova/"
+          (cd "$out" && sha256sum scbb-companion-debug.apk > SHA256.txt)
+          "$tools/apksigner" verify --print-certs "$apk" | grep "certificate SHA-256" > firma.txt
+          { echo '```'; cat permessi.txt firma.txt "$out/SHA256.txt"; ls -l "$apk"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=APK::$(cat "$out/SHA256.txt") $(stat -c %s "$apk") byte"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: scbb-companion-debug-apk
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: apk-di-test
+          path: apps/android-companion/app/build/outputs/apk/androidTest/debug/*.apk
+          retention-days: 1
+      - uses: actions/upload-artifact@v7.0.2
+        if: failure()
+        with:
+          name: rapporti
+          path: apps/android-companion/*/build/reports/
+  emulatore:
+    # Lo stesso APK dell'artifact, installato e usato con dati inventati.
+    needs: apk
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [28, 35]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          path: ${{ runner.temp }}/apk
+          merge-multiple: true
+      - name: Accelerazione dell'emulatore
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          profile: pixel_5
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back emulated
+          disable-animations: true
+          script: bash apps/android-companion/tools/emulator-test.sh "$RUNNER_TEMP/apk"
+      - name: Un'altra implementazione riapre le correzioni del telefono
+        run: |
+          python -m pip install -q --only-binary :all: -r ../../tools/requirements-diary.txt
+          python tools/check_files.py check "$RUNNER_TEMP/shots/dal-telefono.txt"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: schermate-android-${{ matrix.api }}
+          path: ${{ runner.temp }}/shots/

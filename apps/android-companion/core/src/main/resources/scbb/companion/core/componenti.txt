@@ -1,0 +1,33 @@
+SCBB Companion
+Ideato e creato da Emanuele Tarchi. Licenza GPL-3.0-or-later.
+Codice scritto con assistenza AI (Claude).
+Sorgenti: https://github.com/emanuele-tarchi-it/smart-camper-black-box
+
+Questo programma è distribuito SENZA ALCUNA GARANZIA. Il testo della GPL è in fondo.
+
+Componenti di altri autori:
+- libsodium, licenza ISC, https://libsodium.org
+- Lazysodium 5.2.0, Terl Tech Ltd, licenza MPL-2.0. Sorgenti: https://github.com/terl/lazysodium-android
+  Testo della licenza: https://www.mozilla.org/MPL/2.0/
+- JNA 5.17.0, licenza Apache-2.0 (a scelta con LGPL-2.1), https://github.com/java-native-access/jna
+- ZXing core 3.5.4, licenza Apache-2.0, https://github.com/zxing/zxing
+- AndroidX, Jetpack Compose, CameraX, Kotlin: licenza Apache-2.0
+
+==== libsodium: licenza ISC ====
+
+Copyright (c) 2015-2026
+Ahmad Ben Mrad <batikhsouri at gmail dot org>
+Frank Denis <j at pureftpd dot org>
+Ryan Lester <ryan at cyph dot com>
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.

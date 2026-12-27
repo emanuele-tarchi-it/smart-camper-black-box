@@ -52,7 +52,7 @@ jobs:
         include:
           - {os: ubuntu-24.04, browser: chromium}
           - {os: ubuntu-24.04, browser: firefox}
-          - {os: macos-15, browser: webkit}
+          - {os: ubuntu-24.04, browser: webkit}
           - {os: windows-2025, browser: edge}
     runs-on: ${{ matrix.os }}
     steps:

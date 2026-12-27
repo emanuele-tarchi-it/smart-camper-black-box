@@ -18,7 +18,7 @@
 | `lib/bordo_core` | Scelta del BMS, ritmo delle richieste, riconnessione, avvisi, testi | no |
 | `lib/gnss` | Frasi NMEA, stato fermo o in viaggio, odometro | no |
 | `lib/diary` | Annota le partenze e le soste decise da `lib/gnss`, scrive le righe del diario | no |
-| `lib/diary_reader` | Decifra e interpreta il diario: riferimento per la futura app e per i test, **fuori dal firmware** | no |
+| `lib/diary_reader` | Decifra e interpreta il diario: riferimento per i test, **fuori dal firmware**. L'app M5 segue le stesse regole | no |
 | `lib/fuel` | M4: controllo del file dei distributori, ricerca e domanda sul rifornimento | no |
 | `lib/common` | CRC e inserimento di numeri | no |
 | `src/BmsBleClient` | Bluetooth, task `bms` sul core 0 | sì |
@@ -30,6 +30,9 @@
 | `src/NvsKeyStore` | Chiavi per scrivere il diario nella memoria interna: non bastano per leggerlo | sì |
 | `src/Display` | Interfaccia 320x240 | solo M5GFX, disegnabile anche su PC |
 | `src/main` | Avvio, pulsanti, ridisegno | sì |
+
+L'app del diario (M5) sta in `app/`: JavaScript senza framework, un file per crittografia, significato, file, esportazioni e schermate.
+`tools/build_app.py` la unisce in una pagina sola. Dettagli: [m5-app.md](m5-app.md).
 
 ## Flusso dei dati
 
@@ -52,5 +55,5 @@ senza che il M5Stack possa rileggerla. Non viene mai scritta sulla seriale.
 ## Controlli automatici
 
 Su ogni PR: ricerca di segreti e dati personali (anche nella cronologia), test nativi, vettore di prova del formato del diario, nessun
-codice di lettura del diario nel firmware, compilazione su Linux e macOS senza
+codice di lettura del diario nel firmware, app del diario in quattro browser, compilazione su Linux e macOS senza
 avvisi nel nostro codice, memoria usata.

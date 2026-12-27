@@ -42,8 +42,8 @@ Il progetto legge via Bluetooth il BMS della batteria servizi e, nelle
 milestone successive, userà il GPS per costruire un diario locale dei viaggi:
 partenze, arrivi, soste, pernottamenti, chilometri e rifornimenti.
 
-Il diario è cifrato e il dispositivo può soltanto scriverlo: si leggerà con il
-codice di recupero in una futura app, che oggi non esiste ancora.
+Il diario è cifrato e il dispositivo può soltanto scriverlo: si legge con il
+codice di recupero in [un'app](docs/m5-app.md) che lavora solo sul proprio dispositivo.
 
 Se fai gasolio e non hai voglia di inserire subito litri e costo, nessun
 problema: l’evento viene salvato come **rifornimento da completare**. I dati
@@ -64,11 +64,11 @@ si aggiungono dopo, con calma, magari la sera in cellula.
 > Restano da provare la guida, un percorso noto, una
 > galleria, le soste reali e l'alimentazione definitiva.
 > M3 è stata provata **da fermo** con **una** microSD: attivazione, riavvio e
-> scrittura cifrata. **Non usarla ancora per viaggi veri:** nessuna app legge
-> questo diario, né su iPhone né su Android.
+> scrittura cifrata. **Non usarla ancora per viaggi veri:** l'app che legge
+> il diario non è ancora stata provata con un diario scritto dal M5Stack.
 > M4 è stata provata **solo in parte**: il M5Stack legge l’elenco dei distributori
 > e ne mostra il numero. La domanda dopo una sosta su strada non è ancora provata.
-> M5 non è iniziata.
+> M5 ha una prima versione, provata solo in automatico e con diari inventati.
 > Dettagli: [M1](docs/m1-hardware-results.md), [M1b](docs/m1b-hardware-results.md),
 > [M2](docs/m2-hardware-results.md), [M3](docs/m3-hardware-results.md),
 > [M4](docs/m4-fuel-stations.md#prova-sul-m5stack).
@@ -78,9 +78,9 @@ si aggiungono dopo, con calma, magari la sera in cellula.
 | **M1** | Lettura BLE del BMS JBD/Xiaoxiang e display batteria/celle | 🟢 Provata su un Core Basic e un BMS JBD reale |
 | **M1b** | Allarmi sul display, riconnessione robusta, rifinitura interfaccia | 🟢 Provata su un Core Basic e un BMS JBD reale; avvisi di protezione non osservati |
 | **M2** | GPS, velocità, distanza e contachilometri stimato | 🟢 Provata da fermo con un Module GPS NEO-M8N. Correzione della deriva e ora italiana unite: superata una notte intera alla finestra. Guida, gallerie e ora legale non provate. Il GPS è attivo solo nell'ambiente `m5stack-core-gps` o indicando il pin |
-| **M3** | Diario cifrato, in sola scrittura, di viaggi, soste e rifornimenti pendenti su microSD | 🟡 Attivazione, riavvio e scrittura cifrata provati da fermo con un diario di prova. Viaggi reali non provati. L'app per leggerlo non esiste, né per Android né per iPhone |
-| **M4** | Rilevamento sosta vicino a un distributore | 🟡 In revisione, non unita. Convertitore da OpenStreetMap provato davvero; sul M5Stack provati la lettura dell’elenco e il numero sul display. **Domanda dopo una sosta su strada non ancora provata** |
-| **M5** | App per leggere il diario, completare i dati ed esportarli | ⚪ Pianificata |
+| **M3** | Diario cifrato, in sola scrittura, di viaggi, soste e rifornimenti pendenti su microSD | 🟡 Attivazione, riavvio e scrittura cifrata provati da fermo con un diario di prova. Viaggi reali non provati. Si legge con l'app M5 |
+| **M4** | Rilevamento sosta vicino a un distributore | 🟡 Unita. Convertitore da OpenStreetMap provato davvero; sul M5Stack provati la lettura dell’elenco e il numero sul display. **Domanda dopo una sosta su strada non ancora provata** |
+| **M5** | App web per iPhone, Android e PC: legge il diario, completa i rifornimenti, esporta CSV, GPX e JSON | 🟡 In revisione, non unita. Provata in browser veri con diari inventati; **non con un diario reale né su telefoni reali** |
 
 ## Cosa fa la M1
 
@@ -169,7 +169,8 @@ anni di viaggi.
 - [Protocollo del BMS JBD, fonti e incertezze](docs/bms-jbd-protocol.md)
 - [GPS e odometro (M2)](docs/m2-gps-odometer.md)
 - [Diario di viaggio e rifornimenti (M3)](docs/m3-trip-diary.md)
-- [Cifratura del diario, codice di recupero e lettura futura (M3)](docs/m3-privacy.md)
+- [Cifratura del diario e codice di recupero (M3)](docs/m3-privacy.md)
+- [App per leggere, completare ed esportare il diario (M5)](docs/m5-app.md)
 - [Distributori (M4)](docs/m4-fuel-stations.md) e [decisioni aperte](docs/decisions.md)
 - [Architettura](docs/architecture.md) e [roadmap con lo stato di ogni milestone](docs/roadmap.md)
 

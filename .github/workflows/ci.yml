@@ -1,7 +1,8 @@
 name: CI
 on:
   push:
-    branches: [main]
+    # Anche senza una PR aperta, i rami di lavoro vengono controllati.
+    branches: [main, 'feature/**']
   pull_request:
 permissions:
   contents: read
@@ -43,6 +44,33 @@ jobs:
         run: python tools/diary_reference.py --self-test
       - name: Convertitore dei distributori, senza rete
         run: python tools/fuel_stations.py --self-test
+  app-diario:
+    strategy:
+      fail-fast: false
+      matrix:
+        # webkit e' il motore di Safari: si avvicina a un iPhone, non lo sostituisce.
+        include:
+          - {os: ubuntu-24.04, browser: chromium}
+          - {os: ubuntu-24.04, browser: firefox}
+          - {os: macos-15, browser: webkit}
+          - {os: windows-2025, browser: edge}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - run: 'python -m pip install --only-binary :all: -r app/test/requirements.txt'
+      - if: matrix.browser != 'edge'
+        run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Prove dell'app con diari inventati
+        run: python app/test/test_app.py ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v7.0.2
+        if: matrix.browser == 'chromium'
+        with:
+          name: app-diario
+          path: build/app
+          if-no-files-found: error
   firmware:
     strategy:
       fail-fast: false

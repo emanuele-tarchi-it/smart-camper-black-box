@@ -1,0 +1,29 @@
+# Pubblica l'app del diario su GitHub Pages. Parte solo a mano, da main, e solo dopo che il
+# proprietario ha attivato Pages (Settings, Pages, Source: GitHub Actions). Pubblica l'app, mai diari.
+name: Pubblica app
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pubblica:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pagina.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python tools/build_app.py
+      - uses: actions/upload-pages-artifact@v5.0.1
+        with:
+          path: build/app
+      - id: pagina
+        uses: actions/deploy-pages@v5.0.1

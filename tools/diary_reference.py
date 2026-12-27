@@ -73,13 +73,16 @@ class Keys:
         self.box = SealedBox(secret)  # crypto_box_seal_open
         self.name = hashlib.blake2b(self.public, digest_size=16).hexdigest()[:8]
 
-    def open(self, line):
-        """Una riga E1 -> (numero, testo), oppure None se e' rovinata o estranea."""
+    def open(self, line, outer="E1", start="S1"):
+        """Una riga E1 -> (numero, testo), oppure None se e' rovinata o estranea.
+
+        Le correzioni dell'app (docs/m5-app.md) usano outer e start "C1".
+        """
         try:
             tag, number, sealed64, mac64 = line.split(";")
             mac = hmac.new(self.mac, line.rsplit(";", 1)[0].encode(), hashlib.sha512).digest()[:32]
             sealed = base64.urlsafe_b64decode(sealed64 + "=" * (-len(sealed64) % 4))
-            if tag != "E1" or not hmac.compare_digest(mac, base64.urlsafe_b64decode(mac64 + "=")):
+            if tag != outer or not hmac.compare_digest(mac, base64.urlsafe_b64decode(mac64 + "=")):
                 return None
             padded = self.box.decrypt(sealed)
             data = padded.rstrip(b"\0")
@@ -87,7 +90,7 @@ class Keys:
                 return None
             text = data[:-1].decode("ascii")
             version, inner = text.split(";")[:2]
-            return (int(number), text) if version == "S1" and inner == number else None
+            return (int(number), text) if version == start and inner == number else None
         except (ValueError, IndexError, CryptoError):
             return None
 

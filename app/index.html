@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="@CSP@">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#0b2545">
+<title>SCBB Diario</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>@STYLE@</style>
+</head>
+<body>
+<header>
+  <h1>SCBB Diario</h1>
+  <button id="close" type="button" hidden>Chiudi diario</button>
+</header>
+<main>
+  <noscript>Questa app ha bisogno di JavaScript, che lavora solo su questo dispositivo.</noscript>
+
+  <form id="open-form" autocomplete="off">
+    <p class="note">Tutto resta su questo dispositivo: il diario e il codice non vengono inviati né salvati.
+      <strong>Versione non ancora provata con un diario reale.</strong></p>
+    <section class="card">
+      <h2>1. Il diario</h2>
+      <label for="diary-file">File <code>.dia</code>, nella cartella <code>scbb</code> della microSD o in una sua copia</label>
+      <input id="diary-file" type="file">
+      <details>
+        <summary>Ho già un file di correzioni</summary>
+        <label for="fixes-file">File <code>.scbc</code> salvato da questa app: scegli il più recente</label>
+        <input id="fixes-file" type="file" multiple>
+      </details>
+    </section>
+    <section class="card">
+      <h2>2. Il codice di recupero</h2>
+      <label for="qr-file">Foto del QR</label>
+      <input id="qr-file" type="file" accept="image/*">
+      <p id="qr-status" class="hint" role="status"></p>
+      <label for="words">Oppure le 12 parole, in ordine</label>
+      <textarea id="words" rows="3" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
+        data-gramm="false" data-lpignore="true"></textarea>
+      <p id="words-status" class="hint" role="status"></p>
+      <label class="check"><input id="hide-words" type="checkbox"> Nascondi le parole mentre scrivo</label>
+    </section>
+    <p id="open-error" class="error" role="alert" hidden></p>
+    <button id="open" type="submit" class="main">Apri il diario</button>
+    <p id="progress" class="hint" role="status"></p>
+  </form>
+
+  <div id="diary" hidden>
+    <div id="unsaved" class="warning" role="status" hidden>
+      <p><strong id="unsaved-text"></strong> Se chiudi l'app adesso le perdi.</p>
+      <button type="button" class="main" data-save-fixes>Salva il file di correzioni</button>
+    </div>
+    <p id="message" class="hint" role="status"></p>
+    <section id="health" class="card"></section>
+    <nav aria-label="Sezioni">
+      <button type="button" data-tab="trips">Viaggi</button>
+      <button type="button" data-tab="refuels">Rifornimenti</button>
+      <button type="button" data-tab="export">Salva ed esporta</button>
+    </nav>
+    <section id="trips"></section>
+    <section id="refuels" hidden></section>
+    <section id="export" hidden>
+      <div class="card">
+        <h2>Correzioni</h2>
+        <p>I dati che completi qui non modificano il file del M5Stack: vanno in un file a parte, <strong>cifrato con lo stesso
+          codice</strong>. La prossima volta scegli insieme il diario e questo file. Ogni salvataggio contiene anche le correzioni
+          precedenti e ha un nome nuovo.</p>
+        <button type="button" class="main" data-save-fixes>Salva il file di correzioni</button>
+        <label for="more-fixes">Aggiungi un file di correzioni già salvato</label>
+        <input id="more-fixes" type="file" multiple>
+      </div>
+      <div class="card">
+        <h2>Esporta</h2>
+        <p class="warning">Questi file <strong>non sono cifrati</strong>: chi li riceve vede luoghi, orari e spese.</p>
+        <button type="button" data-export="refuels">Rifornimenti (CSV, per Excel)</button>
+        <button type="button" data-export="trips">Viaggi e soste (CSV, per Excel)</button>
+        <button type="button" data-export="gpx">Punti sulla mappa (GPX)</button>
+        <button type="button" data-export="json">Tutto (JSON)</button>
+      </div>
+      <div class="card">
+        <h2>Copia di sicurezza</h2>
+        <p>Conserva una copia di <strong>due file</strong>: il diario <code>.dia</code> e l'ultimo file di correzioni. Il codice tienilo
+          altrove: senza codice non si aprono, con il codice accanto li apre chiunque.</p>
+      </div>
+    </section>
+  </div>
+</main>
+<footer>
+  <p>Smart Camper Black Box, © 2026 Emanuele Tarchi. Software libero, GPL-3.0-or-later, senza garanzia.
+    Versione @VERSION@.</p>
+  <details><summary>Licenze</summary><pre>@LICENCES@</pre></details>
+</footer>
+@SCRIPTS@
+</body>
+</html>

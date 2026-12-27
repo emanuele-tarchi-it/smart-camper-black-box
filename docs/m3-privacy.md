@@ -4,10 +4,10 @@
 di prova. Nessun esperto di sicurezza lo ha ancora esaminato:** le prove mostrano che fa ciò che è descritto qui, non che sia
 inattaccabile.
 
-**L'app che leggerà il diario non esiste ancora.** Oggi si può registrare e verificare il formato, non consultare i propri
-viaggi: **usa solo diari di prova.**
+**L'app che legge il diario è [M5](m5-app.md): una prima versione, non ancora provata con un diario scritto dal M5Stack.** Fino ad allora
+**usa solo diari di prova.**
 
-Decisione di Emanuele Tarchi, 25 dicembre 2026: nessun PIN sul M5Stack. Il dispositivo scrive soltanto; si legge in una futura app.
+Decisione di Emanuele Tarchi, 25 dicembre 2026: nessun PIN sul M5Stack. Il dispositivo scrive soltanto; si legge nell'app.
 Dopo l'attivazione il diario è **sempre** cifrato, senza ripieghi in chiaro e senza porte di servizio.
 
 ![](img/m3-spento.png) ![](img/m3-consenso.png) ![](img/m3-attivo.png)
@@ -161,9 +161,9 @@ Le 12 parole usano codifica e controllo BIP-39, **non** la sua derivazione per p
 
 I numeri casuali vengono dal generatore hardware dell'ESP32, a Bluetooth acceso.
 
-## Lettura nell'app (M5, da realizzare)
+## Lettura nell'app (M5)
 
-Procedura completa, in ordine. Su Android le funzioni citate si trovano nelle librerie che racchiudono libsodium.
+Procedura completa, in ordine, seguita da [M5](m5-app.md).
 
 1. **Codice.** Inquadrare il QR dentro l'app, senza passare da altri lettori, oppure scrivere le parole. Togliere `SCBB1`; ogni parola
    vale 11 bit (posizione nell'elenco, da 0). I primi 128 bit sono il codice; gli ultimi 4 devono coincidere con l'inizio del suo SHA-256.
@@ -175,7 +175,7 @@ Procedura completa, in ordine. Su Android le funzioni citate si trovano nelle li
 4. **Errori.** Una riga che non passa si conta e si salta, senza fermarsi. Mostrare quante sono e quali numeri mancano.
 5. **Significato.** Applicare le [regole del diario](m3-trip-diary.md#come-si-ricostruisce-il-diario). I tipi sconosciuti si ignorano.
 
-Nel repository ci sono due riferimenti, nessuno dei quali è l'app: `lib/diary_reader`, usato dai test e **non compilato nel firmware**, e
+Oltre all'app, nel repository ci sono due riferimenti: `lib/diary_reader`, usato dai test e **non compilato nel firmware**, e
 `tools/diary_reference.py`, scritto a partire da questa pagina. Il secondo serve anche per la prova hardware, **solo con diari di prova**:
 le parole passano da un computer.
 
@@ -195,6 +195,8 @@ riga     = E1;1;KgSDhoMCJB2KGO_f229R3EvbvAsAHM6ncIMRzM3KXGwcSUfuputB7zad3qdl-YSr
 
 ### Custodia del codice sul telefono
 
+M5 **non conserva** il codice: si inserisce ogni volta. Le regole seguenti valgono se un'app futura lo conserverà.
+
 - Conservarlo cifrato con una chiave di Android Keystore che chieda impronta o blocco schermo, ed escluderlo dai backup dell'app.
 - Tenere in memoria i dati decifrati; non scriverli in chiaro su disco né nei log. Vietare gli screenshot nelle schermate del codice.
 - Se il telefono si perde o le impronte cambiano, si inserisce di nuovo il codice.
@@ -208,7 +210,7 @@ riga     = E1;1;KgSDhoMCJB2KGO_f229R3EvbvAsAHM6ncIMRzM3KXGwcSUfuputB7zad3qdl-YSr
 | **un solo scrittore per file:** l'app non modifica mai quello del M5Stack | dove l'app tiene completamenti e note, e la loro copia di sicurezza |
 | il codice apre il file senza bisogno del M5Stack | esportazione `.scbb`, che è un altro formato con altre chiavi |
 
-È prevista un'app Android. **Su iPhone servirebbe un lettore diverso**, da progettare con lo stesso formato.
+M5 è una pagina web, la stessa per iPhone, Android e PC. Completamenti: [file di correzioni](m5-app.md#formato-delle-correzioni-versione-1) separato, stesse chiavi.
 
 ## Riaprire un diario di prova da Windows
 

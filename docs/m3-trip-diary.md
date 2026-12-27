@@ -3,8 +3,8 @@
 **Stato: coperta da test nativi. Su un M5Stack reale sono [provati](m3-hardware-results.md) attivazione, riavvio e un rifornimento di
 prova. Partenze, soste e viaggi reali non sono ancora stati provati.**
 
-**Finché non lo attivi, il diario non salva nulla.** Dopo è sempre cifrato e **il M5Stack non può rileggerlo**: si leggerà in un'app
-[non ancora esistente](m3-privacy.md). Lì trovi anche attivazione, codice di recupero e limiti.
+**Finché non lo attivi, il diario non salva nulla.** Dopo è sempre cifrato e **il M5Stack non può rileggerlo**: si legge con
+[l'app M5](m5-app.md), appena nata. Attivazione, codice di recupero e limiti: [m3-privacy.md](m3-privacy.md).
 
 ![](img/m3-diario.png) ![](img/m3-menu.png) ![](img/m3-litri.png)
 
@@ -28,8 +28,8 @@ GIÙ, B è OK.
 Il M5Stack ricorda **soltanto il numero di riga** dell'ultimo rifornimento da completare, anche dopo uno spegnimento, e il pulsante che
 porta alla pagina diventa `DIARIO 1`. Completarlo aggiunge una riga che cita quel numero: non serve rileggere nulla.
 
-- Si completa solo l'**ultimo**. Un nuovo rifornimento prende il suo posto; quello prima resta nel diario e si completerà nell'app.
-- Trasformare una sosta passata in rifornimento richiede lo storico: si farà nell'app.
+- Si completa solo l'**ultimo**. Un nuovo rifornimento prende il suo posto; quello prima resta nel diario e si completa nell'app.
+- Trasformare una sosta passata in rifornimento richiede lo storico: l'app non lo fa ancora.
 - Quello che non si sa si lascia a zero, o si risponde "Non li so": il rifornimento resta in attesa. Il M5Stack non mostra ciò che era già
   stato inserito e propone di nuovo tutte le domande; zero significa "non cambiare". Smette di segnalarlo quando litri, costo, chilometri e pieno
   arrivano tutti nella stessa volta.

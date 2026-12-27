@@ -10,12 +10,12 @@ M2 e M3 solo da fermo, M4 solo in parte. Esiti e limiti: [M1](m1-hardware-result
 | **M1b** Robustezza BMS | in `main`, PR n. 4 unita | sì | sì | **sì**, 25/12/2026, avvisi di protezione non osservati |
 | **M2** GPS e odometro | in `main`, PR n. 5, correzione della deriva n. 13 e ora italiana n. 14 unite | sì | sì | **solo da fermo**, 25-27/12/2026, un Module GPS NEO-M8N, notte intera compresa; guida, gallerie e ora legale no |
 | **M3** Diario cifrato in sola scrittura e rifornimenti | in `main`, PR n. 6 unita | sì | sì | **solo da fermo**, 27/12/2026: attivazione, riavvio, scrittura cifrata e ripartenza dopo una microSD formattata, con diari di prova; riaperto sul PC con il codice; viaggi reali no |
-| **M4** Distributori | firmware e convertitore da OpenStreetMap nella PR n. 7, non unita | sì | sì | **solo in parte**, 27/12/2026: elenco letto dalla microSD e numero sul display; domanda dopo una sosta su strada no. Convertitore provato davvero su PC |
-| **M5** App per leggere, completare ed esportare | non iniziata | | | no |
+| **M4** Distributori | in `main`, PR n. 7 unita: firmware e convertitore da OpenStreetMap | sì | sì | **solo in parte**, 27/12/2026: elenco letto dalla microSD e numero sul display; domanda dopo una sosta su strada no. Convertitore provato davvero su PC |
+| **M5** App per leggere, completare ed esportare | prima versione nel ramo `feature/m5-reader-web`, non unita | in browser veri, con diari inventati | non serve | **no**: né con un diario del M5Stack, né su telefoni reali |
 
 Le scelte ancora aperte sono in [decisions.md](decisions.md).
 
-Le PR sono impilate: ognuna parte dalla precedente. M1, M1b, M2 e M3 sono unite; le altre vanno unite in ordine, dalla M4 in poi.
+M1, M1b, M2, M3 e M4 sono unite. M5 parte da `main`.
 
-**M3 e M5 sono legate:** il M5Stack non può rileggere il diario. L'app per leggerlo non esiste, né per Android né per iPhone. Finché manca, si registra e si verifica il formato con diari di
-prova. Procedura di lettura, custodia del codice e decisioni rinviabili: [m3-privacy.md](m3-privacy.md#lettura-nellapp-m5-da-realizzare).
+**M3 e M5 sono legate:** il M5Stack non può rileggere il diario. L'app è una pagina web per iPhone, Android e PC: [m5-app.md](m5-app.md).
+Finché non viene provata con un diario del M5Stack e su telefoni reali, solo diari di prova. Procedura di lettura: [m3-privacy.md](m3-privacy.md#lettura-nellapp-m5).

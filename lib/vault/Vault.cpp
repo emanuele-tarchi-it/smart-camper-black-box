@@ -6,6 +6,13 @@
 namespace {
 const char kHeader[] = "SCBB-DIARIO;1;";
 
+const size_t kHeaderSize = 32;
+
+size_t headerLine(const WriteKeys& keys, char (&out)[kHeaderSize]) {
+  snprintf(out, sizeof(out), "%s%02x%02x%02x%02x\n", kHeader, keys.id[0], keys.id[1], keys.id[2], keys.id[3]);
+  return strlen(out);
+}
+
 void fileName(const WriteKeys& keys, char* out, size_t size) {
   snprintf(out, size, "/scbb/%02x%02x%02x%02x.dia", keys.id[0], keys.id[1], keys.id[2], keys.id[3]);
 }
@@ -22,7 +29,9 @@ Vault::Vault(CardStore& card, KeyStore& store)
       lastInFile_(0),
       nextNumber_(1),
       pending_(0),
-      tailDirty_(false) {}
+      tailDirty_(false),
+      failed_(ActivationStep::None),
+      report_(nullptr) {}
 
 void Vault::begin() {
   uint8_t bytes[kWriteKeysSize];
@@ -102,25 +111,81 @@ bool Vault::scan() {
 
 bool Vault::createFile(const WriteKeys& keys) {
   char name[24];
-  char header[32];
+  char header[kHeaderSize];
   fileName(keys, name, sizeof(name));
-  snprintf(header, sizeof(header), "%s%02x%02x%02x%02x\n", kHeader, keys.id[0], keys.id[1], keys.id[2], keys.id[3]);
-  return card_.append(name, header, strlen(header));
+  const size_t length = headerLine(keys, header);
+  return card_.append(name, header, length);
+}
+
+// Il file appena creato deve contenere la sua prima riga, e nient'altro.
+bool Vault::checkNewFile(const WriteKeys& keys) {
+  char name[24];
+  char header[kHeaderSize];
+  char found[kHeaderSize + 1];
+  fileName(keys, name, sizeof(name));
+  const size_t length = headerLine(keys, header);
+  if (!card_.open(name)) return false;
+  size_t used = 0;
+  int count = 0;
+  while (used < sizeof(found) && (count = card_.read(found + used, sizeof(found) - used)) > 0) {
+    used += static_cast<size_t>(count);
+  }
+  card_.close();
+  return count == 0 && used == length && memcmp(found, header, length) == 0;
+}
+
+bool Vault::step(ActivationStep step, bool ok) {
+  if (report_ != nullptr) report_(step, ok);
+  if (!ok) failed_ = step;
+  return ok;
+}
+
+// Le chiavi per ultime: finche' non ci sono, il diario nuovo non e' attivo.
+bool Vault::storeNewDiary(const WriteKeys& keys) {
+  uint8_t bytes[kWriteKeysSize];
+  const uint32_t oldNumber = store_.lastNumber();
+  const uint32_t oldPending = store_.pendingRefuel();
+  storeWriteKeys(keys, bytes);
+  if (step(ActivationStep::LastNumber, store_.saveLastNumber(0)) &&
+      step(ActivationStep::PendingRefuel, store_.savePendingRefuel(0)) &&
+      step(ActivationStep::Keys, store_.save(bytes))) {
+    return true;
+  }
+  if (name_[0] != '\0') {  // c'era gia' un diario: resta quello
+    storeWriteKeys(keys_, bytes);
+    store_.save(bytes);
+    store_.saveLastNumber(oldNumber);
+    store_.savePendingRefuel(oldPending);
+  }
+  return false;
 }
 
 bool Vault::activate(const uint8_t (&entropy)[kEntropySize]) {
   WriteKeys keys;
-  uint8_t bytes[kWriteKeysSize];
-  if (!cryptoReady() || !card_.mount()) return false;
+  char name[24];
+  failed_ = ActivationStep::None;
+  if (!step(ActivationStep::Crypto, cryptoReady()) || !step(ActivationStep::Mount, card_.mount())) return false;
   writeKeysFrom(entropy, keys);
-  storeWriteKeys(keys, bytes);
-  // Le chiavi per ultime: finche' non ci sono, il diario non e' attivo.
-  if (!createFile(keys) || !store_.saveLastNumber(0) || !store_.savePendingRefuel(0) || !store_.save(bytes)) return false;
+  fileName(keys, name, sizeof(name));
+  // Un file con questo nome non e' nostro: non si tocca e non si toglie.
+  if (card_.exists(name)) return step(ActivationStep::Create, false);
+  if (!step(ActivationStep::Create, createFile(keys)) || !step(ActivationStep::ReadBack, checkNewFile(keys)) ||
+      !storeNewDiary(keys)) {
+    // Contiene solo la prima riga: nessun evento va perso.
+    if (!card_.mounted()) card_.mount();
+    const bool removed = card_.mounted() && (!card_.exists(name) || card_.remove(name));
+    if (report_ != nullptr) report_(ActivationStep::Cleanup, removed);
+    return false;
+  }
+  // Da qui il diario e' attivo: nessun passaggio puo' piu' fallire, altrimenti si
+  // direbbe che il codice non vale mentre le chiavi sono salvate.
   keys_ = keys;
-  fileName(keys_, name_, sizeof(name_));
-  pending_ = 0;
-  refresh();
-  return recording();
+  memcpy(name_, name, sizeof(name_));
+  pending_ = good_ = bad_ = lastInFile_ = 0;
+  nextNumber_ = 1;
+  tailDirty_ = false;
+  state_ = VaultState::Recording;
+  return true;
 }
 
 bool Vault::acceptLoss() {

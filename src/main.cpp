@@ -85,6 +85,25 @@ static const char* vaultText(VaultState state) {
   return "?";
 }
 
+static const char* stepText(ActivationStep step) {
+  switch (step) {
+    case ActivationStep::None: break;
+    case ActivationStep::Crypto: return "cifratura";
+    case ActivationStep::Mount: return "microSD montata";
+    case ActivationStep::Create: return "file creato";
+    case ActivationStep::ReadBack: return "file riletto";
+    case ActivationStep::LastNumber: return "memoria interna: numero di riga";
+    case ActivationStep::PendingRefuel: return "memoria interna: rifornimento";
+    case ActivationStep::Keys: return "memoria interna: chiavi";
+    case ActivationStep::Cleanup: return "file incompleto tolto dalla microSD";
+  }
+  return "?";
+}
+
+static void logActivationStep(ActivationStep step, bool ok) {
+  LOG(ok ? "DIARI" : "ERR", "attivazione E%u, %s: %s", static_cast<unsigned>(step), stepText(step), ok ? "ok" : "FALLITO");
+}
+
 // Nel log mai chiavi, codice, posizioni o contenuto del diario.
 static void logVault() {
   static VaultState last = VaultState::NotConfigured;
@@ -215,6 +234,7 @@ void setup() {
   odometerStore.begin(odometer);
   automaticSummerTime = loadAutomaticSummerTime();
   const uint32_t start = millis();
+  vault.onActivationStep(logActivationStep);
   vault.begin();
   LOG("DIARI", "controllo del file in %lu ms", millis() - start);
   gps.begin();

@@ -24,6 +24,23 @@ const InfoPage kInfo[kInfoPages] = {
      {"Codice + microSD = si legge", "tutto il diario.", "In un cloud personale e'", "sicuro quanto l'account:",
       "usa la doppia verifica."}},
 };
+
+// "Controlla la microSD" solo quando il problema e' davvero la scheda.
+const char* failureText(ActivationStep step) {
+  switch (step) {
+    case ActivationStep::Mount: return "Controlla la microSD.";
+    case ActivationStep::Create: return "microSD: file non creato.";
+    case ActivationStep::ReadBack: return "microSD: file non riletto.";
+    case ActivationStep::LastNumber:
+    case ActivationStep::PendingRefuel:
+    case ActivationStep::Keys: return "Errore memoria interna.";
+    case ActivationStep::Crypto:
+    case ActivationStep::Cleanup:
+    case ActivationStep::None: break;
+  }
+  return "Errore interno.";
+}
+
 const uint32_t kCodeTimeoutMs = 600000;
 const uint32_t kTimeoutMs = 120000;
 }  // namespace
@@ -160,7 +177,10 @@ void SetupMenu::finish() {
   if (vault_.activate(entropy_)) {
     message("DIARIO ATTIVO", "Da ora registro, cifrato.", "Tieni al sicuro il codice.");
   } else {
-    message("NON ATTIVATO", "Controlla la microSD.", "Quel codice non vale.");
+    const ActivationStep step = vault_.failedStep();
+    char title[24];
+    snprintf(title, sizeof(title), "NON ATTIVATO (E%u)", static_cast<unsigned>(step));
+    message(title, failureText(step), "Quel codice non vale.");
   }
 }
 

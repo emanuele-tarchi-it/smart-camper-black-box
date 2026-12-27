@@ -61,6 +61,10 @@ struct MemoryCard : public CardStore {
     return static_cast<int>(count);
   }
   void close() override {}
+  bool remove(const char*) override {
+    file.clear();
+    return true;
+  }
 };
 struct MemoryKeys : public KeyStore {
   std::string record;

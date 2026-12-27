@@ -22,7 +22,7 @@ void tearDown() {}
 
 class FakeCard : public CardStore {
  public:
-  FakeCard() : present(true), failAfter(-1), readError(false), mounted_(false), at_(0) {}
+  FakeCard() : present(true), failAfter(-1), readError(false), stuck(false), mounted_(false), at_(0) {}
   bool mount() override { return mounted_ = present; }
   bool mounted() const override { return mounted_; }
   bool exists(const char* name) override { return mounted_ && present && files.count(name) > 0; }
@@ -48,6 +48,7 @@ class FakeCard : public CardStore {
     return static_cast<int>(count);
   }
   void close() override {}
+  bool remove(const char* name) override { return !stuck && files.erase(name) > 0; }
   std::string& only() {
     TEST_ASSERT_EQUAL_UINT32(1, files.size());
     return files.begin()->second;
@@ -56,6 +57,7 @@ class FakeCard : public CardStore {
   bool present;
   int failAfter;
   bool readError;
+  bool stuck;  // il file non si lascia togliere
 
  private:
   bool mounted_;
@@ -65,7 +67,7 @@ class FakeCard : public CardStore {
 
 class FakeStore : public KeyStore {
  public:
-  FakeStore() : broken(false), number(0), refuel(0) {}
+  FakeStore() : broken(false), failing(ActivationStep::None), number(0), refuel(0) {}
   Status load(uint8_t (&bytes)[kWriteKeysSize]) override {
     if (broken) return Status::Error;
     if (record.empty()) return Status::Missing;
@@ -73,21 +75,26 @@ class FakeStore : public KeyStore {
     return Status::Found;
   }
   bool save(const uint8_t (&bytes)[kWriteKeysSize]) override {
+    if (failing == ActivationStep::Keys) {  // una volta sola: il ripristino riesce
+      failing = ActivationStep::None;
+      return false;
+    }
     record.assign(reinterpret_cast<const char*>(bytes), sizeof(bytes));
     return !broken;
   }
   uint32_t lastNumber() override { return number; }
   bool saveLastNumber(uint32_t n) override {
     number = n;
-    return !broken;
+    return !broken && failing != ActivationStep::LastNumber;
   }
   uint32_t pendingRefuel() override { return refuel; }
   bool savePendingRefuel(uint32_t n) override {
     refuel = n;
-    return !broken;
+    return !broken && failing != ActivationStep::PendingRefuel;
   }
   std::string record;
   bool broken;
+  ActivationStep failing;
   uint32_t number, refuel;
 };
 
@@ -158,6 +165,97 @@ void test_activation_needs_card_and_memory() {
   TEST_ASSERT_FALSE(d.vault.activate(kEntropy));
   TEST_ASSERT_TRUE(state(d, VaultState::NotConfigured));
   TEST_ASSERT_EQUAL_UINT32(0, d.diary.addRefuel(kHere));
+}
+
+static std::string steps;
+static void noteStep(ActivationStep step, bool ok) {
+  steps += std::to_string(static_cast<unsigned>(step)) + (ok ? "+" : "-");
+}
+
+// Ogni guasto ha il suo numero, non lascia file e non cambia lo stato.
+void test_each_activation_failure_is_told_apart() {
+  struct Case {
+    const char* expected;
+    ActivationStep failed;
+    void (*breakIt)(FakeCard&, FakeStore&);
+  };
+  const Case cases[] = {
+      {"1+2-", ActivationStep::Mount, [](FakeCard& c, FakeStore&) { c.present = false; }},
+      {"1+2+3-8+", ActivationStep::Create, [](FakeCard& c, FakeStore&) { c.failAfter = 100; }},
+      {"1+2+3-8+", ActivationStep::Create, [](FakeCard& c, FakeStore&) { c.failAfter = 5; }},
+      {"1+2+3+4-8+", ActivationStep::ReadBack, [](FakeCard& c, FakeStore&) { c.readError = true; }},
+      {"1+2+3+4+5-8+", ActivationStep::LastNumber, [](FakeCard&, FakeStore& s) { s.failing = ActivationStep::LastNumber; }},
+      {"1+2+3+4+5+6-8+", ActivationStep::PendingRefuel,
+       [](FakeCard&, FakeStore& s) { s.failing = ActivationStep::PendingRefuel; }},
+      {"1+2+3+4+5+6+7-8+", ActivationStep::Keys, [](FakeCard&, FakeStore& s) { s.failing = ActivationStep::Keys; }},
+  };
+  for (const Case& c : cases) {
+    FakeCard card;
+    FakeStore store;
+    Device d(card, store);
+    d.vault.onActivationStep(noteStep);
+    c.breakIt(card, store);
+    steps.clear();
+    TEST_ASSERT_FALSE(d.vault.activate(kEntropy));
+    TEST_ASSERT_EQUAL_STRING(c.expected, steps.c_str());
+    TEST_ASSERT_TRUE(d.vault.failedStep() == c.failed);
+    TEST_ASSERT_TRUE(state(d, VaultState::NotConfigured));
+    TEST_ASSERT_EQUAL_UINT32(0, card.files.size());
+    TEST_ASSERT_TRUE(store.record.empty());
+    // Tolto il guasto si riprova, e riesce.
+    card.present = true;
+    card.failAfter = -1;
+    card.readError = false;
+    store.failing = ActivationStep::None;
+    steps.clear();
+    TEST_ASSERT_TRUE(d.vault.activate(kOther));
+    TEST_ASSERT_EQUAL_STRING("1+2+3+4+5+6+7+", steps.c_str());
+    TEST_ASSERT_TRUE(d.vault.failedStep() == ActivationStep::None);
+    TEST_ASSERT_EQUAL_UINT32(1, card.files.size());
+  }
+}
+
+void test_incomplete_file_that_cannot_be_removed_is_reported() {
+  FakeCard card;
+  FakeStore store;
+  Device d(card, store);
+  d.vault.onActivationStep(noteStep);
+  store.failing = ActivationStep::Keys;
+  card.stuck = true;
+  steps.clear();
+  TEST_ASSERT_FALSE(d.vault.activate(kEntropy));
+  TEST_ASSERT_EQUAL_STRING("1+2+3+4+5+6+7-8-", steps.c_str());
+  TEST_ASSERT_EQUAL_UINT32(1, card.files.size());
+  // Un file che c'era gia' non si tocca, nemmeno se fallisce.
+  card.stuck = false;
+  const std::string before = card.only();
+  TEST_ASSERT_FALSE(d.vault.activate(kEntropy));
+  TEST_ASSERT_TRUE(d.vault.failedStep() == ActivationStep::Create);
+  TEST_ASSERT_TRUE(card.only() == before);
+}
+
+void test_failed_new_diary_keeps_the_old_one() {
+  const ActivationStep steps[] = {ActivationStep::LastNumber, ActivationStep::PendingRefuel, ActivationStep::Keys};
+  for (const ActivationStep failing : steps) {
+    FakeCard card;
+    FakeStore store;
+    Device d(card, store);
+    TEST_ASSERT_TRUE(d.vault.activate(kEntropy));
+    d.diary.addRefuel(kHere);
+    d.vault.setPendingRefuel(1);
+    const std::string file = card.only(), record = store.record;
+    store.failing = failing;
+    TEST_ASSERT_FALSE(d.vault.activate(kOther));
+    store.failing = ActivationStep::None;
+    TEST_ASSERT_TRUE(card.only() == file);
+    TEST_ASSERT_TRUE(store.record == record);
+    TEST_ASSERT_EQUAL_UINT32(1, store.number);
+    TEST_ASSERT_EQUAL_UINT32(1, store.refuel);
+    TEST_ASSERT_EQUAL_UINT32(2, d.diary.addStop(kHere));
+    Device again(card, store);
+    TEST_ASSERT_TRUE(again.vault.recording());
+    TEST_ASSERT_EQUAL_UINT32(2, Companion(card.only(), kEntropy).good);
+  }
 }
 
 // --- Che cosa resta, e dove -----------------------------------------------------------------
@@ -591,6 +689,35 @@ void test_buttons_activate_only_after_checking_the_code() {
   TEST_ASSERT_FALSE(contains(std::string(reinterpret_cast<const char*>(&d), sizeof(d)), entropy, sizeof(entropy)));
 }
 
+void test_buttons_blame_the_card_only_when_it_is_the_card() {
+  struct Case {
+    const char* title;
+    const char* line;
+    void (*breakIt)(FakeCard&, FakeStore&);
+  };
+  const Case cases[] = {
+      {"NON ATTIVATO (E2)", "Controlla la microSD.", [](FakeCard& c, FakeStore&) { c.present = false; }},
+      {"NON ATTIVATO (E3)", "microSD: file non creato.", [](FakeCard& c, FakeStore&) { c.failAfter = 5; }},
+      {"NON ATTIVATO (E4)", "microSD: file non riletto.", [](FakeCard& c, FakeStore&) { c.readError = true; }},
+      {"NON ATTIVATO (E7)", "Errore memoria interna.", [](FakeCard&, FakeStore& s) { s.failing = ActivationStep::Keys; }},
+  };
+  for (const Case& c : cases) {
+    FakeCard card;
+    FakeStore store;
+    Device d(card, store);
+    Panel p(d);
+    p.setup.start();
+    p.pick("Attiva il diario cifrato");
+    const std::vector<std::string> words = p.untilCode();
+    c.breakIt(card, store);
+    p.verify(words);
+    title(look(p.setup), c.title);
+    TEST_ASSERT_EQUAL_STRING(c.line, look(p.setup).lines[0]);
+    TEST_ASSERT_EQUAL_STRING("Quel codice non vale.", look(p.setup).lines[1]);
+    TEST_ASSERT_EQUAL_UINT32(0, card.files.size());
+  }
+}
+
 void test_buttons_refuse_and_abandon() {
   FakeCard card;
   FakeStore store;
@@ -740,6 +867,9 @@ int main() {
   UNITY_BEGIN();
   RUN_TEST(test_nothing_is_written_before_the_choice);
   RUN_TEST(test_activation_needs_card_and_memory);
+  RUN_TEST(test_each_activation_failure_is_told_apart);
+  RUN_TEST(test_incomplete_file_that_cannot_be_removed_is_reported);
+  RUN_TEST(test_failed_new_diary_keeps_the_old_one);
   RUN_TEST(test_no_sensitive_data_in_clear_and_no_way_to_read);
   RUN_TEST(test_lines_do_not_reveal_the_kind_of_event);
   RUN_TEST(test_records_after_a_reboot_and_companion_reads);
@@ -756,6 +886,7 @@ int main() {
   RUN_TEST(test_qr_text_is_the_words);
   RUN_TEST(test_published_vector);
   RUN_TEST(test_buttons_activate_only_after_checking_the_code);
+  RUN_TEST(test_buttons_blame_the_card_only_when_it_is_the_card);
   RUN_TEST(test_buttons_refuse_and_abandon);
   RUN_TEST(test_buttons_refuel_and_complete_after_a_reboot);
   RUN_TEST(test_buttons_second_refuel_leaves_the_first_to_the_companion);

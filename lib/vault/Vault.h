@@ -16,6 +16,7 @@ class CardStore {
   virtual bool open(const char* name) = 0;
   virtual int read(char* data, size_t size) = 0;  // 0 = fine, -1 = errore
   virtual void close() = 0;
+  virtual bool remove(const char* name) = 0;
 };
 
 class KeyStore {
@@ -42,8 +43,23 @@ enum class VaultState : uint8_t {
   Recording
 };
 
+// Passaggi dell'attivazione, in ordine. Il numero compare sul display ("E4") e nel log.
+enum class ActivationStep : uint8_t {
+  None = 0,
+  Crypto = 1,         // libsodium
+  Mount = 2,          // microSD
+  Create = 3,         // file con la sua prima riga
+  ReadBack = 4,       // la prima riga, riletta, e' quella scritta
+  LastNumber = 5,     // memoria interna: ultimo numero di riga
+  PendingRefuel = 6,  // memoria interna: rifornimento da completare
+  Keys = 7,           // memoria interna: chiavi per scrivere
+  Cleanup = 8         // solo dopo un errore: toglie il file incompleto
+};
+
 class Vault : public DiarySink {
  public:
+  // Riceve l'esito di ogni passaggio, per il log. Mai chiavi, codice o nome del file.
+  typedef void (*StepReport)(ActivationStep step, bool ok);
   Vault(CardStore& card, KeyStore& store);
 
   void begin();    // all'avvio
@@ -55,8 +71,11 @@ class Vault : public DiarySink {
   bool cardReady() { return card_.mounted() || card_.mount(); }
 
   // Inizia un diario nuovo, in un file nuovo. Prima di questa chiamata nulla
-  // viene scritto. Il codice non viene conservato in nessuna forma.
+  // viene scritto. Il codice non viene conservato in nessuna forma. Se fallisce
+  // non lascia ne' il file nuovo ne' un diario attivo; quello di prima resta.
   bool activate(const uint8_t (&entropy)[kEntropySize]);
+  ActivationStep failedStep() const { return failed_; }  // None = riuscita
+  void onActivationStep(StepReport report) { report_ = report; }
   // Il proprietario sceglie di proseguire dopo una perdita; resta annotato.
   bool acceptLoss();
 
@@ -75,6 +94,9 @@ class Vault : public DiarySink {
   bool scan();
   void scanLine(const char* line, size_t length, bool tooLong);
   bool createFile(const WriteKeys& keys);
+  bool checkNewFile(const WriteKeys& keys);
+  bool step(ActivationStep step, bool ok);
+  bool storeNewDiary(const WriteKeys& keys);
 
   CardStore& card_;
   KeyStore& store_;
@@ -83,4 +105,6 @@ class Vault : public DiarySink {
   char name_[24];
   uint32_t good_, bad_, lastInFile_, nextNumber_, pending_;
   bool tailDirty_;  // il file finisce a meta' riga
+  ActivationStep failed_;
+  StepReport report_;
 };

@@ -14,8 +14,11 @@ class SdCard : public CardStore {
   bool open(const char* name) override;
   int read(char* data, size_t size) override;
   void close() override;
+  bool remove(const char* name) override;
 
  private:
+  bool sizeOf(const char* name, size_t& size);
+
   bool mounted_;
   File file_;
 };

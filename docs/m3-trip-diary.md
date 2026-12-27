@@ -1,6 +1,6 @@
 # M3: diario di viaggio e rifornimenti da completare
 
-**Stato: compilata e coperta da test nativi con una scheda simulata. Mai provata su M5Stack, microSD, GPS o camper reali.** Le prove di
+**Stato: compilata e coperta da test nativi con una scheda simulata. La [prima prova su M5Stack](m3-privacy.md#prima-prova-su-hardware) si è fermata all'attivazione; la correzione è da riprovare.** Le prove di
 [M1](m1-hardware-results.md), [M1b](m1b-hardware-results.md) e [M2, solo da fermo](m2-hardware-results.md), non la coprono.
 
 **Finché non lo attivi, il diario non salva nulla.** Dopo è sempre cifrato e **il M5Stack non può rileggerlo**: si leggerà in un'app

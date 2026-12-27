@@ -1,7 +1,7 @@
 # M3: diario cifrato in sola scrittura
 
-**Stato: compilato e coperto da test nativi. Mai provato su un M5Stack o una microSD reali. Nessun esperto di sicurezza lo ha
-ancora esaminato:** i test mostrano che fa ciò che è descritto qui, non che sia inattaccabile.
+**Stato: compilato e coperto da test nativi. Nella [prima prova su hardware](#prima-prova-su-hardware) l'attivazione è fallita; la
+correzione non è ancora stata provata su hardware. Nessun esperto di sicurezza lo ha ancora esaminato:** i test mostrano che fa ciò che è descritto qui, non che sia inattaccabile.
 
 **L'app che leggerà il diario non esiste ancora.** Oggi si può registrare e verificare il formato, non consultare i propri viaggi.
 
@@ -43,8 +43,26 @@ Pagina DIARIO, pulsante MENU, "Attiva il diario cifrato". Solo da fermi, con la 
 3. **Codice di recupero**: un QR e, con il pulsante PAROLE, le stesse 12 parole. Fai una **foto**.
 4. Tre domande a caso ("Qual è la parola 7?") provano che la foto è leggibile. Un errore annulla tutto e quel codice non vale più.
 
-Solo dopo l'ultima risposta corretta vengono salvate le chiavi e creato il file. Uscire, aspettare 10 minuti, partire o togliere corrente
+Solo dopo l'ultima risposta corretta viene creato il file e, dopo averlo riletto, vengono salvate le chiavi. Uscire, aspettare 10 minuti, partire o togliere corrente
 prima di allora non attiva nulla.
+
+### Se l'attivazione non riesce
+
+La schermata `NON ATTIVATO (E…)` indica il passaggio fallito. Quel codice non vale: si ricomincia con uno nuovo.
+
+| Numero | Passaggio | Che cosa fare |
+|---|---|---|
+| E1 | cifratura | riavvia |
+| E2 | microSD non leggibile | controlla che sia inserita e FAT32 |
+| E3 | file non creato, o scrittura non confermata | spazio libero, scheda protetta o difettosa |
+| E4 | file creato ma non riletto uguale | scheda difettosa o contatto incerto |
+| E5, E6, E7 | memoria interna: numero di riga, rifornimento, chiavi | non è la microSD: riavvia e, se si ripete, segnalalo |
+
+Il log seriale riporta ogni passaggio (`attivazione E3, file creato: ok`), senza chiavi, codice, nome del file o posizioni. Il file
+incompleto viene tolto subito; `E8` nel log dice se non è stato possibile. Se c'era già un diario attivo, resta quello.
+
+Se manca la corrente a metà può restare un file `.dia` di 23 byte, con la sola prima riga. Il M5Stack **non** lo cancella da solo, perché
+potrebbe essere il diario ancora vuoto di un altro dispositivo. Se non è tuo o non è attivo, eliminalo dal computer: non contiene eventi.
 
 ## Il codice di recupero
 
@@ -195,8 +213,20 @@ riga     = E1;1;KgSDhoMCJB2KGO_f229R3EvbvAsAHM6ncIMRzM3KXGwcSUfuputB7zad3qdl-YSr
 Stime, **da misurare sul Core Basic**: il log scrive `controllo del file in N ms` e `operazione in N ms`.
 Registrare un evento dovrebbe richiedere meno di 0,2 secondi. Il controllo all'avvio cresce con il file.
 
+## Prima prova su hardware
+
+**Attivazione non riuscita**, 27 dicembre 2026, da Emanuele Tarchi: Core Basic con Module GPS, microSD da 32 GB in FAT32 appena
+formattata, firmware del commit `4f4e129`. Prima dell'attivazione la pagina indicava che nulla veniva salvato. Spiegazioni, scelta e QR hanno
+funzionato; poi, due volte, `NON ATTIVATO`. Sulla scheda c'era un file `.dia` di 23 byte con la prima riga corretta.
+
+**Causa, trovata nel codice:** il file veniva scritto, ma la verifica lo dava per non salvato. SCBB confrontava la dimensione prima e dopo
+la scrittura; in Arduino-ESP32 2.0.17 `size()` di un file appena creato
+[restituisce memoria non inizializzata](https://github.com/espressif/arduino-esp32/blob/2.0.17/libraries/FS/src/vfs_api.cpp). Il guasto è
+riprodotto in `test/test_sdcard`, con una libreria imitata: spiega ciò che si è visto, ma **la correzione va confermata sul M5Stack**.
+
 ## Da verificare sul M5Stack
 
+- [ ] Attivazione con la correzione: `DIARIO ATTIVO`, poi `DIARIO CIFRATO` anche dopo un riavvio.
 - [ ] Prima dell'attivazione la microSD resta senza file in `/scbb`, anche dopo un giro con GPS.
 - [ ] Il QR si fotografa e si legge; le 12 parole coincidono.
 - [ ] Riavvio: registra da solo, `DIARIO CIFRATO`, senza chiedere nulla.

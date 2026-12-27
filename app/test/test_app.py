@@ -442,7 +442,7 @@ def test_long_diary(browser):
         enter(page, path)
         page.wait_for_selector("#diary:visible", timeout=60000)
         print(f"  3000 righe aperte in {time.monotonic() - start:.1f} s")
-        assert "1000 viaggi" in page.inner_text("#health"), page.inner_text("#health")
+        assert "1.000 viaggi" in page.inner_text("#health"), page.inner_text("#health")
         same(page.locator("#trips article").count(), 50, "a pagine")
         page.get_by_role("button", name="Mostra altri (950)").click()
         same(page.locator("#trips article").count(), 100, "a pagine")

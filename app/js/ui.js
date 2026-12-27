@@ -18,12 +18,13 @@
     if (className) node.className = className;
     return node;
   }
-  const number = (value, digits) => value.toLocaleString("it-IT", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const number = (value, digits) => value.toLocaleString("it-IT",
+    { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: "always" }); // 1.000 in ogni browser
   const when = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", weekday: "short", day: "numeric", month: "short",
     year: "numeric", hour: "2-digit", minute: "2-digit" });
   const time = (m) => (m.utc ? when.format(new Date(m.utc * 1000)) : "ora non nota");
   const place = (m) => (m.position ? `${(m.position.latE7 / 1e7).toFixed(5)}, ${(m.position.lonE7 / 1e7).toFixed(5)}` : "luogo non noto");
-  const plural = (n, one, many) => `${n.toLocaleString("it-IT")} ${n === 1 ? one : many}`;
+  const plural = (n, one, many) => `${number(n, 0)} ${n === 1 ? one : many}`;
   function duration(minutes) {
     const days = Math.floor(minutes / 1440);
     const hours = Math.floor((minutes % 1440) / 60);

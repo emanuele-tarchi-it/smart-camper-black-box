@@ -67,7 +67,7 @@ fun DiaryScreen(model: CompanionModel) {
     val create = rememberLauncherForActivityResult(CreateFile(), model::save)
     val addFixes = rememberLauncherForActivityResult(OpenMultipleDocuments()) { if (it.isNotEmpty()) model.addFixFiles(it) }
     val save = { output: Output -> create.launch(output to model.prepare(output)) }
-    val close = { if (model.unsaved > 0) closing = true else model.close() }
+    val close: () -> Unit = { if (model.unsaved > 0) closing = true else model.close() }
 
     BackHandler { close() }
     if (closing) Confirm(

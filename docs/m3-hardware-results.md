@@ -50,7 +50,7 @@ Formattando la scheda il diario di prova precedente è andato perso, come previs
 
 - **Riaprire le righe con il codice. Nessun file scritto dal M5Stack è ancora stato riaperto.** Si è visto che è illeggibile senza codice;
   che si apra con quello giusto lo dicono solo i test nativi. Serve una prova con `tools/diary_reference.py`, su un **diario di prova**,
-  prima di qualsiasi diario vero.
+  prima di qualsiasi diario vero: [come si fa da Windows](m3-privacy.md#riaprire-un-diario-di-prova-da-windows).
 - Partenze, soste e fine viaggio reali; guida, gallerie, garage. Non bloccano lo sviluppo.
 - "Completa l'ultimo" dopo uno spegnimento.
 - microSD tolta e rimessa, scambiata con un'altra o piena; corrente tolta durante un salvataggio.

@@ -17,6 +17,7 @@ struct GpsView {
   uint16_t hdopCenti;
   bool timeValid;
   uint32_t utcSeconds;
+  bool automaticSummerTime;  // impostazione, non lo stato attuale
   bool odometerSet;
   double odometerMetres;
   double sessionMetres;  // dall'accensione
@@ -30,7 +31,8 @@ bool gpsFresh(const GpsView& gps, uint32_t nowMs);
 bool gpsMoving(const GpsView& gps, uint32_t nowMs);
 // "0.50000 N", con segno trasformato in lettera.
 void formatDegrees(char* out, size_t size, int32_t valueE7, char positive, char negative);
-void formatUtcTime(char* out, size_t size, uint32_t utcSeconds);
+// "15:05 legale" oppure "14:05 solare": ora italiana.
+void formatLocalTime(char* out, size_t size, uint32_t utcSeconds, bool automaticSummerTime);
 const char* motionName(Motion motion);
 // Righe per la prova hardware, senza posizione ne' odometro.
 const uint8_t kDiagnosticLines = 5;

@@ -45,4 +45,5 @@ constexpr uint32_t kUiPeriodMs = 250;
 constexpr uint32_t kNoticePeriodMs = 2500;  // rotazione degli avvisi
 constexpr uint8_t kBrightness[] = {200, 70, 12};  // giorno, sera, notte
 constexpr uint32_t kEditTimeoutMs = 30000;  // inserimento abbandonato
+constexpr uint32_t kHoldMs = 1000;          // pressione lunga
 }  // namespace config

@@ -2,6 +2,8 @@
 
 #include <stdio.h>
 
+#include "LocalTime.h"
+
 namespace {
 const uint32_t kFreshMs = 3000;
 const int32_t kMovingMmS = 1389;  // 5 km/h
@@ -35,9 +37,10 @@ void formatDegrees(char* out, size_t size, int32_t valueE7, char positive, char 
   snprintf(out, size, "%lu.%05lu %c", rounded / 100000, rounded % 100000, valueE7 < 0 ? negative : positive);
 }
 
-void formatUtcTime(char* out, size_t size, uint32_t utcSeconds) {
-  const unsigned minutes = static_cast<unsigned>(utcSeconds / 60 % 1440);
-  snprintf(out, size, "%02u:%02u UTC", minutes / 60, minutes % 60);
+void formatLocalTime(char* out, size_t size, uint32_t utcSeconds, bool automaticSummerTime) {
+  const LocalTime local = italianTime(utcSeconds, automaticSummerTime);
+  const unsigned minutes = static_cast<unsigned>(local.seconds / 60 % 1440);
+  snprintf(out, size, "%02u:%02u %s", minutes / 60, minutes % 60, local.summer ? "legale" : "solare");
 }
 
 const char* motionName(Motion motion) {

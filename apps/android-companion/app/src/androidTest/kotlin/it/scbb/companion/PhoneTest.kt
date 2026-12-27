@@ -16,6 +16,7 @@ import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
@@ -102,6 +103,23 @@ class PhoneTest {
         throw AssertionError("Non sta fermo: $text\n${visible()}")
     }
 
+    /** Nelle schermate di Android, che si ridisegnano da sole: cerca di nuovo finche' l'elemento e' fermo, poi tocca. */
+    private fun touch(what: BySelector) {
+        val end = SystemClock.uptimeMillis() + 20_000
+        var before: Rect? = null
+        while (SystemClock.uptimeMillis() < end) {
+            val now = try { device.findObject(what)?.visibleBounds } catch (_: StaleObjectException) { null }
+            if (now != null && !now.isEmpty && now == before) {
+                device.click(now.centerX(), now.centerY())
+                device.waitForIdle(1500)
+                return
+            }
+            before = now
+            SystemClock.sleep(300)
+        }
+        throw AssertionError("Non trovo: $what\nSullo schermo:\n${visible()}")
+    }
+
     private fun pick(button: String, file: File) {
         answer = file
         tap(button)
@@ -181,16 +199,11 @@ class PhoneTest {
             scanned.await(10, TimeUnit.SECONDS)
             tap("Scegli la foto del QR")
             // Android riapre l'ultima cartella usata: dal menu si passa alle immagini recenti.
-            val menu = device.wait(Until.findObject(By.desc("Show roots")), 10_000)
-            assertTrue("Manca il menu:\n${visible()}", menu != null)
-            menu.click()
-            val recent = device.wait(Until.findObject(By.text("Recent")), 5_000)
-            assertTrue("Manca Recent:\n${visible()}", recent != null)
-            recent.click()
-            val item = device.wait(Until.findObject(By.textContains("qr-scbb")), 15_000)
+            touch(By.desc("Show roots"))
+            touch(By.text("Recent"))
+            device.wait(Until.hasObject(By.textContains("qr-scbb")), 15_000)
             shot("9-galleria-android")
-            assertTrue("La foto non compare:\n${visible()}", item != null)
-            item.click()
+            touch(By.textContains("qr-scbb"))
             find("Codice letto dal QR")
             tap("Apri il diario")
             find("Diario f3894d01")
@@ -321,9 +334,9 @@ class PhoneTest {
         device.findObject(By.text("File")).click()
         find("Correzioni: 0")
         tap("Aggiungi un file di correzioni")
-        val file = device.wait(Until.findObject(By.textContains("f3894d01-correzioni")), 10_000)
+        device.wait(Until.hasObject(By.textContains("f3894d01-correzioni")), 10_000)
         shot("8-scegli-android")
-        file.click()
+        touch(By.textContains("f3894d01-correzioni"))
         if (!device.wait(Until.hasObject(By.textContains("Correzioni: 1")), 4000)) {
             // Con la scelta multipla alcune versioni vogliono una conferma.
             device.findObject(By.text(Pattern.compile("open|select|apri|seleziona", Pattern.CASE_INSENSITIVE)))?.click()

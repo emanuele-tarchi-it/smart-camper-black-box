@@ -28,6 +28,12 @@ class File {
   size_t position() const { return at_; }
   size_t write(const uint8_t* data, size_t length);
   size_t readBytes(char* data, size_t length);
+  size_t read(uint8_t* data, size_t length) { return readBytes(reinterpret_cast<char*>(data), length); }
+  bool seek(uint32_t to) {
+    if (card_ == nullptr) return false;
+    at_ = to;
+    return true;
+  }
   void close() { card_ = nullptr; }
 
  private:
@@ -69,6 +75,7 @@ inline size_t File::write(const uint8_t* data, size_t length) {
 inline size_t File::readBytes(char* data, size_t length) {
   if (card_ == nullptr || !card_->present) return 0;
   const std::string& file = card_->files[name_];
+  if (at_ > file.size()) return 0;
   const size_t count = file.size() - at_ < length ? file.size() - at_ : length;
   memcpy(data, file.data() + at_, count);
   at_ += count;

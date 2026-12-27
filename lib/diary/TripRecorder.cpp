@@ -1,17 +1,5 @@
 #include "TripRecorder.h"
 
-namespace {
-// Lo stesso fatto, riportato a quando e dove e' iniziato davvero.
-Moment backdated(const Moment& now, uint32_t nowMs, uint32_t thenMs, const GeoPoint& where) {
-  Moment moment = now;
-  const uint32_t ago = (nowMs - thenMs) / 1000;
-  moment.utcSeconds = now.utcSeconds > ago ? now.utcSeconds - ago : 0;
-  moment.hasPosition = true;
-  moment.position = where;
-  return moment;
-}
-}  // namespace
-
 void TripRecorder::update(uint32_t nowMs, const MotionTracker& motion, const Moment& now, bool enabled) {
   const MotionDiagnostics& seen = motion.diagnostics();
   const bool departed = seen.departures != departures_;

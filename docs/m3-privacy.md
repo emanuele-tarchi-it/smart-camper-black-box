@@ -210,6 +210,37 @@ riga     = E1;1;KgSDhoMCJB2KGO_f229R3EvbvAsAHM6ncIMRzM3KXGwcSUfuputB7zad3qdl-YSr
 
 È prevista un'app Android. **Su iPhone servirebbe un lettore diverso**, da progettare con lo stesso formato.
 
+## Riaprire un diario di prova da Windows
+
+`tools/diary_reference.py` controlla che le righe scritte dal M5Stack si aprano con il codice. **Solo con diari di prova:** le parole
+passano da un computer. Lo strumento non usa la rete, non salva il codice e non scrive sulla microSD. Senza `--show` non mostra il contenuto.
+
+Serve [PyNaCl](https://pynacl.readthedocs.io/), che contiene già libsodium: si installa nell'ambiente Python della
+[guida Windows](m1-hardware-test-windows.md), senza altri programmi. Versioni e impronte sono bloccate in `tools/requirements-diary.txt`.
+In PowerShell:
+
+```powershell
+cd C:\vanlibre\scbb
+..\venv\Scripts\python -m pip install --only-binary :all: -r tools\requirements-diary.txt
+..\venv\Scripts\python tools\diary_reference.py --self-test
+```
+
+Devono comparire dieci righe `ok`. Poi, con la microSD nel computer:
+
+```powershell
+$sd = Get-PSDrive -PSProvider FileSystem | Where-Object { Test-Path "$($_.Root)scbb\*.dia" } | Select-Object -First 1
+..\venv\Scripts\python tools\diary_reference.py "$($sd.Root)scbb"
+```
+
+Chiede le 12 parole una alla volta, senza mostrarle, e sceglie da solo il file di quel codice. Esito atteso, con `X` maggiore di zero:
+
+```text
+righe aperte X, rovinate o estranee 0, numeri mancanti 0
+```
+
+Con `X` uguale a zero il diario è ancora vuoto e la prova non dice nulla: registra un rifornimento e ripeti. Dopo la prova, prima di un
+diario vero, attivane uno nuovo.
+
 ## Tempi e memoria
 
 Stime, **da misurare sul Core Basic**: il log scrive `controllo del file in N ms` e `operazione in N ms`.
@@ -224,7 +255,7 @@ Esiti e limiti: [prova su hardware](m3-hardware-results.md).
 - [ ] Il QR si fotografa e si legge; le 12 parole coincidono.
 - [x] Riavvio: registra da solo, `DIARIO CIFRATO`, senza chiedere nulla.
 - [x] Aprendo il file al computer si vedono solo l'intestazione e righe `E1;`.
-- [ ] `tools/diary_reference.py` apre tutte le righe con il codice. **Con un diario di prova**, poi se ne attiva uno nuovo.
+- [x] `tools/diary_reference.py` apre tutte le righe con il codice. **Con un diario di prova**, poi se ne attiva uno nuovo.
 - [ ] Rifornimento, spegnimento, "Completa l'ultimo".
 - [ ] Togliere la scheda, rimetterla, usarne una vuota.
 - [ ] Tempi e memoria libera minima nel log.

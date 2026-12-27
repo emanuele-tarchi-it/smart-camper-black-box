@@ -756,7 +756,7 @@ void test_buttons_refuel_and_complete_after_a_reboot() {
     d.vault.activate(kEntropy);
     Panel p(d);
     p.menu.start();
-    TEST_ASSERT_EQUAL_UINT32(3, look(p.menu).lineCount);  // nulla da completare
+    TEST_ASSERT_EQUAL_UINT32(4, look(p.menu).lineCount);  // nulla da completare
     p.pick("Rifornimento adesso");
     title(look(p.menu), "RIFORNIMENTO SALVATO");
   }
@@ -862,6 +862,29 @@ void test_buttons_lost_code_starts_a_new_diary() {
   TEST_ASSERT_EQUAL_UINT32(2, card.files.size());
 }
 
+void test_buttons_manual_refuel_and_stations() {
+  FakeCard card;
+  FakeStore store;
+  Device d(card, store);
+  d.vault.activate(kEntropy);
+  Panel p(d);
+  p.menu.start();
+  p.pick("Distributori");
+  TEST_ASSERT_FALSE(p.menu.open());
+  TEST_ASSERT_TRUE(p.menu.takeStationsRequest());
+  TEST_ASSERT_FALSE(p.menu.takeStationsRequest());
+  TEST_ASSERT_FALSE(p.menu.takeManualRefuel());
+  p.menu.start();
+  p.pick("Rifornimento adesso");
+  TEST_ASSERT_TRUE(p.menu.takeManualRefuel());
+  TEST_ASSERT_FALSE(p.menu.takeManualRefuel());
+  p.menu.start();
+  TEST_ASSERT_EQUAL_UINT32(MenuView::kLines, look(p.menu).lineCount);  // il menu piu' lungo ci sta
+  card.present = false;
+  p.pick("Rifornimento adesso");
+  TEST_ASSERT_FALSE(p.menu.takeManualRefuel());
+}
+
 int main() {
   if (!cryptoReady()) return 1;
   UNITY_BEGIN();
@@ -892,5 +915,6 @@ int main() {
   RUN_TEST(test_buttons_second_refuel_leaves_the_first_to_the_companion);
   RUN_TEST(test_buttons_when_suspended);
   RUN_TEST(test_buttons_lost_code_starts_a_new_diary);
+  RUN_TEST(test_buttons_manual_refuel_and_stations);
   return UNITY_END();
 }

@@ -74,6 +74,8 @@ class Vault : public DiarySink {
   // viene scritto. Il codice non viene conservato in nessuna forma. Se fallisce
   // non lascia ne' il file nuovo ne' un diario attivo; quello di prima resta.
   bool activate(const uint8_t (&entropy)[kEntropySize]);
+  // Diari attivati da quando e' acceso: distingue un diario nuovo dal precedente.
+  uint32_t activations() const { return activations_; }
   ActivationStep failedStep() const { return failed_; }  // None = riuscita
   void onActivationStep(StepReport report) { report_ = report; }
   // Il proprietario sceglie di proseguire dopo una perdita; resta annotato.
@@ -105,6 +107,7 @@ class Vault : public DiarySink {
   char name_[24];
   uint32_t good_, bad_, lastInFile_, nextNumber_, pending_;
   bool tailDirty_;  // il file finisce a meta' riga
+  uint32_t activations_;
   ActivationStep failed_;
   StepReport report_;
 };

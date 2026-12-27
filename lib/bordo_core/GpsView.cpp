@@ -43,6 +43,17 @@ void formatLocalTime(char* out, size_t size, uint32_t utcSeconds, bool automatic
   snprintf(out, size, "%02u:%02u %s", minutes / 60, minutes % 60, local.summer ? "legale" : "solare");
 }
 
+void formatClock(char* out, size_t size, uint32_t utcSeconds, bool automaticSummerTime) {
+  const unsigned minutes = static_cast<unsigned>(italianTime(utcSeconds, automaticSummerTime).seconds / 60 % 1440);
+  snprintf(out, size, "%02u:%02u", minutes / 60, minutes % 60);
+}
+
+void formatDate(char* out, size_t size, uint32_t utcSeconds, bool automaticSummerTime) {
+  int year, month, day;
+  calendarDay(italianTime(utcSeconds, automaticSummerTime).seconds, year, month, day);
+  snprintf(out, size, "%02d/%02d/%04d", day, month, year);
+}
+
 const char* motionName(Motion motion) {
   switch (motion) {
     case Motion::Parked: return "FERMO";

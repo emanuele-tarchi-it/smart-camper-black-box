@@ -9,6 +9,8 @@
 #include "DiaryMenu.h"
 #include "Display.h"
 #include "Notices.h"
+#include "RefuelPrompt.h"
+#include "StationFinder.h"
 
 static void save(lgfx::LGFX_Sprite& screen, const std::string& path) {
   FILE* file = fopen(path.c_str(), "wb");
@@ -90,6 +92,34 @@ struct MemoryKeys : public KeyStore {
     return true;
   }
 };
+
+// Una scheda senza il file dei distributori.
+struct NoStations : public StationSource {
+  bool open() override { return false; }
+  void close() override {}
+  uint32_t size() override { return 0; }
+  bool read(uint32_t, uint8_t*, size_t) override { return false; }
+};
+
+// Un viaggio inventato fino a una sosta: la domanda si apre con le regole vere.
+static void stopAtStation(RefuelPrompt& prompt) {
+  MotionTracker motion;
+  double metres = 0;
+  for (uint32_t second = 0; second < 600; ++second) {
+    const bool driving = second < 300;
+    const int32_t speed = !driving ? 0 : second < 10 ? static_cast<int32_t>(second) * 2000 : 20000;
+    metres += speed / 1000.0;
+    const MotionTracker::Sample sample = {second * 1000, true, {0, static_cast<int32_t>(metres * 90)}, speed, 9, 120};
+    motion.update(sample);
+    RefuelPrompt::Input in = {};
+    in.nowMs = sample.timeMs;
+    in.now.utcSeconds = 1782036672u;
+    in.now.hasPosition = true;
+    in.now.position = sample.position;
+    in.stationMetres = 10;
+    prompt.update(motion, in);
+  }
+}
 
 int main(int argc, char** argv) {
   const std::string out = argc > 1 ? argv[1] : ".";
@@ -298,6 +328,21 @@ int main(int argc, char** argv) {
     setup.start();
     display.renderSetup(setup);
     save(screen, out + "/z-non-trovato-menu.ppm");
+  }
+  {
+    const char kSource[] = "(c) OpenStreetMap contributors ODbL openstreetmap.org/copyright";
+    RefuelPrompt prompt;
+    stopAtStation(prompt);
+    s.basicMs = 901000;
+    s.basic.protection = 1u << 1;
+    display.renderQuestion(prompt, kSource, s, true, 901000);
+    save(screen, out + "/m4-domanda.ppm");
+    s.basic.protection = 0;
+    NoStations none;
+    StationFinder stations(none);
+    stations.check();
+    display.renderStations(stations, true);
+    save(screen, out + "/m4-elenco-assente.ppm");
   }
   NumberEditor editor;
   editor.begin(287654, 6, 0);

@@ -30,6 +30,7 @@ Vault::Vault(CardStore& card, KeyStore& store)
       nextNumber_(1),
       pending_(0),
       tailDirty_(false),
+      activations_(0),
       failed_(ActivationStep::None),
       report_(nullptr) {}
 
@@ -179,6 +180,7 @@ bool Vault::activate(const uint8_t (&entropy)[kEntropySize]) {
   }
   // Da qui il diario e' attivo: nessun passaggio puo' piu' fallire, altrimenti si
   // direbbe che il codice non vale mentre le chiavi sono salvate.
+  ++activations_;
   keys_ = keys;
   memcpy(name_, name, sizeof(name_));
   pending_ = good_ = bad_ = lastInFile_ = 0;

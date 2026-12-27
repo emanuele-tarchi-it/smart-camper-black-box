@@ -159,6 +159,78 @@ void Display::renderClock(const GpsView& gps) {
   gfx_.endWrite();
 }
 
+// La licenza ODbL chiede di indicare la fonte dove si usano i dati.
+void Display::drawAttribution(uint8_t id, int y, const char* attribution) {
+  char lines[2][40];
+  splitAttribution(attribution, lines[0], lines[1]);
+  for (int i = 0; i < 2; ++i) {
+    field(static_cast<uint8_t>(id + i), 160, y + i * 17, 316, &fonts::DejaVu12, lgfx::top_center, kWhite, kBlack, lines[i]);
+  }
+}
+
+void Display::renderQuestion(const RefuelPrompt& prompt, const char* attribution, const BmsSnapshot& s,
+                             bool automaticSummerTime, uint32_t nowMs) {
+  const uint32_t utc = prompt.questionMoment().utcSeconds;
+  char text[40];
+  char clock[8];
+  char date[12];
+  gfx_.startWrite();
+  useLayout(Layout::Question);
+  field(kFirstBody, 160, 8, 316, &fonts::DejaVu18, lgfx::top_center, kCyan, kBlack,
+        prompt.isReminder() ? "TE LO RICORDO" : "DISTRIBUTORE VICINO");
+  field(kFirstBody + 1, 160, 40, 316, &fonts::DejaVu24, lgfx::top_center, kWhite, kBlack, "Hai fatto");
+  field(kFirstBody + 2, 160, 70, 316, &fonts::DejaVu24, lgfx::top_center, kWhite, kBlack, "rifornimento?");
+  if (utc == 0) {
+    snprintf(text, sizeof(text), prompt.isReminder() ? "In una sosta precedente" : "In questa sosta");
+  } else {
+    formatClock(clock, sizeof(clock), utc, automaticSummerTime);
+    formatDate(date, sizeof(date), utc, automaticSummerTime);
+    if (prompt.isReminder()) {
+      snprintf(text, sizeof(text), "Sosta del %.5s, %s", date, clock);
+    } else {
+      snprintf(text, sizeof(text), "Sosta delle %s", clock);
+    }
+  }
+  field(kFirstBody + 3, 160, 108, 316, &fonts::DejaVu18, lgfx::top_center, kAmber, kBlack, text);
+  drawAttribution(kFirstBody + 4, 143, attribution);
+  if (s.hasBasic) drawNotice(s, nowMs - s.basicMs > config::kStaleMs, nowMs);
+  drawFooter("NO", "SI", "DOPO");
+  gfx_.endWrite();
+}
+
+void Display::renderStations(const StationFinder& stations, bool automaticSummerTime) {
+  const bool ready = stations.state() == StationFile::Ready;
+  const bool damaged = stations.state() == StationFile::Damaged;
+  char text[40];
+  char date[12];
+  gfx_.startWrite();
+  useLayout(Layout::Stations);
+  field(kFirstBody, 160, 8, 316, &fonts::DejaVu18, lgfx::top_center, kCyan, kBlack, "DISTRIBUTORI");
+  if (ready) {
+    snprintf(text, sizeof(text), "%lu in elenco", static_cast<unsigned long>(stations.stationCount()));
+  } else {
+    snprintf(text, sizeof(text), damaged ? "Elenco rovinato" : "Elenco non trovato");
+  }
+  field(kFirstBody + 1, 160, 46, 316, &fonts::DejaVu24, lgfx::top_center, ready ? kWhite : kAmber, kBlack, text);
+  if (ready) {
+    formatDate(date, sizeof(date), stations.createdUtc(), automaticSummerTime);
+    snprintf(text, sizeof(text), "Dati del %s", date);
+  } else {
+    snprintf(text, sizeof(text), "Nessuna domanda alle soste.");
+  }
+  field(kFirstBody + 2, 160, 88, 316, &fonts::DejaVu18, lgfx::top_center, kWhite, kBlack, text);
+  if (ready) {
+    drawAttribution(kFirstBody + 3, 128, stations.attribution());
+  } else {
+    field(kFirstBody + 3, 160, 120, 316, &fonts::DejaVu18, lgfx::top_center, kWhite, kBlack, "Il resto funziona. A mano:");
+    field(kFirstBody + 4, 160, 146, 316, &fonts::DejaVu18, lgfx::top_center, kWhite, kBlack, "Rifornimento adesso");
+  }
+  field(kFirstBody + 5, 160, 184, 316, &fonts::DejaVu12, lgfx::top_center, kGrey, kBlack,
+        ready ? "Licenza: distributori-licenza.txt" : "Si prepara dal computer");
+  drawFooter("", "OK", "");
+  gfx_.endWrite();
+}
+
 void Display::drawHeader(const StatusView& view, bool hasData, uint32_t dataMs, uint32_t nowMs) {
   const uint16_t color = view.health == Health::Good ? kGreen : view.health == Health::Bad ? kRed : kAmber;
   const uint16_t ink = color == kRed ? kWhite : kBlack;

@@ -8,7 +8,9 @@
 #include "DiaryMenu.h"
 #include "GpsView.h"
 #include "NumberEditor.h"
+#include "RefuelPrompt.h"
 #include "SetupMenu.h"
+#include "StationFinder.h"
 
 enum class Page : uint8_t { Battery, Cells, Gps, Diary };
 const uint8_t kPageCount = 4;
@@ -27,10 +29,15 @@ class Display {
   void renderEditor(const char* title, const char* unit, const char* hint, const NumberEditor& editor);
   // Impostazione dell'ora legale, con l'ora che ne risulta.
   void renderClock(const GpsView& gps);
+  // "Hai fatto rifornimento?", con la fonte dei dati e gli avvisi della batteria.
+  void renderQuestion(const RefuelPrompt& prompt, const char* attribution, const BmsSnapshot& snapshot,
+                      bool automaticSummerTime, uint32_t nowMs);
+  // Stato, data, fonte e licenza del file dei distributori.
+  void renderStations(const StationFinder& stations, bool automaticSummerTime);
   void fatal(const char* message);
 
  private:
-  enum class Layout : uint8_t { None, Status, Battery, Cells, GpsOff, Gps, Diary, Menu, Editor, Qr, Words, Clock };
+  enum class Layout : uint8_t { None, Status, Battery, Cells, GpsOff, Gps, Diary, Menu, Editor, Qr, Words, Clock, Question, Stations };
   static const uint8_t kFieldCount = 20;
   struct Field {
     char text[40];
@@ -44,6 +51,7 @@ class Display {
   void drawFooter(const char* a, const char* b, const char* c);
   void drawDiary(const Vault& vault);
   void drawGps(const GpsView& gps, uint32_t nowMs);
+  void drawAttribution(uint8_t id, int y, const char* attribution);
   void drawNotice(const BmsSnapshot& s, bool stale, uint32_t nowMs);
   void drawStatus(const BmsSnapshot& s);
   void drawBattery(const BmsSnapshot& s, bool stale);

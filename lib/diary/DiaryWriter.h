@@ -26,6 +26,9 @@ struct Moment {
   uint32_t odometerMetres;  // stimato; 0 = sconosciuto
 };
 
+// Lo stesso fatto, riportato a quando e dove e' iniziato davvero.
+Moment backdated(const Moment& now, uint32_t nowMs, uint32_t thenMs, const GeoPoint& where);
+
 struct RefuelDetails {
   uint32_t centilitres;     // 0 = non ancora inserito
   uint32_t costCents;       // 0 = non ancora inserito

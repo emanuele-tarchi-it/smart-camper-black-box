@@ -9,5 +9,8 @@ struct LocalTime {
   bool summer;       // ora legale
 };
 
+// Giorno del calendario di un orario in secondi dal 1970.
+void calendarDay(uint32_t seconds, int& year, int& month, int& day);
+
 // automatic = false: sempre ora solare, UTC+1.
 LocalTime italianTime(uint32_t utcSeconds, bool automatic);

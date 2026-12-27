@@ -1,7 +1,7 @@
 // Quando chiedere "Hai fatto rifornimento?" e quando tacere.
 // Le soste le decide MotionTracker, lo stesso stato di odometro e diario: qui non
 // ci sono regole sulla velocita'.
-// PROTOTIPO: il firmware non lo usa ancora. Regole: docs/m4-fuel-stations.md
+// Regole: docs/m4-fuel-stations.md
 #pragma once
 #include <stdint.h>
 
@@ -14,6 +14,7 @@ struct PromptSettings {
   double awayMetres;        // quanto allontanarsi per considerare chiusa la sosta
   double quietMetres;       // dopo un "si'", strada da fare prima di richiedere
   uint8_t maxReminders;     // quante volte ripresentare un "dopo"
+  uint32_t maxAskMs;        // senza risposta: vale "dopo" e lo schermo torna libero
 };
 extern const PromptSettings kDefaultPromptSettings;
 
@@ -32,6 +33,8 @@ class RefuelPrompt {
   explicit RefuelPrompt(const PromptSettings& settings = kDefaultPromptSettings);
   // Da chiamare a ogni giro, dopo MotionTracker.
   void update(const MotionTracker& motion, const Input& input);
+  // Vero se il prossimo update() usera' stationMetres: solo allora serve cercare.
+  bool needsStation(const MotionTracker& motion, const Input& input) const;
   // Vero se c'e' una domanda da mostrare. Mai in movimento, nemmeno possibile.
   bool asking() const { return open_ && !moving_; }
   bool isReminder() const { return reminder_; }
@@ -49,6 +52,7 @@ class RefuelPrompt {
   bool handled_;            // sosta gia' trattata
   GeoPoint handledAt_;
   bool open_;
+  uint32_t openedMs_;
   bool reminder_;
   Moment question_;
   bool deferred_;

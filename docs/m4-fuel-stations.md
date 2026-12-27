@@ -1,7 +1,11 @@
 # M4: "Hai fatto rifornimento?"
 
-**Stato: prototipo della logica e programma per preparare il file dei distributori, provati con dati inventati. Il firmware non li usa
-ancora, nulla è stato provato su hardware e nel repository non c'è alcun database di distributori.**
+**Stato, 27 dicembre 2026:**
+
+- **Convertitore: provato davvero** su Windows, con lo scaricamento reale di Italia, San Marino e Vaticano.
+- **Firmware: scritto e compilato, provato solo con i test su PC.** Lettura della microSD, domanda e schermate **non sono ancora state
+  provate su un M5Stack**, né ferme né in viaggio.
+- Nel repository non c'è alcun database di distributori.
 
 ## Idea
 
@@ -53,6 +57,8 @@ Interi little-endian.
 | 92 | 8 × celle | id della cella, indice del primo distributore; in ordine di id |
 | poi | 4 × distributori | scarto di latitudine e longitudine nella cella, 16 bit ciascuno, in ordine |
 
+Il firmware rifiuta un file oltre 2 MB: controllarlo tutto bloccherebbe troppo a lungo i pulsanti. Sono più di 400.000 distributori.
+
 Le celle sono di 0,1 gradi, id = riga × 3600 + colonna, con riga = (latitudine + 90) × 10 e colonna = (longitudine + 180) × 10, per difetto. Lo
 scarto è la parte restante × 65536. CRC32 è quello di zip. La precisione è circa 17 cm. Nome, marca e prezzi non ci sono:
 non servono alla domanda e invecchiano subito.
@@ -73,15 +79,45 @@ confrontano byte per byte.
 00800080
 ```
 
+## Nel firmware
+
+Serve un [diario attivo](m3-trip-diary.md) e l'ambiente con il GPS, `m5stack-core-gps`. Senza diario la domanda non compare e il file non
+viene letto.
+
+- **All'avvio** il file viene controllato per intero. Nel log: `DISTR`, stato, numero di distributori, durata. Mai posizioni o esiti.
+- **A ogni sosta** si cerca una volta sola, dopo tre minuti. Il file resta aperto solo per la ricerca. Se nel frattempo la microSD è stata
+  cambiata, il file nuovo viene prima ricontrollato per intero.
+- **Solo lettura:** il firmware non scrive mai `distributori.scbf`.
+
+| Domanda | |
+|---|---|
+| `NO` / `SI` / `DOPO` | pulsanti sinistro, centrale, destro. Per un secondo dopo la comparsa non rispondono: chi stava premendo per altro non risponde per sbaglio |
+| Sullo schermo | ora della sosta, attribuzione dei dati, avvisi della batteria |
+| Con un menu aperto | aspetta che si chiuda |
+| Senza risposta | dopo 30 minuti vale "dopo" e tornano le pagine normali |
+| `SI` ma la microSD non salva | `NON SALVATO`, e vale "dopo" |
+
+`DIARIO` → `MENU` → `Distributori` mostra quanti sono, la data dei dati, l'attribuzione e dove trovare la licenza. Aprendola il file viene
+ricontrollato.
+
+| Se il file | Schermata `Distributori` | Il resto |
+|---|---|---|
+| manca, o manca la microSD | `Elenco non trovato` | funziona; "Rifornimento adesso" resta nel menu |
+| è rovinato, troppo grande o illeggibile | `Elenco rovinato` | come sopra |
+| torna a posto | si riprende da soli alla sosta successiva, o aprendo `Distributori` | |
+
+Senza microSD il diario non registra nulla, quindi nemmeno un rifornimento a mano: è la regola di M3.
+
 ## Quando chiedere
 
-**Le soste le decide `MotionTracker`**, lo stesso stato di [odometro e diario](m2-gps-odometer.md#fermo-o-in-viaggio). Il prototipo non ha
+**Le soste le decide `MotionTracker`**, lo stesso stato di [odometro e diario](m2-gps-odometer.md#fermo-o-in-viaggio). La domanda non ha
 soglie di velocità proprie: prima ne aveva, e un solo picco del GPS oltre 3 km/h azzerava l'attesa. In
 [una notte alla finestra](m2-hardware-results.md#notte-intera-con-la-correzione) i picchi sono stati 139.
 
 - La sosta comincia a `haltMs()` e il distributore si cerca da `haltPoint()`: picchi e deriva non spostano né l'ora né il punto.
 - In `POSSIBILE PARTENZA` la domanda si nasconde; in `IN VIAGGIO` vale "dopo".
 - Una domanda nuova si apre solo con il segnale GPS presente: senza, il camper potrebbe essere ripartito.
+- Un diario nuovo parte da zero: le soste di prima dell'attivazione non si chiedono.
 - Acceso da fermo non chiede nulla finché non ha viaggiato: non sa quando è cominciata la sosta.
 
 | Regola | Valore proposto | Evita |
@@ -98,7 +134,7 @@ soglie di velocità proprie: prima ne aveva, e un solo picco del GPS oltre 3 km/
 | Sì | rifornimento da completare, con l'ora di inizio sosta |
 | No | silenzio fino alla sosta successiva |
 | Ricordamelo dopo | ripropone alla prossima sosta normale, al massimo due volte |
-| Nessuna, e si riparte | come "dopo" |
+| Nessuna, e si riparte o passano 30 minuti | come "dopo" |
 
 Se ne rimandi due, viene ricordata la più recente. L'altra può restare nel diario solo come sosta: il M5Stack non rilegge il
 diario, quindi trasformarla in rifornimento spetta alla futura app (M5).
@@ -111,7 +147,10 @@ diario, quindi trasformarla in rifornimento spetta alla futura app (M5).
 - Nei piazzali molto grandi il punto sulla mappa può distare più di 80 m dalla pompa.
 - Un bar accanto a un distributore è indistinguibile da un rifornimento: per questo si chiede e non si registra da soli.
 - Alcuni distributori per barche sono segnati come gli altri. I dati di OpenStreetMap possono mancare o essere vecchi.
-- Le domande rimandate non sopravvivono ancora allo spegnimento.
+- Le domande rimandate non sopravvivono allo spegnimento, per scelta: conservarle vorrebbe dire tenere ora e luogo in chiaro nella memoria
+  interna. Il rifornimento già salvato e da completare invece resta: se ne conserva solo il numero di riga.
+- Dopo uno spegnimento si perde anche il silenzio di 20 km che segue un "sì".
+- Controllo e ricerca bloccano per poco i pulsanti: i tempi vanno misurati sul M5Stack.
 
 ## Preparare la microSD
 
@@ -140,8 +179,9 @@ Il M5Stack non scarica nulla.
 **Che cosa viene tenuto:** gli oggetti `amenity=fuel`. Sono esclusi quelli con `access`, `motor_vehicle` o `motorcar` uguale a `private` o
 `no`. Di un'area si usa il centro. Se un distributore è disegnato due volte restano due punti: per la domanda non cambia nulla.
 
-**Stato:** provato con dati inventati, su Windows e Linux in CI. **Lo scaricamento vero e un campione di distributori conosciuti non sono
-ancora stati verificati.**
+**Stato: provato davvero** il 27 dicembre 2026 su Windows, con `IT SM VA`: 22.724 distributori, `distributori.scbf` di 114.444 byte sulla
+microSD, licenza accanto, diario già presente intatto. In CI gira con dati inventati, su Windows e Linux. **Il confronto con un campione di
+distributori conosciuti non risulta ancora fatto.**
 
 ## Licenza dei dati
 
@@ -152,7 +192,7 @@ codice. Il file per la microSD è un database derivato.
 |---|---|
 | Lo prepari per te | nessun obbligo di pubblicarlo |
 | Lo dai ad altri, anche dentro un kit | attribuzione, stessa licenza ODbL e offerta del database in forma leggibile da un programma: consegna i due file insieme |
-| Quando il display userà i dati | mostrare l'attribuzione che è nel file |
+| Il display usa i dati | l'attribuzione che è nel file compare **nella domanda stessa** e nella schermata `Distributori` |
 
 Per questo l'attribuzione è **dentro** il file, che senza viene rifiutato, e il testo della licenza lo accompagna. **Nel repository non ci sono
 dati di OpenStreetMap**, solo un file di prova inventato. Fonti: [copyright di OpenStreetMap](https://www.openstreetmap.org/copyright),
@@ -163,6 +203,33 @@ la licenza va riletta.
 ## Passi per completarla
 
 1. ~~Scelta della fonte~~: OpenStreetMap. 
-2. ~~Programma di conversione~~: scritto. Da verificare scaricamento vero e un campione di distributori conosciuti.
-3. Lettura da microSD, domanda e attribuzione sul display.
+2. ~~Programma di conversione~~: scritto e provato con lo scaricamento vero. Resta un campione di distributori conosciuti.
+3. ~~Lettura da microSD, domanda e attribuzione sul display~~: scritte. Da provare sul M5Stack, come qui sotto.
 4. Prove su strada e taratura delle soglie.
+
+## Da verificare sul M5Stack
+
+Da fermi, con un **diario di prova**. Caricamento, in PowerShell, con la propria porta al posto di `COM3`:
+
+```powershell
+cd C:\vanlibre\scbb
+$env:PLATFORMIO_CORE_DIR = "C:\vanlibre\pio"
+..\venv\Scripts\pio run -e m5stack-core-gps -t upload --upload-port COM3
+..\venv\Scripts\pio device monitor -p COM3 -b 115200
+```
+
+- [ ] All'avvio il log dice `DISTR` `file pronto; distributori 22724`. Annotare i millisecondi del controllo e l'heap libero dopo un'ora.
+- [ ] `DIARIO` → `MENU` → `Distributori`: numero, data, attribuzione e licenza leggibili, nulla tagliato.
+- [ ] "Rifornimento adesso" salva come prima e batteria, GPS e odometro funzionano.
+- [ ] Dal computer, rinominare il file: `Elenco non trovato`, il rifornimento a mano salva ancora.
+- [ ] Una **copia** accorciata al posto del file: `Elenco rovinato`, il resto funziona. Poi rimettere quello buono.
+- [ ] microSD tolta e rimessa ad apparecchio acceso: nessun riavvio.
+
+In viaggio, con l'apparecchio **acceso senza interruzioni** e guardando lo schermo solo da fermi:
+
+- [ ] Sosta di oltre tre minuti a un distributore: compare la domanda. `SI`, poi `DIARIO 1`.
+- [ ] Spegnere e riaccendere: `DIARIO 1` è ancora lì e "Completa l'ultimo" funziona.
+- [ ] Sosta lontano da distributori, semafori e code: nessuna domanda.
+- [ ] `NO`, `DOPO` e ripartenza senza rispondere si comportano come in tabella.
+
+Il log non contiene posizioni, ma racconta orari e soste: non pubblicarlo.

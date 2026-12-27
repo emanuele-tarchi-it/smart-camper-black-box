@@ -5,7 +5,7 @@
 
 DiaryMenu::DiaryMenu(Vault& vault, DiaryWriter& diary)
     : vault_(vault), diary_(diary), screen_(Screen::Closed), selected_(0), details_(), editor_(), newDiary_(false),
-      message_() {}
+      manualRefuel_(false), stations_(false), message_() {}
 
 void DiaryMenu::go(Screen screen) {
   screen_ = screen;
@@ -30,6 +30,7 @@ size_t DiaryMenu::buildItems(Item (&items)[kMaxItems]) const {
   size_t count = 0;
   items[count++] = Item::RefuelNow;
   if (vault_.pendingRefuel() != 0) items[count++] = Item::Complete;
+  items[count++] = Item::Stations;
   items[count++] = Item::NewDiary;
   items[count++] = Item::Exit;
   return count;
@@ -39,6 +40,18 @@ size_t DiaryMenu::choices() const {
   Item items[kMaxItems];
   if (screen_ == Screen::Main) return buildItems(items);
   return screen_ == Screen::AskOdometer || screen_ == Screen::FullTank ? 2 : 0;
+}
+
+bool DiaryMenu::saveRefuel(const Moment& when) {
+  const bool older = vault_.pendingRefuel() != 0;
+  const uint32_t number = diary_.addRefuel(when);
+  if (number == 0) {
+    message("NON SALVATO", "Controlla la microSD.");
+    return false;
+  }
+  vault_.setPendingRefuel(number);
+  message("RIFORNIMENTO SALVATO", "Litri e costo quando vuoi.", older ? "Quello prima: con l'app." : "");
+  return true;
 }
 
 void DiaryMenu::pressA() {
@@ -69,22 +82,16 @@ void DiaryMenu::pressB(const Moment& now) {
       Item items[kMaxItems];
       const size_t count = buildItems(items);
       switch (items[selected_ < count ? selected_ : count - 1]) {
-        case Item::RefuelNow: {
-          const bool older = vault_.pendingRefuel() != 0;
-          const uint32_t number = diary_.addRefuel(now);
-          if (number == 0) {
-            message("NON SALVATO", "Controlla la microSD.");
-          } else {
-            vault_.setPendingRefuel(number);
-            message("RIFORNIMENTO SALVATO", "Litri e costo quando vuoi.", older ? "Quello prima: con l'app." : "");
-          }
-          break;
-        }
+        case Item::RefuelNow: manualRefuel_ = saveRefuel(now); break;
         case Item::Complete:
           details_ = RefuelDetails();
           details_.fullTank = -1;
           go(Screen::Litres);
           editor_.begin(0, 5, 2);
+          break;
+        case Item::Stations:
+          stations_ = true;
+          close();
           break;
         case Item::NewDiary:
           newDiary_ = true;
@@ -145,7 +152,7 @@ void DiaryMenu::view(MenuView& v) const {
     if (screen_ == Screen::Main) {
       Item items[kMaxItems];
       buildItems(items);
-      const char* names[] = {"Rifornimento adesso", "Completa l'ultimo", "Ho perso il codice", "Esci"};
+      const char* names[] = {"Rifornimento adesso", "Completa l'ultimo", "Distributori", "Ho perso il codice", "Esci"};
       snprintf(line, size, "%s", names[static_cast<size_t>(items[i])]);
     } else if (screen_ == Screen::AskOdometer) {
       snprintf(line, size, i == 0 ? "Li scrivo ora" : "Non li so");

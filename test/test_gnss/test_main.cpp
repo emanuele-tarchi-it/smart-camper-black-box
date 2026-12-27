@@ -661,6 +661,14 @@ void test_gps_view() {
   TEST_ASSERT_EQUAL_STRING("16:05 legale", text);
   formatLocalTime(text, sizeof(text), utcToSeconds(2026, 7, 15, 14, 5, 59), false);
   TEST_ASSERT_EQUAL_STRING("15:05 solare", text);
+  formatDate(text, sizeof(text), utcToSeconds(2026, 12, 31, 23, 0, 0), true);
+  TEST_ASSERT_EQUAL_STRING("01/01/2027", text);
+  formatDate(text, sizeof(text), utcToSeconds(2028, 2, 29, 12, 0, 0), true);
+  TEST_ASSERT_EQUAL_STRING("29/02/2028", text);
+  formatDate(text, sizeof(text), utcToSeconds(2026, 1, 1, 0, 0, 0), true);
+  TEST_ASSERT_EQUAL_STRING("01/01/2026", text);
+  formatClock(text, sizeof(text), utcToSeconds(2026, 7, 15, 22, 5, 0), true);
+  TEST_ASSERT_EQUAL_STRING("00:05", text);
   formatLocalTime(text, sizeof(text), utcToSeconds(2026, 7, 15, 22, 0, 0), true);
   TEST_ASSERT_EQUAL_STRING("00:00 legale", text);
 }

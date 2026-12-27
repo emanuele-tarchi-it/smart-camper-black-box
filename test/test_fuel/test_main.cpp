@@ -11,6 +11,7 @@
 
 #include "Crc32.h"
 #include "RefuelPrompt.h"
+#include "RefuelWatch.h"
 #include "StationIndex.h"
 
 void setUp() {}
@@ -59,9 +60,14 @@ static std::string buildFile(const std::vector<GeoPoint>& stations, const char* 
   return header + body;
 }
 
-class MemorySource : public ByteSource {
+class MemorySource : public StationSource {
  public:
-  explicit MemorySource(const std::string& data) : file(data), bytesRead(0), broken(false) {}
+  explicit MemorySource(const std::string& data) : file(data), bytesRead(0), broken(false), present(true), opened(false), opens(0) {}
+  bool open() override {
+    ++opens;
+    return opened = present;
+  }
+  void close() override { opened = false; }
   uint32_t size() override { return static_cast<uint32_t>(file.size()); }
   bool read(uint32_t offset, uint8_t* out, size_t length) override {
     if (broken || offset + length > file.size()) return false;
@@ -72,6 +78,8 @@ class MemorySource : public ByteSource {
   std::string file;
   size_t bytesRead;
   bool broken;
+  bool present, opened;
+  int opens;
 };
 
 static GeoPoint point(double lat, double lon) {
@@ -468,6 +476,193 @@ void test_prompt_waits_for_the_signal() {
   TEST_ASSERT_EQUAL_UINT32(start, r.prompt.questionMoment().utcSeconds);
 }
 
+void test_prompt_unanswered_frees_the_display() {
+  Road r;
+  r.drive(5000);
+  r.stationHere();
+  r.go(200, 0);
+  TEST_ASSERT_TRUE(r.prompt.asking());
+  r.go(1700, 0);
+  TEST_ASSERT_TRUE(r.prompt.asking());  // il tempo di pagare e tornare
+  r.go(200, 0);
+  TEST_ASSERT_FALSE(r.prompt.asking());
+  TEST_ASSERT_TRUE(r.prompt.hasDeferred());  // come "dopo"
+  r.go(8 * 3600, 0);
+  TEST_ASSERT_EQUAL_INT(1, r.asked);
+}
+
+// --- File su scheda ----------------------------------------------------------------------------
+void test_finder_missing_damaged_and_back() {
+  MemorySource source(buildFile(std::vector<GeoPoint>(1, point(0, 0))));
+  StationFinder finder(source);
+  TEST_ASSERT_TRUE(finder.state() == StationFile::NotChecked);
+  source.present = false;
+  TEST_ASSERT_FALSE(finder.check());
+  TEST_ASSERT_TRUE(finder.state() == StationFile::Missing);
+  TEST_ASSERT_TRUE(finder.nearestMetres(point(0, 0), 80) < 0);
+  source.present = true;  // scheda rimessa: riprende da solo
+  TEST_ASSERT_DOUBLE_WITHIN(0.3, 0, finder.nearestMetres(point(0, 0), 80));
+  TEST_ASSERT_TRUE(finder.state() == StationFile::Ready);
+  source.broken = true;
+  TEST_ASSERT_TRUE(finder.nearestMetres(point(0, 0), 80) < 0);
+  TEST_ASSERT_TRUE(finder.state() == StationFile::Damaged);
+  TEST_ASSERT_FALSE(source.opened);  // mai lasciato aperto
+  source.broken = false;
+  TEST_ASSERT_TRUE(finder.check());
+  TEST_ASSERT_FALSE(source.opened);
+}
+
+void test_finder_never_trusts_a_damaged_file() {
+  const std::string good = buildFile(std::vector<GeoPoint>(1, point(0, 0)));
+  for (size_t i = 0; i < good.size(); ++i) {
+    MemorySource source(good);
+    source.file[i] = static_cast<char>(source.file[i] ^ 0x20);
+    StationFinder finder(source);  // senza controllo all'avvio
+    TEST_ASSERT_TRUE(finder.nearestMetres(point(0, 0), 80) < 0);
+    TEST_ASSERT_TRUE(finder.state() == StationFile::Damaged);
+    TEST_ASSERT_FALSE(source.opened);
+  }
+  MemorySource huge(good);
+  huge.file.resize(StationFinder::kMaxFileSize + 1);
+  StationFinder finder(huge);
+  TEST_ASSERT_FALSE(finder.check());
+  TEST_ASSERT_LESS_THAN_UINT32(1000, huge.bytesRead);
+}
+
+void test_finder_reads_everything_only_once() {
+  std::vector<GeoPoint> stations;
+  for (int i = 0; i < 5000; ++i) stations.push_back(point((i % 100) * 0.05, (i / 100) * 0.1));
+  MemorySource source(buildFile(stations));
+  StationFinder finder(source);
+  TEST_ASSERT_TRUE(finder.check());
+  TEST_ASSERT_GREATER_THAN_UINT32(20000, source.bytesRead);
+  source.bytesRead = 0;
+  finder.nearestMetres(point(0, 0), 80);
+  TEST_ASSERT_LESS_THAN_UINT32(2500, source.bytesRead);
+  source.file = buildFile(std::vector<GeoPoint>(5000, point(0.05, 0.05)));  // un'altra scheda
+  source.file[source.file.size() - 1] ^= 1;
+  TEST_ASSERT_TRUE(finder.nearestMetres(point(0.05, 0.05), 80) < 0);  // ricontrollata per intero
+}
+
+void test_attribution_fits_two_lines() {
+  char first[40], second[40];
+  splitAttribution("(c) OpenStreetMap contributors ODbL openstreetmap.org/copyright", first, second);
+  TEST_ASSERT_EQUAL_STRING("(c) OpenStreetMap contributors ODbL", first);
+  TEST_ASSERT_EQUAL_STRING("openstreetmap.org/copyright", second);
+  splitAttribution("Fonte", first, second);
+  TEST_ASSERT_EQUAL_STRING("Fonte", first);
+  TEST_ASSERT_EQUAL_STRING("", second);
+  splitAttribution(std::string(64, 'x').c_str(), first, second);
+  TEST_ASSERT_EQUAL_UINT32(39, strlen(first));
+  TEST_ASSERT_EQUAL_UINT32(25, strlen(second));
+}
+
+// --- Tutto insieme: MotionTracker, file e domanda ----------------------------------------------
+struct Trip {
+  MotionTracker motion;
+  StationFinder& finder;
+  RefuelWatch watch;
+  double x, driven;
+  uint32_t now, diary;
+  int asked;
+  bool was;
+  explicit Trip(StationFinder& f) : finder(f), watch(f), x(0), driven(0), now(0), diary(1), asked(0), was(false) {}
+  void sample(double shown, double kmh, bool fix = true) {
+    const MotionTracker::Sample s = {now, fix, point(0, shown / 111195.08), static_cast<int32_t>(kmh / 3.6 * 1000), 9, 120};
+    driven += motion.update(s);
+    const Moment moment = {1800000000u + now / 1000, fix, s.position, 0};
+    watch.update(now, motion, moment, driven, diary);
+    if (watch.prompt().asking() && !was) ++asked;
+    was = watch.prompt().asking();
+    now += 1000;
+  }
+  void go(int seconds, double kmh) {
+    for (int i = 0; i < seconds; ++i) sample(x += kmh / 3.6, kmh);
+  }
+  void driveTo(double target) {
+    for (int kmh = 8; kmh < 72; kmh += 8) go(1, kmh);
+    while (target - x > 20) go(1, 72);
+    x = target;
+  }
+};
+
+static std::string stationsAt(double first, double second) {
+  std::vector<GeoPoint> stations;
+  stations.push_back(point(0, first / 111195.08));
+  stations.push_back(point(0, second / 111195.08));
+  return buildFile(stations);
+}
+
+void test_watch_near_far_spikes_and_drift() {
+  MemorySource source(stationsAt(5000, 40000));
+  StationFinder finder(source);
+  Trip t(finder);
+  t.driveTo(5060);  // a 60 metri
+  for (int i = 0; i < 170; ++i) t.sample(t.x + i * 0.5, i % 20 == 19 ? 9 : 1);
+  TEST_ASSERT_EQUAL_INT(0, t.asked);
+  TEST_ASSERT_EQUAL_INT(0, source.opens);  // prima dei tre minuti la scheda non si tocca
+  for (int i = 170; i < 400; ++i) t.sample(t.x + i * 0.5, i % 20 == 19 ? 9 : 1);
+  TEST_ASSERT_EQUAL_INT(1, t.asked);
+  TEST_ASSERT_EQUAL_INT(1, source.opens);
+  t.watch.prompt().answer(Answer::No);
+  t.driveTo(20000);
+  t.go(3600, 0);  // lontano da tutto: una ricerca sola in un'ora
+  TEST_ASSERT_EQUAL_INT(1, t.asked);
+  TEST_ASSERT_EQUAL_INT(2, source.opens);
+  t.driveTo(40100);  // a 100 metri: troppo
+  t.go(600, 0);
+  TEST_ASSERT_EQUAL_INT(1, t.asked);
+}
+
+void test_watch_without_a_usable_file() {
+  MemorySource source(stationsAt(5000, 40000));
+  source.present = false;
+  StationFinder finder(source);
+  Trip t(finder);
+  t.driveTo(5000);
+  t.go(1800, 0);
+  TEST_ASSERT_EQUAL_INT(0, t.asked);
+  TEST_ASSERT_EQUAL_INT(1, source.opens);  // non insiste a ogni giro
+  t.watch.prompt().refuelSavedManually();  // a mano si puo' sempre
+  source.present = true;
+  t.driveTo(40000);
+  t.go(200, 0);
+  TEST_ASSERT_EQUAL_INT(1, t.asked);  // rimessa la scheda, riprende
+}
+
+void test_watch_after_a_reboot() {
+  MemorySource source(stationsAt(5000, 40000));
+  StationFinder finder(source);
+  Trip t(finder);  // riacceso al distributore
+  t.x = 5000;
+  t.go(3600, 0);
+  TEST_ASSERT_EQUAL_INT(0, t.asked);
+  TEST_ASSERT_EQUAL_INT(0, source.opens);
+  t.driveTo(40000);
+  t.go(200, 0);
+  TEST_ASSERT_EQUAL_INT(1, t.asked);
+}
+
+void test_watch_belongs_to_one_diary() {
+  MemorySource source(stationsAt(5000, 40000));
+  StationFinder finder(source);
+  Trip t(finder);
+  t.diary = 0;
+  t.driveTo(5000);
+  t.go(400, 0);
+  TEST_ASSERT_EQUAL_INT(0, source.opens);  // nessun diario: niente ricerche
+  t.diary = 1;  // attivato durante la sosta: quella di prima non si chiede
+  t.go(400, 0);
+  TEST_ASSERT_EQUAL_INT(0, t.asked);
+  t.driveTo(40000);
+  t.go(200, 0);
+  t.watch.prompt().answer(Answer::Later);
+  TEST_ASSERT_TRUE(t.watch.prompt().hasDeferred());
+  t.diary = 2;  // la sosta del vecchio diario non passa nel nuovo
+  t.go(1, 0);
+  TEST_ASSERT_FALSE(t.watch.prompt().hasDeferred());
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_index_matches_brute_force);
@@ -491,5 +686,14 @@ int main(int, char**) {
   RUN_TEST(test_prompt_drift_does_not_move_the_stop);
   RUN_TEST(test_prompt_silent_all_night_when_switched_on_parked);
   RUN_TEST(test_prompt_waits_for_the_signal);
+  RUN_TEST(test_prompt_unanswered_frees_the_display);
+  RUN_TEST(test_finder_missing_damaged_and_back);
+  RUN_TEST(test_finder_never_trusts_a_damaged_file);
+  RUN_TEST(test_finder_reads_everything_only_once);
+  RUN_TEST(test_attribution_fits_two_lines);
+  RUN_TEST(test_watch_near_far_spikes_and_drift);
+  RUN_TEST(test_watch_without_a_usable_file);
+  RUN_TEST(test_watch_after_a_reboot);
+  RUN_TEST(test_watch_belongs_to_one_diary);
   return UNITY_END();
 }

@@ -19,6 +19,7 @@ GIÙ, B è OK.
 |---|---|
 | Rifornimento adesso | Salva subito ora, posizione e odometro stimato. Un solo OK |
 | Completa l'ultimo | Litri, costo, chilometri del cruscotto, pieno sì o no. Compare solo se serve |
+| Distributori | Numero, data, fonte e licenza dell'elenco usato da [M4](m4-fuel-stations.md#nel-firmware) |
 | Ho perso il codice | Inizia un diario nuovo con un codice nuovo; il vecchio file resta |
 | Esci | Chiude senza salvare |
 

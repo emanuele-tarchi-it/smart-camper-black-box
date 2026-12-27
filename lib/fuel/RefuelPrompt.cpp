@@ -1,6 +1,6 @@
 #include "RefuelPrompt.h"
 
-const PromptSettings kDefaultPromptSettings = {80.0, 180000, 500.0, 20000.0, 2};
+const PromptSettings kDefaultPromptSettings = {80.0, 180000, 500.0, 20000.0, 2, 1800000};
 
 RefuelPrompt::RefuelPrompt(const PromptSettings& settings)
     : settings_(settings),
@@ -9,6 +9,7 @@ RefuelPrompt::RefuelPrompt(const PromptSettings& settings)
       handled_(false),
       handledAt_(),
       open_(false),
+      openedMs_(0),
       reminder_(false),
       question_(),
       deferred_(false),
@@ -27,6 +28,13 @@ void RefuelPrompt::defer() {
   deferred_ = reminders_ < settings_.maxReminders;
   open_ = false;
   reminder_ = false;
+}
+
+// Senza segnale il camper potrebbe essere ripartito: nessuna domanda nuova.
+bool RefuelPrompt::needsStation(const MotionTracker& motion, const Input& in) const {
+  const Motion state = motion.state();
+  if (state == Motion::Driving || state == Motion::MaybeDeparting) return false;
+  return drove_ && !open_ && !handled_ && in.now.hasPosition && in.nowMs - motion.haltMs() >= settings_.minStopMs;
 }
 
 void RefuelPrompt::update(const MotionTracker& motion, const Input& in) {
@@ -49,9 +57,8 @@ void RefuelPrompt::update(const MotionTracker& motion, const Input& in) {
   }
   // Picchi di velocita' e deriva non spostano ne' questo punto ne' haltMs().
   position_ = motion.haltPoint();
-  // Senza segnale il camper potrebbe essere ripartito: nessuna domanda nuova.
-  if (moving_ || open_ || handled_ || !in.now.hasPosition) return;
-  if (in.nowMs - motion.haltMs() < settings_.minStopMs) return;
+  if (open_ && !moving_ && in.nowMs - openedMs_ >= settings_.maxAskMs) defer();
+  if (!needsStation(motion, in)) return;
 
   const bool nearStation = in.stationMetres >= 0 && in.stationMetres <= settings_.nearMetres;
   const bool quiet = hasLastYes_ && driven_ - lastYesMetres_ < settings_.quietMetres;
@@ -67,6 +74,7 @@ void RefuelPrompt::update(const MotionTracker& motion, const Input& in) {
   } else {
     return;
   }
+  openedMs_ = in.nowMs;
   handled_ = true;
   handledAt_ = position_;
 }

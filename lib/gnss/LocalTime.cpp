@@ -20,6 +20,13 @@ int yearOf(uint32_t utcSeconds) {
 }
 }  // namespace
 
+void calendarDay(uint32_t seconds, int& year, int& month, int& day) {
+  year = yearOf(seconds);
+  month = 12;
+  while (month > 1 && seconds < utcToSeconds(year, month, 1, 0, 0, 0)) --month;
+  day = 1 + static_cast<int>((seconds - utcToSeconds(year, month, 1, 0, 0, 0)) / kDay);
+}
+
 LocalTime italianTime(uint32_t utcSeconds, bool automatic) {
   LocalTime local = {utcSeconds + kHour, false};
   if (!automatic) return local;

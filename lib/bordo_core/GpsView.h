@@ -32,6 +32,9 @@ bool gpsMoving(const GpsView& gps, uint32_t nowMs);
 // "0.50000 N", con segno trasformato in lettera.
 void formatDegrees(char* out, size_t size, int32_t valueE7, char positive, char negative);
 // "15:05 legale" oppure "14:05 solare": ora italiana.
+// "14:32" e "26/12/2026", ora italiana.
+void formatClock(char* out, size_t size, uint32_t utcSeconds, bool automaticSummerTime);
+void formatDate(char* out, size_t size, uint32_t utcSeconds, bool automaticSummerTime);
 void formatLocalTime(char* out, size_t size, uint32_t utcSeconds, bool automaticSummerTime);
 const char* motionName(Motion motion);
 // Righe per la prova hardware, senza posizione ne' odometro.

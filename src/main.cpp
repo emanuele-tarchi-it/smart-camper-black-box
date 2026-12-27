@@ -12,8 +12,10 @@
 #include "Odometer.h"
 #include "OdometerStore.h"
 #include "NvsKeyStore.h"
+#include "RefuelWatch.h"
 #include "SdCard.h"
 #include "SetupMenu.h"
+#include "StationCard.h"
 #include "TripRecorder.h"
 #include "Vault.h"
 
@@ -33,11 +35,17 @@ static DiaryWriter diary(vault);
 static TripRecorder recorder(diary);
 static DiaryMenu menu(vault, diary);
 static SetupMenu setupMenu(vault);
+static StationCard stationCard(card);
+static StationFinder stations(stationCard);
+static RefuelWatch refuelWatch(stations);
 
 static Page page = Page::Battery;
 static bool ready = false;
 static bool editing = false;
 static bool settingClock = false;
+static bool showingStations = false;
+static bool questionShown = false;
+static uint32_t questionMs = 0;  // da quando e' sullo schermo
 static bool holdingB = false;  // B premuto sulla pagina GPS, non ancora rilasciato
 static bool automaticSummerTime = true;
 static uint32_t lastPressMs = 0;
@@ -115,6 +123,44 @@ static void logVault() {
       static_cast<unsigned long>(vault.badLines()), static_cast<unsigned long>(vault.missingLines()));
 }
 
+static const char* stationsText(StationFile state) {
+  switch (state) {
+    case StationFile::NotChecked: break;
+    case StationFile::Missing: return "assente: nessuna domanda alle soste";
+    case StationFile::Damaged: return "rovinato: nessuna domanda alle soste";
+    case StationFile::Ready: return "pronto";
+  }
+  return "non controllato";
+}
+
+// Mai dove si e' cercato, ne' che cosa si e' trovato.
+static void logStations() {
+  static StationFile last = StationFile::NotChecked;
+  if (stations.state() == last) return;
+  last = stations.state();
+  LOG("DISTR", "file %s; distributori %lu", stationsText(last),
+      static_cast<unsigned long>(last == StationFile::Ready ? stations.stationCount() : 0));
+}
+
+// La domanda aspetta che si chiudano menu e inserimenti, e un diario che registra.
+static bool questionVisible() {
+  return refuelWatch.prompt().asking() && vault.recording() && !editing && !settingClock && !showingStations &&
+         !setupMenu.open() && !menu.open();
+}
+
+static void answerQuestion(bool a, bool b, bool c) {
+  RefuelPrompt& prompt = refuelWatch.prompt();
+  if (b) {
+    const Moment moment = prompt.questionMoment();
+    // Non salvato: non va perso, si richiede alla prossima sosta.
+    prompt.answer(menu.saveRefuel(moment) ? RefuelPrompt::Answer::Yes : RefuelPrompt::Answer::Later);
+  } else if (a) {
+    prompt.answer(RefuelPrompt::Answer::No);
+  } else if (c) {
+    prompt.answer(RefuelPrompt::Answer::Later);
+  }
+}
+
 static void nextBrightness() {
   brightness = (brightness + 1) % sizeof(config::kBrightness);
   M5.Display.setBrightness(config::kBrightness[brightness]);
@@ -156,12 +202,25 @@ static bool handleButtons(const GpsView& view) {
     setupMenu.close();
     return true;
   }
-  if ((editing || settingClock || menu.open()) &&
+  if ((editing || settingClock || showingStations || menu.open()) &&
       (gpsMoving(view, millis()) || millis() - lastPressMs >= config::kEditTimeoutMs)) {
-    editing = settingClock = false;
+    editing = settingClock = showingStations = false;
     menu.close();
     return true;
   }
+  if (questionVisible()) {
+    holdingB = false;
+    if (!questionShown) {
+      questionShown = true;
+      questionMs = millis();
+      return true;
+    }
+    if ((!a && !b && !c) || millis() - questionMs < config::kQuestionGuardMs) return false;
+    lastPressMs = millis();
+    answerQuestion(a, b, c);
+    return true;
+  }
+  questionShown = false;
   if (a || c || gpsMoving(view, millis())) holdingB = false;
   if (handleGpsButton()) return true;
   if (!a && !b && !c) return false;
@@ -178,6 +237,10 @@ static bool handleButtons(const GpsView& view) {
       saveAutomaticSummerTime(automaticSummerTime);
     }
     if (b) settingClock = false;
+    return true;
+  }
+  if (showingStations) {
+    if (b) showingStations = false;
     return true;
   }
   if (setupMenu.open()) {
@@ -198,7 +261,13 @@ static bool handleButtons(const GpsView& view) {
       menu.pressB(currentMoment(view));
       if (millis() - start >= 20) LOG("DIARI", "operazione in %lu ms", millis() - start);
     }
+    if (menu.takeManualRefuel()) refuelWatch.prompt().refuelSavedManually();
     if (menu.takeNewDiaryRequest()) setupMenu.startNewDiary();
+    if (menu.takeStationsRequest()) {
+      stations.check();
+      showingStations = true;
+      lastPressMs = millis();
+    }
     return true;
   }
   if (b && page == Page::Diary) {
@@ -237,6 +306,13 @@ void setup() {
   vault.onActivationStep(logActivationStep);
   vault.begin();
   LOG("DIARI", "controllo del file in %lu ms", millis() - start);
+  // Senza diario non si chiede nulla: il file non serve e la scheda non si tocca.
+  if (vault.configured()) {
+    const uint32_t stationsStart = millis();
+    stations.check();
+    logStations();
+    LOG("DISTR", "controllo del file in %lu ms", millis() - stationsStart);
+  }
   gps.begin();
   ready = bms.begin();
   if (!ready) {
@@ -257,6 +333,9 @@ void loop() {
     logVault();
     // Prima dell'attivazione partenze e soste non vengono annotate, nemmeno dopo.
     recorder.update(millis(), gps.motion(), currentMoment(view), vault.configured());
+    refuelWatch.update(millis(), gps.motion(), currentMoment(view), sessionMetres,
+                       vault.configured() ? vault.activations() + 1 : 0);
+    logStations();
     if (handleButtons(view) || millis() - lastDrawMs >= config::kUiPeriodMs) {
       const BmsSnapshot snapshot = bms.snapshot();
       lastDrawMs = millis();
@@ -264,6 +343,10 @@ void loop() {
         display.renderEditor("Contachilometri del cruscotto", "km", "Solo da fermo. Solo chilometri interi.", editor);
       } else if (settingClock) {
         display.renderClock(view);
+      } else if (showingStations) {
+        display.renderStations(stations, automaticSummerTime);
+      } else if (questionVisible()) {
+        display.renderQuestion(refuelWatch.prompt(), stations.attribution(), snapshot, automaticSummerTime, lastDrawMs);
       } else if (setupMenu.open()) {
         display.renderSetup(setupMenu);
       } else if (menu.open()) {

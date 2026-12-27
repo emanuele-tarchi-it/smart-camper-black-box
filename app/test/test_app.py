@@ -488,6 +488,9 @@ def main():
         for test, (seconds, error) in zip(wanted, pool.map(run, wanted)):
             failed += bool(error)
             print("ERRORE" if error else "ok    ", f"{test.__name__} ({seconds:.1f} s)", error)
+            if error and os.environ.get("GITHUB_ACTIONS"):  # leggibile nella pagina della PR, senza aprire il log
+                message = error[-1500:].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+                print(f"::error title={test.__name__} su {engine}::{message}")
     print("tutto a posto" if not failed else f"{failed} prove fallite")
     return 1 if failed else 0
 

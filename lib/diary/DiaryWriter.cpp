@@ -70,3 +70,12 @@ uint32_t DiaryWriter::completeRefuel(uint32_t refuel, const RefuelDetails& d) {
   }
   return write(body);
 }
+
+Moment backdated(const Moment& now, uint32_t nowMs, uint32_t thenMs, const GeoPoint& where) {
+  Moment moment = now;
+  const uint32_t ago = (nowMs - thenMs) / 1000;
+  moment.utcSeconds = now.utcSeconds > ago ? now.utcSeconds - ago : 0;
+  moment.hasPosition = true;
+  moment.position = where;
+  return moment;
+}

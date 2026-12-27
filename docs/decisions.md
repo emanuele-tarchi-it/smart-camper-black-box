@@ -20,15 +20,8 @@ Emanuele usa il modulo che aveva già: M5Stack Module GPS M003 con NEO-M8N, GPIO
 **Raccomandazione: C**, ma dopo qualche settimana di uso reale con A. Le soste restano nel file con ora e durata: i dati
 raccolti prima si potranno riorganizzare.
 
-## 3. Da dove prendere i distributori
+## 3. Da dove prendere i distributori: decisa
 
-**Provvisorio:** nessun database, nessuna domanda automatica.
-
-| Opzione | Pro | Contro e rischi |
-|---|---|---|
-| A. OpenStreetMap | tutta Europa, un solo formato | licenza ODbL da rispettare se distribuisci il file |
-| B. Anagrafica MIMIT | dati ufficiali, licenza IODL 2.0 | solo Italia, coordinate da verificare |
-| C. Nessuno | niente da mantenere | i rifornimenti si segnano solo a mano |
-
-**Raccomandazione: A** se viaggi anche all'estero, **B** se resti in Italia.
+Emanuele ha scelto **OpenStreetMap**, 27 dicembre 2026: copre tutta Europa con un solo formato. Restano gli obblighi della licenza ODbL.
+Alternative scartate: anagrafica MIMIT, solo Italia; nessun database, solo rifornimenti a mano.
 Dettagli in [m4-fuel-stations.md](m4-fuel-stations.md).

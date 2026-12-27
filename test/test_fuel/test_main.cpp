@@ -179,35 +179,52 @@ void test_index_empty() {
 typedef RefuelPrompt::Answer Answer;
 typedef RefuelPrompt::Action Action;
 
+// Un M5Stack in viaggio: MotionTracker vero, un punto GPS al secondo.
 struct Road {
+  MotionTracker motion;
   RefuelPrompt prompt;
   double x;  // metri verso est
   uint32_t now;
+  double driven;
   std::vector<double> stations;
   int asked;
   bool wasAsking;
-  Road() : x(0), now(0), asked(0), wasAsking(false) {}
-  void go(uint32_t seconds, double kmh, bool fresh = true) {
-    for (uint32_t i = 0; i < seconds; ++i, now += 1000) {
+  Road() : x(0), now(0), driven(0), asked(0), wasAsking(false) {}
+  // Punto indicato dal GPS: puo' essere diverso da quello vero.
+  void sample(double shownX, double shownKmh, bool fix = true, uint8_t satellites = 9, uint16_t hdop = 120) {
+    const MotionTracker::Sample s = {now, fix, point(0, shownX / 111195.08), static_cast<int32_t>(shownKmh / 3.6 * 1000),
+                                     satellites, hdop};
+    driven += motion.update(s);
+    RefuelPrompt::Input in = {};
+    in.nowMs = now;
+    in.now.utcSeconds = 1800000000u + now / 1000;
+    in.now.hasPosition = fix;
+    in.now.position = s.position;
+    in.stationMetres = -1;
+    const double halt = motion.haltPoint().lonE7 / 1e7 * 111195.08;
+    for (double station : stations) {
+      const double d = fabs(station - halt);
+      if (d <= 1000 && (in.stationMetres < 0 || d < in.stationMetres)) in.stationMetres = d;
+    }
+    in.drivenMetres = driven;
+    prompt.update(motion, in);
+    if (prompt.asking() && !wasAsking) ++asked;
+    wasAsking = prompt.asking();
+    now += 1000;
+  }
+  void go(uint32_t seconds, double kmh, bool fix = true) {
+    for (uint32_t i = 0; i < seconds; ++i) {
       x += kmh / 3.6;
-      RefuelPrompt::Input in = {};
-      in.nowMs = now;
-      in.gpsFresh = fresh;
-      in.speedMmS = static_cast<int32_t>(kmh / 3.6 * 1000);
-      in.position = point(0, x / 111195.08);
-      in.stationMetres = -1;
-      for (double s : stations) {
-        const double d = fabs(s - x);
-        if (d <= 1000 && (in.stationMetres < 0 || d < in.stationMetres)) in.stationMetres = d;
-      }
-      in.odometerMetres = x;
-      in.moment.utcSeconds = 1800000000u + now / 1000;
-      prompt.update(in);
-      if (prompt.asking() && !wasAsking) ++asked;
-      wasAsking = prompt.asking();
+      sample(x, kmh, fix);
     }
   }
-  void drive(double metres) { go(static_cast<uint32_t>(metres / 20), 72); }
+  void speedUp() {
+    for (int kmh = 8; kmh < 72; kmh += 8) go(1, kmh);
+  }
+  void drive(double metres) {
+    speedUp();
+    go(static_cast<uint32_t>(metres / 20), 72);
+  }
   void stationHere() { stations.push_back(x); }
 };
 
@@ -253,7 +270,7 @@ void test_prompt_no_stays_no_until_leaving() {
   r.stationHere();
   r.go(200, 0);
   TEST_ASSERT_TRUE(r.prompt.answer(Answer::No) == Action::None);
-  r.go(30, 5);  // spostato di 40 metri nel piazzale
+  r.go(30, 6);  // spostato di 50 metri nel piazzale
   r.go(3600, 0);
   TEST_ASSERT_EQUAL_INT(1, r.asked);
   r.drive(6000);
@@ -318,8 +335,12 @@ void test_prompt_leaving_without_answer_means_later_and_hides() {
   r.drive(5000);
   r.stationHere();
   r.go(200, 0);
-  r.go(5, 40);
+  TEST_ASSERT_TRUE(r.prompt.asking());
+  r.go(4, 6);
+  r.speedUp();
   TEST_ASSERT_FALSE(r.prompt.asking());  // mai domande in marcia
+  TEST_ASSERT_TRUE(r.prompt.answer(Answer::Yes) == Action::None);  // e nemmeno risposte
+  r.go(20, 72);
   TEST_ASSERT_TRUE(r.prompt.hasDeferred());
 }
 
@@ -367,6 +388,59 @@ void test_prompt_without_gps_does_nothing() {
   TEST_ASSERT_TRUE(r.prompt.answer(Answer::Yes) == Action::None);
 }
 
+// --- Errori del GPS, da fermi ----------------------------------------------------------------
+// Il vecchio prototipo azzerava l'attesa a ogni punto oltre 3 km/h.
+void test_prompt_speed_spikes_do_not_restart_the_wait() {
+  Road r;
+  r.drive(5000);
+  r.stationHere();
+  const uint32_t start = 1800000000u + r.now / 1000;
+  for (int i = 0; i < 200; ++i) r.sample(r.x, i % 20 == 19 ? 9 : 1);  // un picco ogni 20 secondi
+  TEST_ASSERT_EQUAL_INT(1, r.asked);
+  TEST_ASSERT_TRUE(r.prompt.asking());
+  TEST_ASSERT_EQUAL_UINT32(start, r.prompt.questionMoment().utcSeconds);
+  for (int i = 0; i < 600; ++i) r.sample(r.x, i % 20 == 19 ? 9 : 1);  // e non la chiudono
+  TEST_ASSERT_TRUE(r.prompt.asking());
+  TEST_ASSERT_EQUAL_INT(1, r.asked);
+}
+
+void test_prompt_drift_does_not_move_the_stop() {
+  Road r;
+  r.drive(5000);
+  r.stationHere();
+  r.stations.push_back(r.x + 3000);
+  for (int i = 0; i < 200; ++i) r.sample(r.x + i * 0.8, 1);  // scivola di 160 metri
+  TEST_ASSERT_TRUE(r.prompt.asking());  // conta dove ci si e' fermati
+  TEST_ASSERT_INT_WITHIN(2000, point(0, r.x / 111195.08).lonE7, r.prompt.questionMoment().position.lonE7);
+  r.prompt.answer(Answer::No);
+  for (int i = 0; i < 1000; ++i) r.sample(r.x + 160 + i * 0.6, 1);  // oltre 500: non e' ripartito
+  TEST_ASSERT_EQUAL_INT(1, r.asked);
+}
+
+// Come la notte alla finestra: acceso da fermo, picchi, deriva e segnale debole.
+void test_prompt_silent_all_night_when_switched_on_parked() {
+  Road r;
+  r.stationHere();
+  for (int i = 0; i < 8 * 3600; ++i) {
+    r.sample(r.x + 80 * sin(i / 900.0), i % 200 == 0 ? 8 : 1, i % 7 != 0, i % 500 < 250 ? 4 : 7, 250);
+  }
+  TEST_ASSERT_EQUAL_INT(0, r.asked);
+  TEST_ASSERT_TRUE(r.motion.diagnostics().departures == 0);
+}
+
+void test_prompt_waits_for_the_signal() {
+  Road r;
+  r.drive(5000);
+  r.stationHere();
+  const uint32_t start = 1800000000u + r.now / 1000;
+  r.go(30, 0);
+  r.go(400, 0, false);  // tettoia: potrebbe anche essere ripartito
+  TEST_ASSERT_EQUAL_INT(0, r.asked);
+  r.go(3, 0);
+  TEST_ASSERT_TRUE(r.prompt.asking());
+  TEST_ASSERT_EQUAL_UINT32(start, r.prompt.questionMoment().utcSeconds);
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_index_matches_brute_force);
@@ -385,5 +459,9 @@ int main(int, char**) {
   RUN_TEST(test_prompt_deferred_and_new_question_stay_separate);
   RUN_TEST(test_prompt_manual_refuel_silences_the_question);
   RUN_TEST(test_prompt_without_gps_does_nothing);
+  RUN_TEST(test_prompt_speed_spikes_do_not_restart_the_wait);
+  RUN_TEST(test_prompt_drift_does_not_move_the_stop);
+  RUN_TEST(test_prompt_silent_all_night_when_switched_on_parked);
+  RUN_TEST(test_prompt_waits_for_the_signal);
   return UNITY_END();
 }

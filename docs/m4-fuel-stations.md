@@ -18,11 +18,11 @@ Quando il camper si ferma accanto a un distributore, SCBB fa una domanda. Con "s
 | Contro | copertura variabile, obblighi ODbL da rispettare con cura | coordinate dichiarate dai gestori, da verificare; all'estero non serve | nessuna domanda automatica: resta "Rifornimento adesso" di M3 |
 | Rischio | distribuire il file senza rispettare la licenza | il file contiene anche dati dei gestori: vanno scartati, servono solo le coordinate | dimenticare i rifornimenti |
 
-**Raccomandazione: A**, tenendo il file dei distributori **separato** dal firmware, con licenza e attribuzione proprie, e
-partendo da un estratto dei soli Paesi che servono. Prima di pubblicarlo la licenza va riletta con attenzione: questa è
+**Scelta di Emanuele, 27 dicembre 2026: A, OpenStreetMap.** Il file dei distributori resta **separato** dal firmware, con licenza e attribuzione
+proprie, partendo da un estratto dei soli Paesi che servono. Prima di pubblicarlo la licenza va riletta con attenzione: questa è
 una sintesi, non un parere legale.
 
-La scelta spetta a Emanuele: [decisions.md](decisions.md).
+Alternative e motivi: [decisions.md](decisions.md).
 
 ## Dimensioni stimate
 
@@ -62,10 +62,19 @@ distributori legge meno di 2,5 KB su circa 160.
 
 ## Quando chiedere
 
+**Le soste le decide `MotionTracker`**, lo stesso stato di [odometro e diario](m2-gps-odometer.md#fermo-o-in-viaggio). Il prototipo non ha
+soglie di velocità proprie: prima ne aveva, e un solo picco del GPS oltre 3 km/h azzerava l'attesa. In
+[una notte alla finestra](m2-hardware-results.md#notte-intera-con-la-correzione) i picchi sono stati 139.
+
+- La sosta comincia a `haltMs()` e il distributore si cerca da `haltPoint()`: picchi e deriva non spostano né l'ora né il punto.
+- In `POSSIBILE PARTENZA` la domanda si nasconde; in `IN VIAGGIO` vale "dopo".
+- Una domanda nuova si apre solo con il segnale GPS presente: senza, il camper potrebbe essere ripartito.
+- Acceso da fermo non chiede nulla finché non ha viaggiato: non sa quando è cominciata la sosta.
+
 | Regola | Valore proposto | Evita |
 |---|---|---|
 | Distanza dal distributore | 80 m | soste nelle vicinanze |
-| Sosta minima | 3 minuti | semafori e code; ogni ripartenza azzera il conto |
+| Sosta minima | 3 minuti | semafori e code; ogni ripartenza confermata azzera il conto |
 | Una domanda per sosta | finché non ci si allontana di 500 m | insistenza, notte accanto a un distributore |
 | Silenzio dopo un "sì" | 20 km | doppioni |
 | Rifornimento già inserito a mano | nessuna domanda | doppioni |
@@ -84,6 +93,8 @@ diario, quindi trasformarla in rifornimento spetta alla futura app (M5).
 ## Limiti noti
 
 - Le soglie non sono mai state provate su strada.
+- Se il M5Stack si spegne con il motore, riaccendendolo al distributore non chiede: serve un'alimentazione continua.
+- Sotto una tettoia senza segnale la domanda arriva solo quando il segnale torna.
 - Nei piazzali molto grandi il punto sulla mappa può distare più di 80 m dalla pompa.
 - Un bar accanto a un distributore è indistinguibile da un rifornimento: per questo si chiede e non si registra da soli.
 - Le domande rimandate non sopravvivono ancora allo spegnimento.
@@ -91,11 +102,11 @@ diario, quindi trasformarla in rifornimento spetta alla futura app (M5).
 ## Aggiornamento dei dati
 
 Proposta: un programma sul computer scarica i dati, tiene le sole coordinate e scrive un file nuovo da copiare sulla
-microSD, a mano, una o due volte l'anno. Il M5Stack non scarica nulla. Il programma va scritto dopo la scelta della fonte.
+microSD, a mano, una o due volte l'anno. Il M5Stack non scarica nulla. Il programma è ancora da scrivere.
 
 ## Passi per completarla
 
-1. Scelta della fonte e verifica della licenza.
-2. Programma di conversione, con controllo su un campione di distributori conosciuti.
+1. ~~Scelta della fonte~~: OpenStreetMap. Resta la verifica della licenza prima di distribuire il file.
+2. Programma di conversione da OpenStreetMap, con controllo su un campione di distributori conosciuti.
 3. Lettura da microSD e domanda sul display.
 4. Prove su strada e taratura delle soglie.

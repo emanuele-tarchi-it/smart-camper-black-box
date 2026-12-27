@@ -9,8 +9,8 @@ M2 e M3 solo da fermo. Esiti e limiti: [M1](m1-hardware-results.md), [M1b](m1b-h
 | **M1** Batteria sul display | in `main`, PR n. 1 unita | sì | sì | **sì**, 23/12/2026, con i limiti indicati |
 | **M1b** Robustezza BMS | in `main`, PR n. 4 unita | sì | sì | **sì**, 25/12/2026, avvisi di protezione non osservati |
 | **M2** GPS e odometro | in `main`, PR n. 5, correzione della deriva n. 13 e ora italiana n. 14 unite | sì | sì | **solo da fermo**, 25-27/12/2026, un Module GPS NEO-M8N, notte intera compresa; guida, gallerie e ora legale no |
-| **M3** Diario cifrato in sola scrittura e rifornimenti | in `main`, PR n. 6 unita | sì | sì | **solo da fermo**, 27/12/2026: attivazione, riavvio, scrittura cifrata e ripartenza dopo una microSD formattata, con diari di prova; viaggi reali e rilettura con il codice no |
-| **M4** Distributori | solo prototipo della logica nella PR n. 7, non nel firmware | sì | non applicabile | no |
+| **M3** Diario cifrato in sola scrittura e rifornimenti | in `main`, PR n. 6 unita | sì | sì | **solo da fermo**, 27/12/2026: attivazione, riavvio, scrittura cifrata e ripartenza dopo una microSD formattata, con diari di prova; riaperto sul PC con il codice; viaggi reali no |
+| **M4** Distributori | prototipo della logica e convertitore da OpenStreetMap nella PR n. 7, non nel firmware | sì | non applicabile | no |
 | **M5** App per leggere, completare ed esportare | non iniziata | | | no |
 
 Le scelte ancora aperte sono in [decisions.md](decisions.md).

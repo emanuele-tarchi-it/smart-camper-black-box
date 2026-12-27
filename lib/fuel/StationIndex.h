@@ -1,6 +1,6 @@
 // Ricerca del distributore piu' vicino in un file offline compatto.
 // PROTOTIPO: nessun dato reale e' incluso e il firmware non lo usa ancora.
-// Formato e fonti possibili: docs/m4-fuel-stations.md
+// Il file lo scrive tools/fuel_stations.py. Formato: docs/m4-fuel-stations.md
 #pragma once
 #include <stddef.h>
 #include <stdint.h>

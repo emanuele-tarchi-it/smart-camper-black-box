@@ -5,3 +5,4 @@ __pycache__/
 *.log
 *.bin
 *.dia
+*.scbf

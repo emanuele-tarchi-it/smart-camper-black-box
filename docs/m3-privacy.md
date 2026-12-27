@@ -255,7 +255,7 @@ Esiti e limiti: [prova su hardware](m3-hardware-results.md).
 - [ ] Il QR si fotografa e si legge; le 12 parole coincidono.
 - [x] Riavvio: registra da solo, `DIARIO CIFRATO`, senza chiedere nulla.
 - [x] Aprendo il file al computer si vedono solo l'intestazione e righe `E1;`.
-- [ ] `tools/diary_reference.py` apre tutte le righe con il codice. **Con un diario di prova**, poi se ne attiva uno nuovo.
+- [x] `tools/diary_reference.py` apre tutte le righe con il codice. **Con un diario di prova**, poi se ne attiva uno nuovo.
 - [ ] Rifornimento, spegnimento, "Completa l'ultimo".
 - [ ] Togliere la scheda, rimetterla, usarne una vuota.
 - [ ] Tempi e memoria libera minima nel log.

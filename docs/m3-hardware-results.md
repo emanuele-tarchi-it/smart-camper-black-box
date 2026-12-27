@@ -46,11 +46,21 @@ La dimensione corrisponde al formato: 23 byte di intestazione e due righe da 285
 
 Formattando la scheda il diario di prova precedente è andato perso, come previsto: SCBB non ne conserva una copia.
 
+## Riapertura con il codice
+
+**Superata**, 27 dicembre 2026, da Emanuele Tarchi, su Windows, con lo strumento del commit `0218095`: è la prima volta che un file scritto
+dal M5Stack viene riaperto.
+
+| Prova | Risultato |
+|---|---|
+| Installazione e `--self-test` | dieci righe `ok`, nessun errore |
+| Diario di prova, con le 12 parole dell'ultima attivazione, senza `--show` | righe aperte **2**, rovinate o estranee **0**, numeri mancanti **0** |
+
+Quel codice è passato da un computer: **prima di un diario vero va attivato un diario nuovo, con un codice nuovo.** Il contenuto delle righe
+non è stato guardato. [Come si ripete](m3-privacy.md#riaprire-un-diario-di-prova-da-windows).
+
 ## Non ancora provato
 
-- **Riaprire le righe con il codice. Nessun file scritto dal M5Stack è ancora stato riaperto.** Si è visto che è illeggibile senza codice;
-  che si apra con quello giusto lo dicono solo i test nativi. Serve una prova con `tools/diary_reference.py`, su un **diario di prova**,
-  prima di qualsiasi diario vero: [come si fa da Windows](m3-privacy.md#riaprire-un-diario-di-prova-da-windows).
 - Partenze, soste e fine viaggio reali; guida, gallerie, garage. Non bloccano lo sviluppo.
 - "Completa l'ultimo" dopo uno spegnimento.
 - microSD tolta e rimessa, scambiata con un'altra o piena; corrente tolta durante un salvataggio.

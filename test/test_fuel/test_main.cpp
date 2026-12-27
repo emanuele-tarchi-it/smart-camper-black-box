@@ -1,5 +1,6 @@
 // Distributori e percorsi INVENTATI, in mezzo all'oceano vicino a 0 N 0 E.
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unity.h>
 
@@ -173,6 +174,32 @@ void test_index_empty() {
   StationIndex index(source);
   TEST_ASSERT_TRUE(index.open());
   TEST_ASSERT_TRUE(index.nearestMetres(point(0, 0), 100) < 0);
+}
+
+// File di prova pubblicato in docs/m4-fuel-stations.md, scritto da tools/fuel_stations.py:
+// il programma per PC e il firmware devono intendersi. Se cambia, cambia il formato.
+void test_index_reads_the_published_file() {
+  const char kHex[] =
+      "5343424601000000030000000400000000d2496bc804d698286329204f70656e"
+      "5374726565744d617020636f6e7472696275746f7273204f44624c206f70656e"
+      "7374726565746d61702e6f72672f636f7079726967687400702de87530623100"
+      "0000000048773100010000006493310003000000beff4100008000809999008000800080";
+  std::string data;
+  for (size_t i = 0; i + 1 < sizeof(kHex); i += 2) {
+    data.push_back(static_cast<char>(strtol(std::string(kHex + i, 2).c_str(), nullptr, 16)));
+  }
+  MemorySource source(data);
+  StationIndex index(source);
+  TEST_ASSERT_TRUE(index.open());
+  TEST_ASSERT_TRUE(index.verifyBody());
+  TEST_ASSERT_EQUAL_UINT32(4, index.stationCount());
+  TEST_ASSERT_EQUAL_UINT32(1800000000u, index.createdUtc());
+  TEST_ASSERT_EQUAL_STRING("(c) OpenStreetMap contributors ODbL openstreetmap.org/copyright", index.attribution());
+  TEST_ASSERT_DOUBLE_WITHIN(0.3, 0, index.nearestMetres(point(0.05, 0.05), 100));
+  TEST_ASSERT_DOUBLE_WITHIN(0.3, 0, index.nearestMetres(point(0.25, -0.35), 100));
+  TEST_ASSERT_DOUBLE_WITHIN(0.5, 111.2, index.nearestMetres(point(0.051, 0.05), 1000));
+  TEST_ASSERT_TRUE(index.nearestMetres(point(0, 179.9999), 100) > 0);
+  TEST_ASSERT_TRUE(index.nearestMetres(point(0.07, 0.07), 100) < 0);  // privato: escluso
 }
 
 // --- Domanda ----------------------------------------------------------------------------------
@@ -449,6 +476,7 @@ int main(int, char**) {
   RUN_TEST(test_index_rejects_damaged_files);
   RUN_TEST(test_index_requires_attribution);
   RUN_TEST(test_index_empty);
+  RUN_TEST(test_index_reads_the_published_file);
   RUN_TEST(test_prompt_asks_after_minimum_stop_with_starting_time);
   RUN_TEST(test_prompt_silent_in_ordinary_situations);
   RUN_TEST(test_prompt_no_stays_no_until_leaving);

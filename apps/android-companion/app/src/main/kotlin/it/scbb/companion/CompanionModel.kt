@@ -68,6 +68,7 @@ class CompanionModel(private val app: Application) : AndroidViewModel(app) {
     var message by mutableStateOf<String?>(null)
     var notes by mutableStateOf<List<String>>(emptyList())
         private set
+    var exportWarned by mutableStateOf(false) // avviso "non cifrato" gia' letto per questo diario
     private var savedUntil by mutableLongStateOf(0) // ora dell'ultima correzione gia' in un file dell'utente
     val unsaved get() = diary?.fixes?.count { it.utc > savedUntil } ?: 0
 
@@ -217,6 +218,7 @@ class CompanionModel(private val app: Application) : AndroidViewModel(app) {
         keys?.wipe()
         keys = null
         diary = null
+        exportWarned = false
         notes = emptyList()
         message = null
         error = null

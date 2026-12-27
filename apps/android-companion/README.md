@@ -80,7 +80,7 @@ scelgono uno alla volta con la schermata di Android, senza accesso al resto dell
 - Nelle schermate del codice gli screenshot sono vietati. Con il diario aperto sono permessi; da Android 13 l'anteprima fra le app
   recenti è nascosta.
 - I backup automatici di Android sono disattivati.
-- **CSV, GPX e JSON non sono cifrati:** chi li riceve vede luoghi, orari e spese. L'app lo ricorda ogni volta e chiede ad Android di proporre
+- **CSV, GPX e JSON non sono cifrati:** chi li riceve vede luoghi, orari e spese. L'app lo ricorda alla prima esportazione di ogni diario aperto e chiede ad Android di proporre
   solo memorie del telefono. Un file di correzioni si può invece salvare anche su un cloud: è cifrato.
 
 Che cosa l'app **non** può garantire: Android e Java non assicurano la cancellazione della memoria; un telefono infetto o una tastiera
@@ -93,7 +93,7 @@ invadente possono leggere le parole (il QR evita di scriverle); la foto del QR r
 | Formato e chiavi | vettore pubblicato di M3 e diario scritto da un'altra implementazione, PyNaCl | un diario scritto dal tuo M5Stack |
 | Errori | ogni carattere di una riga cambiato, ogni taglio, righe mancanti, estranee, doppie e in disordine, codice sbagliato, altri file | |
 | Correzioni ed esportazioni | andata e ritorno, riaperte da Python; GPX e JSON letti da altri programmi | Excel e le app di mappe |
-| App intera | emulatori Android 9 e 15: foto del QR, parole, completamento, riapertura, scelta dei file di Android | telefoni veri |
+| App intera | emulatori Android 9 e 15: foto del QR scelta dalle immagini del telefono, parole, completamento, riapertura, scelta dei file di Android | telefoni veri |
 | **QR inquadrato dal vivo** | **sull'emulatore la schermata si apre e si chiude; la lettura è provata solo su immagini generate** | **tutto il resto** |
 
 ## Compilare

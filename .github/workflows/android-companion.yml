@@ -32,7 +32,9 @@ jobs:
       - name: Segreti e dati personali
         working-directory: .
         run: python tools/check_privacy.py
-      - run: python -m pip install -q --only-binary :all: -r ../../tools/requirements-diary.txt
+      # In blocco: ": " dentro una riga semplice rende invalido tutto il file.
+      - run: |
+          python -m pip install -q --only-binary :all: -r ../../tools/requirements-diary.txt
       - run: bash tools/ci-gradle.sh :core:test
       - name: Un'altra implementazione riapre cio' che scrive l'app
         run: |

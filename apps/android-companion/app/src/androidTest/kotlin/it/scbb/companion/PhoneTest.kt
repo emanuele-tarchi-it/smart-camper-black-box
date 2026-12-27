@@ -5,7 +5,12 @@ import android.app.Instrumentation
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.media.MediaScannerConnection
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -24,6 +29,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.regex.Pattern
 
 /**
@@ -125,6 +132,63 @@ class PhoneTest {
         find("Correzione aggiunta")
     }
 
+    private fun qr(text: String, size: Int): Bitmap {
+        val matrix = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size)
+        return Bitmap.createBitmap(IntArray(size * size) { if (matrix[it % size, it / size]) 0xFF101010.toInt() else -1 }, size, size, Bitmap.Config.ARGB_8888)
+    }
+
+    /** Come una foto: QR storto e decentrato su uno sfondo grigio, in JPEG. Senza testo, solo lo sfondo. */
+    private fun photo(name: String, text: String?): File {
+        val image = Bitmap.createBitmap(3000, 2250, Bitmap.Config.ARGB_8888)
+        Canvas(image).apply {
+            drawColor(Color.rgb(120, 116, 108))
+            rotate(8f, 1500f, 1125f)
+            text?.let { drawBitmap(qr(it, 1000), 850f, 520f, null) }
+        }
+        return File(context.getExternalFilesDir(null), name).apply { outputStream().use { image.compress(Bitmap.CompressFormat.JPEG, 75, it) } }
+    }
+
+    private fun shell(command: String) =
+        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.readBytes().decodeToString() }
+
+    /** Una foto salvata fra le immagini del telefono, scelta con la vera schermata di Android. */
+    @Test fun fotoDelQrDallaGalleria() {
+        pick("Scegli il file .dia", diary)
+        pick("Scegli la foto del QR", photo("vuota.jpg", null))
+        find("Non trovo il QR nella foto")
+        pick("Scegli la foto del QR", photo("altro.jpg", "https://example.org"))
+        find("Questo QR non è un codice di recupero SCBB")
+
+        val saved = "/sdcard/Pictures/qr-scbb.jpg"
+        try {
+            shell("mkdir -p /sdcard/Pictures")
+            shell("cp ${photo("qr-scbb.jpg", "SCBB1 $code").path} $saved")
+            val scanned = CountDownLatch(1)
+            MediaScannerConnection.scanFile(context, arrayOf(saved), arrayOf("image/jpeg")) { _, _ -> scanned.countDown() }
+            scanned.await(10, TimeUnit.SECONDS)
+            tap("Scegli la foto del QR")
+            val item = device.wait(Until.findObject(By.textContains("qr-scbb")), 15_000)
+            shot("9-galleria-android")
+            assertTrue("La foto non compare:\n${visible()}", item != null)
+            item.click()
+            find("Codice letto dal QR")
+            tap("Apri il diario")
+            find("Diario f3894d01")
+        } finally {
+            shell("rm -f $saved")
+            context.getExternalFilesDir(null)?.listFiles()?.forEach { it.delete() }
+        }
+        // Nell'area dell'app non resta ne' la foto ne' il codice.
+        val left = listOf(context.filesDir, context.cacheDir, context.noBackupFilesDir)
+            .flatMap { dir -> dir.walk().onEnter { it != folder && it.name != "shots" }.filter { it.isFile } }
+        for (file in left) {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.path, bounds)
+            assertTrue("immagine rimasta: ${file.name}", bounds.outWidth <= 0)
+            assertFalse("codice rimasto: ${file.name}", file.readBytes().decodeToString().contains(code))
+        }
+    }
+
     @Test fun giroCompleto() {
         // Errori spiegati, senza aprire nulla.
         tap("Apri il diario")
@@ -138,11 +202,8 @@ class PhoneTest {
         typeWords("")
 
         // La foto del QR.
-        val size = 700
-        val matrix = QRCodeWriter().encode("SCBB1 $code", BarcodeFormat.QR_CODE, size, size)
         val photo = File(folder, "qr.png")
-        Bitmap.createBitmap(IntArray(size * size) { if (matrix[it % size, it / size]) 0xFF101010.toInt() else -1 }, size, size, Bitmap.Config.ARGB_8888)
-            .let { bitmap -> photo.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        photo.outputStream().use { qr("SCBB1 $code", 700).compress(Bitmap.CompressFormat.PNG, 100, it) }
         pick("Scegli la foto del QR", photo)
         find("Codice letto dal QR")
         tap("Apri il diario")
@@ -180,9 +241,12 @@ class PhoneTest {
         shot("5-file")
         for ((button, start) in listOf("Rifornimenti, per Excel" to "\uFEFFriga;", "Viaggi e soste" to "\uFEFFviaggio;", "Punti per le mappe" to "<?xml", "Tutto (JSON)" to "{\n")) {
             val out = File(folder, "export-${start.length}")
-            tap(button)
-            find("File leggibile da chiunque")
-            pick("Crea il file", out)
+            // L'avviso compare una volta sola per diario aperto.
+            if (start.endsWith("riga;")) {
+                tap(button)
+                find("File leggibile da chiunque")
+                pick("Crea il file", out)
+            } else pick(button, out)
             find("File salvato e ricontrollato")
             assertTrue(button, out.readText().startsWith(start))
             device.findObject(By.text("Viaggi")).click()

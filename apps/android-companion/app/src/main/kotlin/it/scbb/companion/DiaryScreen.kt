@@ -100,7 +100,7 @@ fun DiaryScreen(model: CompanionModel) {
                 when (tab) {
                     Tab.Trips -> trips(diary)
                     Tab.Refuels -> refuels(diary, model)
-                    Tab.Files -> item { FilesPage(diary, model.busy, save) { addFixes.launch(arrayOf("*/*")) } }
+                    Tab.Files -> item { FilesPage(diary, model, save) { addFixes.launch(arrayOf("*/*")) } }
                 }
                 item { Text("") }
             }
@@ -259,11 +259,13 @@ private fun Field(label: String, value: String, keyboard: KeyboardType, onChange
 
 // --- File ---
 @Composable
-private fun FilesPage(diary: OpenDiary, busy: Boolean, save: (Output) -> Unit, addFixes: () -> Unit) {
+private fun FilesPage(diary: OpenDiary, model: CompanionModel, save: (Output) -> Unit, addFixes: () -> Unit) {
+    val busy = model.busy
     var asking by remember { mutableStateOf<Output?>(null) }
     asking?.let { output ->
         Confirm(
-            "File leggibile da chiunque", "Questo file non è cifrato: chi lo riceve vede luoghi, orari e spese. Crearlo?", "Crea il file", { save(output) },
+            "File leggibile da chiunque", "Questo file non è cifrato: chi lo riceve vede luoghi, orari e spese. Crearlo?", "Crea il file",
+            { model.exportWarned = true; save(output) },
         ) { asking = null }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -280,7 +282,7 @@ private fun FilesPage(diary: OpenDiary, busy: Boolean, save: (Output) -> Unit, a
             for ((output, text) in listOf(
                 Output.REFUELS to "Rifornimenti, per Excel (CSV)", Output.TRIPS to "Viaggi e soste, per Excel (CSV)",
                 Output.GPX to "Punti per le mappe (GPX)", Output.JSON to "Tutto (JSON)",
-            )) BigButton(text, enabled = !busy) { asking = output }
+            )) BigButton(text, enabled = !busy) { if (model.exportWarned) save(output) else asking = output }
             Hint("Le linee del GPX uniscono i punti annotati: non sono la strada percorsa.")
         }
     }

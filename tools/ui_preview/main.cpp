@@ -179,7 +179,8 @@ int main(int argc, char** argv) {
   g.speedMmS = 36111;
   g.satellites = 12;
   g.hdopCenti = 85;
-  g.utcSeconds = 14 * 3600 + 5 * 60;
+  g.utcSeconds = 1782036672u;  // giugno 2026: ora legale
+  g.automaticSummerTime = true;
   g.odometerSet = true;
   g.odometerMetres = 287654000.0;
   g.sessionMetres = 1234500.0;
@@ -299,5 +300,10 @@ int main(int argc, char** argv) {
   editor.nextDigit();
   display.renderEditor("Contachilometri del cruscotto", "km", "Solo da fermo. Solo chilometri interi.", editor);
   save(screen, out + "/d-odometro.ppm");
+  display.renderClock(g);
+  save(screen, out + "/d1-ora-legale.ppm");
+  g.automaticSummerTime = false;
+  display.renderClock(g);
+  save(screen, out + "/d2-ora-solare.ppm");
   return noticesFit(screen) && diagnosticsFit ? 0 : 1;
 }

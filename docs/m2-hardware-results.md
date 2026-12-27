@@ -65,14 +65,50 @@ conta quanto avrebbe pesato ciascuno dei primi due.
 | Deriva massima | 12 m |
 
 I picchi da fermi quindi esistono davvero, anche quando il display indica 0-1 km/h ogni volta che lo si guarda: la prima versione
-avrebbe aggiunto quei 16 m. `Evitati: segnale`, minuti di segnale debole e partenze non sono stati riferiti. La prova **non** dice ancora
-quale causa abbia prodotto gli 800 m.
+avrebbe aggiunto quei 16 m. `Evitati: segnale`, minuti di segnale debole e partenze non sono stati riferiti.
+
+## Notte intera con la correzione
+
+**Superata**, 27 dicembre 2026, da Emanuele Tarchi. Dispositivo fermo alla finestra per tutta la notte, contatori letti sul display la mattina.
+
+| | |
+|---|---|
+| "Da acceso" | **0,0 km** |
+| Partenze | **0** |
+| Odometro | non cresciuto |
+| `Evitati: segnale` | 2.671 m |
+| Segnale debole | 267 minuti |
+| Picchi oltre 3 km/h | 139 |
+| Deriva massima | 161 m |
+
+`Evitati: segnale` sono i metri che la prima versione avrebbe contato scambiando un segnale debole per una galleria. Questo difetto quindi
+basta da solo a spiegare una distanza come gli 800 m della prima notte. Resta la causa **più probabile**, non dimostrata: quella notte non
+c'erano contatori. `Evitati: picchi` e la durata esatta non sono stati riferiti.
+
+È **una** notte, in **un** posto con segnale spesso debole. Non dice nulla sulla marcia.
+
+## Ora italiana
+
+**Superata**, 27 dicembre 2026, da Emanuele Tarchi. Firmware del commit `ec6808e`, ambiente `m5stack-core-gps`, caricato da Windows sul
+Core Basic.
+
+| Prova | Risultato |
+|---|---|
+| Ora sul display | 11:17 `solare`, uguale al telefono |
+| B premuto a lungo sulla pagina GPS | apre "Ora legale automatica: SI" |
+| A | cambia in NO; ora invariata, come previsto in inverno; scritta "Sempre ora solare, UTC+1" |
+| Spegnimento e riaccensione | NO conservato; poi rimesso SI |
+| B premuto brevemente | ODO si apre al rilascio |
+| 30 secondi senza premere | ODO si chiude senza salvare, odometro invariato |
+
+**Non provati su hardware:** la scritta `legale`, l'ora estiva e i cambi di marzo e ottobre. Li coprono solo i test nativi.
 
 ## Non ancora provato
 
 - Velocità e distanza **in marcia**, e confronto con il cruscotto su un percorso noto.
 - Galleria o perdita lunga del segnale.
-- La correzione della deriva per una **notte intera**, e in manovre, semafori e soste reali.
+- La correzione della deriva in manovre, semafori e soste reali, e per una notte nel camper.
+- Ora legale e cambio dell'ora.
 - Altro uso prolungato.
 - Alimentazione definitiva nel camper.
 

@@ -25,10 +25,12 @@ class Display {
   void renderSetup(const SetupMenu& menu);
   // Inserimento di un numero. hint spiega che cosa si sta scrivendo.
   void renderEditor(const char* title, const char* unit, const char* hint, const NumberEditor& editor);
+  // Impostazione dell'ora legale, con l'ora che ne risulta.
+  void renderClock(const GpsView& gps);
   void fatal(const char* message);
 
  private:
-  enum class Layout : uint8_t { None, Status, Battery, Cells, GpsOff, Gps, Diary, Menu, Editor, Qr, Words };
+  enum class Layout : uint8_t { None, Status, Battery, Cells, GpsOff, Gps, Diary, Menu, Editor, Qr, Words, Clock };
   static const uint8_t kFieldCount = 20;
   struct Field {
     char text[40];

@@ -9,6 +9,7 @@
 
 #include "Crc32.h"
 #include "GpsView.h"
+#include "LocalTime.h"
 #include "MotionTracker.h"
 #include "Nmea.h"
 #include "NumberEditor.h"
@@ -133,6 +134,61 @@ void test_distance() {
 }
 
 const double kMetresPerE7 = 0.0111195080;
+
+// --- Ora italiana ------------------------------------------------------------------------
+static void localIs(uint32_t utc, uint32_t local, bool summer, bool automatic = true) {
+  const LocalTime time = italianTime(utc, automatic);
+  TEST_ASSERT_EQUAL_UINT32(local, time.seconds);
+  TEST_ASSERT_EQUAL(summer, time.summer);
+}
+
+// Date dei cambi scritte a mano, non ricavate dal codice. 2024 e 2028 sono
+// bisestili; nel 2027 e nel 2032 cade tutto agli estremi: 28 e 31.
+void test_local_time_switches_at_the_exact_second() {
+  const int days[][3] = {{2024, 31, 27}, {2025, 30, 26}, {2026, 29, 25}, {2027, 28, 31}, {2028, 26, 29},
+                         {2029, 25, 28}, {2030, 31, 27}, {2032, 28, 31}, {2096, 25, 28}, {2100, 28, 31}};
+  for (const auto& d : days) {
+    const int year = d[0];
+    // Alle 02:00 solari l'orologio passa alle 03:00.
+    localIs(utcToSeconds(year, 3, d[1], 0, 59, 59), utcToSeconds(year, 3, d[1], 1, 59, 59), false);
+    localIs(utcToSeconds(year, 3, d[1], 1, 0, 0), utcToSeconds(year, 3, d[1], 3, 0, 0), true);
+    // Alle 03:00 legali torna alle 02:00.
+    localIs(utcToSeconds(year, 10, d[2], 0, 59, 59), utcToSeconds(year, 10, d[2], 2, 59, 59), true);
+    localIs(utcToSeconds(year, 10, d[2], 1, 0, 0), utcToSeconds(year, 10, d[2], 2, 0, 0), false);
+  }
+}
+
+void test_local_time_every_day_has_one_answer() {
+  for (int year = 2024; year <= 2060; ++year) {
+    int changes = 0, summerDays = 0;
+    bool summer = false;
+    const uint32_t end = utcToSeconds(year + 1, 1, 1, 12, 0, 0);
+    for (uint32_t noon = utcToSeconds(year, 1, 1, 12, 0, 0); noon < end; noon += 86400) {
+      const bool now = italianTime(noon, true).summer;
+      changes += now != summer;
+      summerDays += now;
+      summer = now;
+    }
+    TEST_ASSERT_EQUAL(2, changes);
+    TEST_ASSERT_TRUE(summerDays == 210 || summerDays == 217);  // sempre settimane intere
+  }
+}
+
+void test_local_time_midnight_and_leap_day() {
+  localIs(utcToSeconds(2026, 12, 31, 23, 0, 0), utcToSeconds(2027, 1, 1, 0, 0, 0), false);  // capodanno in Italia
+  localIs(utcToSeconds(2026, 12, 31, 22, 59, 59), utcToSeconds(2026, 12, 31, 23, 59, 59), false);
+  localIs(utcToSeconds(2026, 6, 30, 22, 0, 0), utcToSeconds(2026, 7, 1, 0, 0, 0), true);
+  localIs(utcToSeconds(2028, 2, 28, 23, 30, 0), utcToSeconds(2028, 2, 29, 0, 30, 0), false);
+  localIs(utcToSeconds(2028, 2, 29, 23, 0, 0), utcToSeconds(2028, 3, 1, 0, 0, 0), false);
+  localIs(utcToSeconds(2027, 2, 28, 23, 0, 0), utcToSeconds(2027, 3, 1, 0, 0, 0), false);
+}
+
+void test_local_time_without_automatic_change() {
+  const uint32_t moments[] = {utcToSeconds(2026, 1, 1, 0, 0, 0),   utcToSeconds(2026, 3, 29, 0, 59, 59),
+                              utcToSeconds(2026, 3, 29, 1, 0, 0),  utcToSeconds(2026, 7, 15, 12, 0, 0),
+                              utcToSeconds(2026, 10, 25, 0, 59, 59), utcToSeconds(2026, 10, 25, 1, 0, 0)};
+  for (uint32_t utc : moments) localIs(utc, utc + 3600, false, false);
+}
 
 // Guida un camper sintetico. Rumore e segnale sono inventati, non misurati.
 struct Drive {
@@ -599,8 +655,14 @@ void test_gps_view() {
   TEST_ASSERT_EQUAL_STRING("0.50000 S", text);
   formatDegrees(text, sizeof(text), 1799999999, 'E', 'W');
   TEST_ASSERT_EQUAL_STRING("180.00000 E", text);
-  formatUtcTime(text, sizeof(text), 86400u * 3 + 14 * 3600 + 5 * 60 + 59);
-  TEST_ASSERT_EQUAL_STRING("14:05 UTC", text);
+  formatLocalTime(text, sizeof(text), utcToSeconds(2026, 1, 15, 14, 5, 59), true);
+  TEST_ASSERT_EQUAL_STRING("15:05 solare", text);
+  formatLocalTime(text, sizeof(text), utcToSeconds(2026, 7, 15, 14, 5, 59), true);
+  TEST_ASSERT_EQUAL_STRING("16:05 legale", text);
+  formatLocalTime(text, sizeof(text), utcToSeconds(2026, 7, 15, 14, 5, 59), false);
+  TEST_ASSERT_EQUAL_STRING("15:05 solare", text);
+  formatLocalTime(text, sizeof(text), utcToSeconds(2026, 7, 15, 22, 0, 0), true);
+  TEST_ASSERT_EQUAL_STRING("00:00 legale", text);
 }
 
 int main(int, char**) {
@@ -613,6 +675,10 @@ int main(int, char**) {
   RUN_TEST(test_impossible_values_are_not_a_fix);
   RUN_TEST(test_every_single_character_corruption_is_rejected);
   RUN_TEST(test_utc_seconds);
+  RUN_TEST(test_local_time_switches_at_the_exact_second);
+  RUN_TEST(test_local_time_every_day_has_one_answer);
+  RUN_TEST(test_local_time_midnight_and_leap_day);
+  RUN_TEST(test_local_time_without_automatic_change);
   RUN_TEST(test_distance);
   RUN_TEST(test_motion_straight_drive_counts_from_the_first_metres);
   RUN_TEST(test_motion_switched_on_while_driving);

@@ -2,10 +2,10 @@
 
 **Stato: la prima versione è stata [provata da fermo](m2-hardware-results.md)** su un M5Stack Core Basic, un BMS JBD e un Module GPS
 NEO-M8N, e lasciata ferma una notte contava metri inesistenti. La correzione descritta qui è coperta da test nativi e simulazione, con
-rumore inventato, e ha superato una
-[prova iniziale da fermo](m2-hardware-results.md#prova-iniziale-della-correzione). **Notte intera e marcia non sono ancora state provate.**
+rumore inventato, e ha superato
+[una notte intera da fermo](m2-hardware-results.md#notte-intera-con-la-correzione). **La marcia non è ancora stata provata.**
 
-![](img/m2-gps.png) ![](img/m2-odometro.png)
+![](img/m2-gps.png) ![](img/m2-odometro.png) ![](img/m2-ora.png)
 
 Immagini disegnate su PC con dati inventati.
 
@@ -50,6 +50,33 @@ celle, ODO sulla pagina GPS.
 
 **ODO** serve a copiare il contachilometri del cruscotto: A aumenta la cifra, C passa alla successiva, B conferma. Non si
 apre sopra i 5 km/h e si chiude da solo se ci si muove o dopo 30 secondi senza premere.
+
+## Ora italiana
+
+Il GPS fornisce data e ora UTC. Il display mostra l'**ora italiana**, con scritto `solare` o `legale`. Non serve internet.
+
+[Provata su hardware](m2-hardware-results.md#ora-italiana) il 27 dicembre 2026, con l'ora solare. L'ora legale è coperta solo da test nativi.
+
+| Periodo | Ora |
+|---|---|
+| Solare | UTC+1 |
+| Legale, dall'ultima domenica di marzo all'ultima di ottobre | UTC+2 |
+
+Il cambio avviene alle **01:00 UTC**: a marzo le 02:00 diventano le 03:00, a ottobre le 03:00 tornano le 02:00. Il M5Stack calcola da sé le
+due domeniche di ogni anno.
+
+**Ora legale automatica** è attiva all'inizio. Per cambiarla: pagina GPS, da fermi, tieni premuto B per un secondo, poi A per cambiare e B
+per uscire. Disattivata, resta sempre UTC+1. La scelta si conserva a camper spento. Con una pressione breve, B apre ODO al rilascio.
+
+**Resta in UTC** tutto ciò che non è sul display: l'ora ricevuta dal GPS, i calcoli interni e, quando ci sarà, il diario. Così un cambio
+d'ora non crea buchi o doppioni. Il log seriale non contiene ore, solo i secondi dall'accensione.
+
+Limiti:
+
+- La regola è quella europea in vigore ([direttiva 2000/84/CE](https://eur-lex.europa.eu/eli/dir/2000/84/oj)). Se la legge cambia serve un
+  firmware nuovo. Disattivando l'impostazione si ottiene solo l'ora solare fissa, **non** un'eventuale ora legale permanente.
+- L'ora resta quella italiana anche all'estero: è sbagliata, per esempio, in Portogallo, nel Regno Unito e in Grecia.
+- Senza GPS non c'è un orologio: finché non arriva l'ora, il display mostra `--:--`. Se il segnale si perde, l'ultima ora diventa grigia.
 
 ## Fermo o in viaggio
 
@@ -155,10 +182,13 @@ Dettagli e limiti: [esito della prova da fermo](m2-hardware-results.md).
 - [x] Da fermo per poco tempo: "Da acceso" resta a 0,0 km. Prima versione.
 - [ ] Velocità vicina a quella del tachimetro, che di solito segna un po' di più.
 - [x] Prova iniziale alla finestra, con la correzione: "Da acceso" 0,0 km.
-- [ ] Una notte intera alla finestra, con la correzione: "Da acceso" 0,0 km e 0 partenze. Annota gli altri contatori.
+- [x] Una notte intera alla finestra, con la correzione: "Da acceso" 0,0 km e 0 partenze.
 - [ ] Una notte nel camper.
 - [ ] Una manovra nel piazzale: nessuna partenza.
 - [ ] Semafori e una sosta di 10 minuti: lo stato torna FERMO solo nella sosta.
 - [ ] Un tragitto noto di almeno 20 km: confronto con il cruscotto.
 - [ ] Una galleria e un garage.
+- [x] Ora uguale a quella del telefono, con scritto `solare` in inverno.
+- [x] Ora legale automatica: tenere premuto B, cambiare, spegnere e riaccendere: la scelta resta. In inverno l'ora non cambia.
+- [ ] Il cambio vero di fine marzo.
 - [x] Spegnere e riaccendere: l'odometro inserito a mano viene conservato.

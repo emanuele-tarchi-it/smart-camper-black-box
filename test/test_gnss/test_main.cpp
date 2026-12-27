@@ -287,6 +287,8 @@ void test_motion_night_after_a_real_trip() {
   TEST_ASSERT_EQUAL_UINT32(1, d.diag().stops);
   TEST_ASSERT_EQUAL_UINT32(1, d.diag().departures);
   TEST_ASSERT_UINT32_WITHIN(20000, 606000, d.motion.haltMs());
+  // Il luogo della sosta e' dove ci si e' fermati, non dove porta la deriva.
+  TEST_ASSERT_DOUBLE_WITHIN(5, d.x, d.motion.haltPoint().lonE7 * kMetresPerE7);
 }
 
 void test_motion_single_spikes_while_parked() {

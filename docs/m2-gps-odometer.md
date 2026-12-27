@@ -83,8 +83,8 @@ Limiti:
 Un GPS fermo non sta mai fermo: la posizione scivola di decine di metri. Il 26 dicembre 2026, dopo una notte, la prima versione aveva
 contato circa **800 m** con il dispositivo sulla finestra. Dettagli: [prova reale](m2-hardware-results.md#notte-alla-finestra).
 
-Ora la distanza dipende da uno stato, in `lib/gnss/MotionTracker`. Lo stesso stato servirà al diario di M3, così odometro e diario non
-potranno contraddirsi.
+Ora la distanza dipende da uno stato, in `lib/gnss/MotionTracker`. Il [diario di M3](m3-trip-diary.md#viaggi-e-soste) usa lo stesso stato, così
+odometro e diario non possono contraddirsi.
 
 ```text
         3 s oltre 5 km/h

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Uso: tools/ui_preview/build.sh <cartella M5GFX> <cartella immagini>
-# Dopo "pio run" M5GFX si trova in .pio/libdeps/m5stack-core/M5GFX
+# Serve libsodium-dev. Dopo "pio run" M5GFX si trova in .pio/libdeps/m5stack-core/M5GFX
 set -eu
 root=$(cd "$(dirname "$0")/../.." && pwd)
 gfx=$1
@@ -20,5 +20,5 @@ for file in $(find "$gfx/src/lgfx/v1" -name '*.cpp' -not -path '*/platforms/*' -
   [ -f "$file" ] || continue
   n=$((n + 1)); c++ -std=gnu++17 $flags -c "$file" -o "$build/$n.o"; objects="$objects $build/$n.o"
 done
-c++ $objects -lpthread -o "$build/preview"
+c++ $objects -lsodium -lpthread -o "$build/preview"
 "$build/preview" "$out"

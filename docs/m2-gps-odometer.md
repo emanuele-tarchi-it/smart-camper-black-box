@@ -2,8 +2,8 @@
 
 **Stato: la prima versione è stata [provata da fermo](m2-hardware-results.md)** su un M5Stack Core Basic, un BMS JBD e un Module GPS
 NEO-M8N, e lasciata ferma una notte contava metri inesistenti. La correzione descritta qui è coperta da test nativi e simulazione, con
-rumore inventato, e ha superato una
-[prova iniziale da fermo](m2-hardware-results.md#prova-iniziale-della-correzione). **Notte intera e marcia non sono ancora state provate.**
+rumore inventato, e ha superato
+[una notte intera da fermo](m2-hardware-results.md#notte-intera-con-la-correzione). **La marcia non è ancora stata provata.**
 
 ![](img/m2-gps.png) ![](img/m2-odometro.png) ![](img/m2-ora.png)
 
@@ -54,6 +54,8 @@ apre sopra i 5 km/h e si chiude da solo se ci si muove o dopo 30 secondi senza p
 ## Ora italiana
 
 Il GPS fornisce data e ora UTC. Il display mostra l'**ora italiana**, con scritto `solare` o `legale`. Non serve internet.
+
+[Provata su hardware](m2-hardware-results.md#ora-italiana) il 27 dicembre 2026, con l'ora solare. L'ora legale è coperta solo da test nativi.
 
 | Periodo | Ora |
 |---|---|
@@ -180,13 +182,13 @@ Dettagli e limiti: [esito della prova da fermo](m2-hardware-results.md).
 - [x] Da fermo per poco tempo: "Da acceso" resta a 0,0 km. Prima versione.
 - [ ] Velocità vicina a quella del tachimetro, che di solito segna un po' di più.
 - [x] Prova iniziale alla finestra, con la correzione: "Da acceso" 0,0 km.
-- [ ] Una notte intera alla finestra, con la correzione: "Da acceso" 0,0 km e 0 partenze. Annota gli altri contatori.
+- [x] Una notte intera alla finestra, con la correzione: "Da acceso" 0,0 km e 0 partenze.
 - [ ] Una notte nel camper.
 - [ ] Una manovra nel piazzale: nessuna partenza.
 - [ ] Semafori e una sosta di 10 minuti: lo stato torna FERMO solo nella sosta.
 - [ ] Un tragitto noto di almeno 20 km: confronto con il cruscotto.
 - [ ] Una galleria e un garage.
-- [ ] Ora uguale a quella del telefono, con scritto `solare` in inverno.
-- [ ] Ora legale automatica: tenere premuto B, cambiare, spegnere e riaccendere: la scelta resta. In inverno l'ora non cambia.
+- [x] Ora uguale a quella del telefono, con scritto `solare` in inverno.
+- [x] Ora legale automatica: tenere premuto B, cambiare, spegnere e riaccendere: la scelta resta. In inverno l'ora non cambia.
 - [ ] Il cambio vero di fine marzo.
 - [x] Spegnere e riaccendere: l'odometro inserito a mano viene conservato.

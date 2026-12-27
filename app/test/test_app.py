@@ -413,6 +413,7 @@ def test_offline(browser):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     page = fresh(browser, f"http://localhost:{server.server_port}/")
     page.evaluate("async () => { await navigator.serviceWorker.ready; }")
+    same(page.locator("link[rel=manifest]").get_attribute("href"), "manifest.webmanifest", "installabile")
     page.reload()
     same(page.evaluate("navigator.serviceWorker.controller !== null"), True, "copia locale in uso")
     with contextlib.suppress(OSError):

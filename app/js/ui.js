@@ -448,6 +448,13 @@
     say(await deliver(`${diary.name}-${what}-${stamp()}.${extension}`, text, type) || "Esportazione annullata.");
   }));
 
+  // Per installarla serve un indirizzo web. Da file:// WebKit rifiuta il manifest con un errore.
+  if (location.protocol !== "file:") {
+    const manifest = el("link");
+    manifest.rel = "manifest";
+    manifest.href = "manifest.webmanifest";
+    document.head.append(manifest);
+  }
   // Copia per l'uso senza rete: solo dove il browser la permette (https).
   if ("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:") {
     navigator.serviceWorker.register("sw.js").catch(() => {});

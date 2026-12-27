@@ -7,6 +7,9 @@ shots="${RUNNER_TEMP:-/tmp}/shots"
 mkdir -p "$shots"
 adb install -g "$1/scbb-companion-debug.apk"
 adb install -g "$1"/*androidTest*.apk
+# "Quickstep isn't responding" dell'emulatore coprirebbe l'app. Un arresto dell'app fa comunque fallire la prova.
+adb shell settings put global hide_error_dialogs 1
+adb shell am force-stop com.android.launcher3 || true # chiude il messaggio, se c'e' gia'
 adb logcat -G 4M && adb logcat -c
 adb shell am instrument -w $app.test/androidx.test.runner.AndroidJUnitRunner | tee "$shots/risultato.txt"
 adb exec-out run-as $app tar cf - -C files shots | tar xf - -C "$shots" --strip-components=1 || true

@@ -79,7 +79,7 @@ si aggiungono dopo, con calma, magari la sera in cellula.
 | **M1b** | Allarmi sul display, riconnessione robusta, rifinitura interfaccia | 🟢 Provata su un Core Basic e un BMS JBD reale; avvisi di protezione non osservati |
 | **M2** | GPS, velocità, distanza e contachilometri stimato | 🟢 Provata da fermo con un Module GPS NEO-M8N. Correzione della deriva e ora italiana unite: superata una notte intera alla finestra. Guida, gallerie e ora legale non provate. Il GPS è attivo solo nell'ambiente `m5stack-core-gps` o indicando il pin |
 | **M3** | Diario cifrato, in sola scrittura, di viaggi, soste e rifornimenti pendenti su microSD | 🟡 Attivazione, riavvio e scrittura cifrata provati da fermo con un diario di prova. Viaggi reali non provati. L'app per leggerlo non esiste, né per Android né per iPhone |
-| **M4** | Rilevamento sosta vicino a un distributore | 🟡 In revisione, non unita. Convertitore da OpenStreetMap provato davvero; sul M5Stack provati la lettura dell’elenco e il numero sul display. **Domanda dopo una sosta su strada non ancora provata** |
+| **M4** | Rilevamento sosta vicino a un distributore | 🟡 Unita (merge PR #7 su main). Convertitore da OpenStreetMap provato davvero; sul M5Stack provati la lettura dell’elenco e il numero sul display. **Domanda dopo una sosta su strada non ancora provata** |
 | **M5** | App per leggere il diario, completare i dati ed esportarli | ⚪ Pianificata |
 
 ## Cosa fa la M1

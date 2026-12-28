@@ -32,6 +32,7 @@ from playwright.sync_api import expect, sync_playwright
 from diaries import (CODE, KEYS, OTHER_CODE, OTHER_KEYS, ROOT, STORY, T, diary, lines_of, seal, vector)
 
 import build_app  # da tools/, aggiunto da diaries.py
+import demo
 
 OUT = ROOT / "build/app"
 PAGE = (OUT / "index.html").as_uri()
@@ -402,6 +403,19 @@ def test_qr_photo(browser):
         same(page.noise, [], "console")
 
 
+def test_phone_kit(browser):
+    """La cartella della prova su telefono: gli stessi file che riceve chi la fa."""
+    with tempfile.TemporaryDirectory() as folder:
+        kit = demo.make(pathlib.Path(folder))
+        page = fresh(browser, (kit.parent / "index.html").as_uri())
+        page.set_input_files("#diary-file", kit / f"{KEYS.name}.dia")
+        page.set_input_files("#qr-file", kit / "qr-di-prova.png")
+        shows(page, "#qr-status", "Codice letto")
+        page.click("#open")
+        shows(page, "#health", "2 viaggi, 2 soste, 3 rifornimenti, 2 da completare")
+        same(page.noise, [], "console")
+
+
 # --- Installata, senza rete, e diario lungo --------------------------------------------------------
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args):
@@ -450,7 +464,7 @@ def test_long_diary(browser):
 
 TESTS = [  # le piu' lunghe per prime
     test_complete_and_reopen, test_offline, test_qr_photo, test_long_diary, test_exports, test_errors_on_screen, test_vector_and_code,
-    test_trips, test_refuels, test_damaged_files, test_amounts, test_every_byte_and_cut,
+    test_trips, test_refuels, test_damaged_files, test_amounts, test_every_byte_and_cut, test_phone_kit,
 ]
 
 

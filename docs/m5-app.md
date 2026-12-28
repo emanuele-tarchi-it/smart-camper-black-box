@@ -1,6 +1,6 @@
 # M5: app per leggere, completare ed esportare il diario
 
-**Stato, 27 dicembre 2026: provata in automatico in browser veri, con diari inventati. Non ancora provata con un diario scritto da un
+**Stato, 28 dicembre 2026: provata in automatico in browser veri, con diari inventati. Non ancora provata con un diario scritto da un
 M5Stack, né su un iPhone o un telefono Android reali. Nessun esperto di sicurezza l'ha esaminata.** Fino ad allora: solo diari di prova.
 
 ![](img/m5-app.png)
@@ -40,12 +40,16 @@ Per una prova prima di allora, con PC e iPhone sulla stessa rete Wi-Fi di casa:
 
 ```powershell
 cd C:\vanlibre\scbb
-python tools\build_app.py
-python -m http.server 8000 --directory build\app
+..\venv-app\Scripts\python app\test\demo.py
+python -m http.server 8000 --directory build\prova-telefono
 ```
 
-In Safari: `http://INDIRIZZO-DEL-PC:8000`. Windows può chiedere il permesso per la rete privata. **Solo con un diario di prova:** senza
-https, chi è sulla stessa rete potrebbe sostituire la pagina. In questo modo non si installa e non funziona senza rete. Ctrl+C la spegne.
+`demo.py` prepara l'app e, nella cartella `prova`, un diario inventato con la foto del suo QR ([ambiente](#prove-automatiche)). In Safari:
+`http://INDIRIZZO-DEL-PC:8000/prova/` per scaricare diario e foto, `http://INDIRIZZO-DEL-PC:8000` per l'app. Windows può chiedere il permesso
+per la rete privata. Ctrl+C la spegne.
+
+**Solo con un diario di prova:** senza https, chi è sulla stessa rete potrebbe sostituire la pagina. Senza https, inoltre, l'app non
+si installa, non funziona senza rete e il salvataggio diventa un normale download di Safari, non il foglio di condivisione.
 
 ## Uso
 
@@ -55,7 +59,7 @@ https, chi è sulla stessa rete potrebbe sostituire la pagina. In questo modo no
 4. **Salva il file di correzioni.** Finché non lo fai, un avviso resta in alto: chiudendo l'app le correzioni si perdono.
 5. La volta dopo scegli insieme il diario e l'ultimo file di correzioni.
 
-Su iPhone il salvataggio apre il foglio di condivisione: scegli "Salva su File". Altrove il file va nei download.
+Su iPhone, da un indirizzo https, il salvataggio apre il foglio di condivisione: scegli "Salva su File". Altrove il file va nei download.
 
 ## Perché le correzioni stanno in un file a parte
 
@@ -137,7 +141,7 @@ Che cosa l'app **non** può garantire:
 
 `app/test/test_app.py` usa un browser vero e diari creati da PyNaCl, non dal codice dell'app: vettore pubblicato, ogni byte di una riga cambiato e
 ogni taglio possibile, righe mancanti, estranee, doppie e in disordine, codice sbagliato, file di altro tipo, completamento e riapertura, esportazioni,
-foto del QR storta e sfocata, uso senza rete, nessuna richiesta di rete, nessun dato lasciato nel browser. Il file di correzioni viene riaperto con il
+file con la foto del QR, anche storta e sfocata, uso senza rete, nessuna richiesta di rete, nessun dato lasciato nel browser. Il file di correzioni viene riaperto con il
 riferimento in Python. La CI le ripete con Chromium, Firefox, WebKit (il motore di Safari) ed Edge.
 
 ```powershell
@@ -149,7 +153,8 @@ python -m venv ..\venv-app
 ## Da verificare
 
 - [ ] Un diario di prova scritto dal M5Stack si apre sul PC: stesse righe di `tools/diary_reference.py`.
-- [ ] iPhone: foto vera del QR, scelta del file, salvataggio in File, riapertura con le correzioni.
+- [ ] iPhone, dalla rete di casa: QR da una foto della galleria, scelta del file, download delle correzioni, riapertura.
+- [ ] iPhone, da https: salvataggio con il foglio di condivisione.
 - [ ] iPhone: icona nella schermata Home e apertura in modalità aereo, dopo la pubblicazione.
 - [ ] Android: `index.html` aperto dall'app File, scelta del file e scaricamento.
 - [ ] CSV in Excel e GPX in un'app di mappe.

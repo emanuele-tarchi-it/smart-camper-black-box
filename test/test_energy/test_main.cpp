@@ -159,7 +159,7 @@ void test_rest_is_written_rarely_and_alarms_soon() {
 void test_millis_rollover() {
   Bench b(0xFFFFFFFFu - 30000);
   b.run(-10000, 60000);
-  TEST_ASSERT_UINT32_WITHIN(5, 2130, b.all().outMwh());
+  TEST_ASSERT_UINT32_WITHIN(5, 2113, b.all().outMwh());  // 39 intervalli da 1,5 s a 130 W
   TEST_ASSERT_TRUE(b.meter.uptimeMs() > 0xFFFFFFFFu);
 }
 

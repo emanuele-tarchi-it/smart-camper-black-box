@@ -185,7 +185,8 @@ static void logVictron() {
   const bool due = victronListener.wanted() && millis() - lastMs >= config::kVictronLogMs;
   if (due) {
     lastMs = millis();
-    LOG("VICT", "annunci sentiti %lu, persi %lu, avvii falliti %lu", static_cast<unsigned long>(victronWatch.heard()),
+    LOG("VICT", "annunci Victron %lu dall'avvio; ultimi 30 s: %lu pacchetti radio, persi %lu, avvii falliti %lu",
+        static_cast<unsigned long>(victronWatch.heard()), static_cast<unsigned long>(victronListener.takePackets()),
         static_cast<unsigned long>(victronListener.takeDropped()), static_cast<unsigned long>(victronListener.takeFailures()));
   }
   for (uint8_t i = 0; i < victron::kSlotCount; ++i) {
@@ -231,7 +232,19 @@ static void pollVictron() {
   victronListener.want(victronWatch.hasKeys() || page == Page::Victron);
   VictronPacket packet;
   while (victronListener.receive(packet)) {
+#if SCBB_VICTRON_BANCO
+    const uint64_t received = packet.transmitter;
+    // Windows cambia indirizzo a ogni annuncio, un Victron no: sul banco il PC conta come uno per tipo.
+    if (packet.length > 9 && packet.data[9] == 0) packet.transmitter = packet.data[6];
+#endif
     victronWatch.onAdvertisement(packet.transmitter, packet.data, packet.length, millis());
+#if SCBB_VICTRON_BANCO
+    // Quale trasmettitore, senza indirizzo intero: come nelle righe SCAN del BMS.
+    if (packet.length > 9) {
+      LOG("BANCO", "..%02x modello 0x%04X tipo %u contatore %u %s", static_cast<unsigned>(received & 0xFF),
+          packet.data[4] | packet.data[5] << 8, packet.data[6], packet.data[7] | packet.data[8] << 8, packet.data[9] == 0 ? "chiave finta" : "altra chiave");
+    }
+#endif
   }
   // Lo legge tools/victron_key.py. Si ripete: il programma puo' partire dopo.
   if (victronMenu.receiving() && (!receiving || millis() - askedMs >= 2000)) {

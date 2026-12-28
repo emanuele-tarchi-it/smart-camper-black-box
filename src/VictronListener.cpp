@@ -39,6 +39,7 @@ void VictronListener::stop() {
 }
 
 void VictronListener::onResult(const NimBLEAdvertisedDevice* device) {
+  ++packets_;
   if (!device->haveManufacturerData()) return;
   const std::string data = device->getManufacturerData();
   // E1 02 = Victron Energy, 10 = annuncio di prodotto. Gli altri non interessano.

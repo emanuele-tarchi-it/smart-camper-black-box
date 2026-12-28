@@ -38,6 +38,10 @@ class VictronWatch {
   static const uint32_t kReleaseMs = 60000;    // silenzio dopo cui un altro trasmettitore puo' subentrare
   static const uint32_t kCandidateMs = 10000;  // lo stesso, se i valori non erano ancora confermati
 
+  // Misurato il 28/12/2026: un misuratore vero cambia annuncio circa ogni secondo, ma
+  // con segnale debole ne arriva uno ogni 3-10 secondi.
+  static const uint32_t kStaleMs = 20000;
+
   explicit VictronWatch(KeyStorage& storage) : storage_(storage), heard_(0) {}
   void begin();
 
@@ -58,7 +62,7 @@ class VictronWatch {
 
  private:
   struct Device {
-    Device() : hasKey(false), bound(false), typeHeard(false), transmitter(0), lastMs(0), typeMs(0) {}
+    Device() : source(kStaleMs), hasKey(false), bound(false), typeHeard(false), transmitter(0), lastMs(0), typeMs(0) {}
     InstantReadoutSource source;
     bool hasKey, bound, typeHeard;
     uint64_t transmitter;

@@ -80,7 +80,7 @@ void test_page_values() {
   TEST_ASSERT_EQUAL_STRING("CARICA: BULK", f.page.blocks[1].detail);
   TEST_ASSERT_EQUAL_STRING("VICTRON", f.page.header.title);
   TEST_ASSERT_EQUAL_UINT32(1000, f.page.dataMs);  // il piu' vecchio dei due
-  TEST_ASSERT_TRUE(f.block(Slot::Shunt, 11500).dim);
+  TEST_ASSERT_TRUE(f.block(Slot::Shunt, 21500).dim);
   TEST_ASSERT_EQUAL_STRING("DATI VECCHI", f.page.header.title);
 }
 

@@ -17,13 +17,15 @@ struct VictronPacket {
 
 class VictronListener : public NimBLEScanCallbacks {
  public:
-  VictronListener() : queue_(nullptr), wanted_(false), dropped_(0), failures_(0), listening_(false), lastStartMs_(0) {}
+  VictronListener() : queue_(nullptr), wanted_(false), packets_(0), dropped_(0), failures_(0), listening_(false), lastStartMs_(0) {}
   bool begin();
 
   // Dal programma principale.
   void want(bool wanted) { wanted_ = wanted; }
   bool wanted() const { return wanted_; }
   bool receive(VictronPacket& packet) { return queue_ != nullptr && xQueueReceive(queue_, &packet, 0) == pdTRUE; }
+  // Annunci Bluetooth di qualsiasi tipo: dice quanto si sta davvero ascoltando.
+  uint32_t takePackets() { return packets_.exchange(0); }
   uint32_t takeDropped() { return dropped_.exchange(0); }
   uint32_t takeFailures() { return failures_.exchange(0); }
 
@@ -36,6 +38,7 @@ class VictronListener : public NimBLEScanCallbacks {
 
   QueueHandle_t queue_;
   std::atomic<bool> wanted_;
+  std::atomic<uint32_t> packets_;
   std::atomic<uint32_t> dropped_;
   std::atomic<uint32_t> failures_;
   bool listening_;

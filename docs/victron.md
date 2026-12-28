@@ -23,7 +23,7 @@ Pagina `VICTRON`, fra GPS e DIARIO.
 | `CHIAVE DIVERSA` | sentito un apparecchio di quel tipo, ma la chiave è di un altro o è cambiata |
 | `CONTROLLA LA CHIAVE` | la chiave comincia bene ma i valori sono assurdi: copiata male |
 | `VERIFICA IN CORSO` | servono tre annunci coerenti prima di mostrare un numero |
-| `DATI VECCHI` | nessun annuncio nuovo da 10 secondi |
+| `DATI VECCHI` | nessun annuncio nuovo da 20 secondi |
 
 ## Che cosa serve da VictronConnect
 
@@ -58,7 +58,7 @@ si cambia il PIN in VictronConnect: secondo Victron, il dispositivo genera una c
 
 ## Come convive con il BMS
 
-La radio è una sola. La ricerca e il collegamento del BMS hanno la precedenza; l'ascolto Victron è passivo e occupa 30 ms ogni 100, solo se c'è
+La radio è una sola. La ricerca e il collegamento del BMS hanno la precedenza; l'ascolto Victron è passivo e occupa fino a 60 ms ogni 100, solo se c'è
 una chiave o se la pagina è aperta. Senza chiavi, il comportamento verso il BMS è quello di prima.
 
 ## Limiti

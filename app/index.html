@@ -25,12 +25,17 @@
       <strong>Versione non ancora provata con un diario reale.</strong></p>
     <section class="card">
       <h2>1. Il diario</h2>
-      <label for="diary-file">File <code>.dia</code>, nella cartella <code>scbb</code> della microSD o in una sua copia</label>
+      <label for="diary-file">File <code>.dia</code>, nella cartella <code>scbb</code> della microSD, oppure una copia <code>.scbb</code></label>
       <input id="diary-file" type="file">
       <details>
         <summary>Ho già un file di correzioni</summary>
         <label for="fixes-file">File <code>.scbc</code> salvato da questa app: scegli il più recente</label>
         <input id="fixes-file" type="file" multiple>
+      </details>
+      <details>
+        <summary>Aggiungi il registro energia</summary>
+        <label for="energy-file">File <code>.ene</code>, accanto al diario: sceglili anche tutti insieme</label>
+        <input id="energy-file" type="file" multiple>
       </details>
     </section>
     <section class="card">
@@ -59,11 +64,19 @@
     <nav aria-label="Sezioni">
       <button type="button" data-tab="trips">Viaggi</button>
       <button type="button" data-tab="refuels">Rifornimenti</button>
+      <button type="button" data-tab="energy">Energia</button>
       <button type="button" data-tab="export">Salva ed esporta</button>
     </nav>
     <section id="trips"></section>
     <section id="refuels" hidden></section>
+    <section id="energy" hidden></section>
     <section id="export" hidden>
+      <div class="card">
+        <h2>Copia completa</h2>
+        <p>Un solo file <code>.scbb</code> con diario, correzioni e registro energia, <strong>ancora cifrati</strong>. Lo aprono questa app e quella
+          Android, con lo stesso codice. Conservane una copia, e il codice altrove.</p>
+        <button type="button" class="main" id="save-archive">Salva la copia .scbb</button>
+      </div>
       <div class="card">
         <h2>Correzioni</h2>
         <p>I dati che completi qui non modificano il file del M5Stack: vanno in un file a parte, <strong>cifrato con lo stesso
@@ -79,12 +92,9 @@
         <button type="button" data-export="refuels">Rifornimenti (CSV, per Excel)</button>
         <button type="button" data-export="trips">Viaggi e soste (CSV, per Excel)</button>
         <button type="button" data-export="gpx">Punti sulla mappa (GPX)</button>
-        <button type="button" data-export="json">Tutto (JSON)</button>
-      </div>
-      <div class="card">
-        <h2>Copia di sicurezza</h2>
-        <p>Conserva una copia di <strong>due file</strong>: il diario <code>.dia</code> e l'ultimo file di correzioni. Il codice tienilo
-          altrove: senza codice non si aprono, con il codice accanto li apre chiunque.</p>
+        <button type="button" data-export="json">Diario completo (JSON)</button>
+        <button type="button" data-export="energy" data-needs-energy>Energia, tutte le righe (CSV)</button>
+        <button type="button" data-export="sessions" data-needs-energy>Energia, cariche e scariche (CSV)</button>
       </div>
     </section>
   </div>

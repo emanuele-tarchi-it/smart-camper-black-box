@@ -5,7 +5,7 @@
   const $ = (id) => document.getElementById(id);
   const PAGE = 50;
   let keys = null;
-  let diary = null; // {name, records, fixes, view, health}
+  let diary = null; // {name, records, fixes, view, health, bytes, energy, kept, problems}
   let unsaved = 0;
   let qrText = "";
   let shownTrips = PAGE;
@@ -118,6 +118,7 @@
     renderHealth();
     renderTrips();
     renderRefuels();
+    renderEnergy();
     $("unsaved").hidden = unsaved === 0;
     $("unsaved-text").textContent = `${plural(unsaved, "correzione non salvata", "correzioni non salvate")}.`;
   }
@@ -134,6 +135,20 @@
     return { fixes, damaged };
   }
 
+  // Lo stesso file scelto due volte conta una volta. Le righe si riconoscono comunque dal numero.
+  async function loadEnergy(openKeys, inside, picked, progress) {
+    const files = [...inside];
+    for (const file of picked) {
+      const bytes = await bytesOf(file);
+      const path = `vault/${file.name.replace(/[^A-Za-z0-9._-]/g, "_")}`;
+      const same = files.findIndex((f) => f.path === path);
+      if (same >= 0 && files[same].bytes.length >= bytes.length) continue; // il registro cresce soltanto: vale il piu' lungo
+      if (same >= 0) files.splice(same, 1);
+      files.push({ path, type: "energy", bytes });
+    }
+    return { files, ...(await ScbbEnergy.open(openKeys, files, progress)) };
+  }
+
   $("open-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     $("open-error").hidden = true;
@@ -147,12 +162,24 @@
       const entropy = ScbbCrypto.entropyFrom(typed || qrText);
       const newKeys = ScbbCrypto.keysFrom(entropy);
       sodium.memzero(entropy);
-      const bytes = await bytesOf(file);
+      let bytes = await bytesOf(file);
+      const chosen = { energy: [], fixes: [], kept: [], problems: [] };
+      if (ScbbArchive.isArchive(bytes)) {
+        const archive = await ScbbArchive.open(bytes);
+        chosen.problems = archive.problems;
+        for (const f of archive.files) {
+          if (f.type === "diary") bytes = f.bytes;
+          else (f.type === "energy" ? chosen.energy : f.type === "fixes" ? chosen.fixes : chosen.kept).push(f);
+        }
+      }
       const progress = (part) => { $("progress").textContent = `Apro il diario… ${Math.round(part * 100)}%`; };
       const { records, ...health } = await ScbbFiles.openDiary(newKeys, bytes, progress);
-      const loaded = await loadFixes(newKeys, [], $("fixes-file").files);
+      const inside = chosen.fixes.map((f) => new File([f.bytes], f.path.split("/").pop()));
+      const loaded = await loadFixes(newKeys, [], [...inside, ...$("fixes-file").files]);
+      const energy = await loadEnergy(newKeys, chosen.energy, $("energy-file").files, progress);
       keys = newKeys;
-      diary = { name: keys.name, records, fixes: loaded.fixes, damagedFixes: loaded.damaged, health, view: null };
+      diary = { name: keys.name, records, fixes: loaded.fixes, damagedFixes: loaded.damaged, health, view: null, bytes, energy,
+                kept: chosen.kept, problems: chosen.problems };
       qrText = "";
       $("open-form").reset();
       $("words").classList.remove("hidden-text");
@@ -199,7 +226,7 @@
     const { health, view, damagedFixes } = diary;
     const box = $("health");
     const pending = view.refuels.filter((r) => r.pending).length;
-    const problems = [];
+    const problems = [...diary.problems];
     if (health.headerDamaged) problems.push("La prima riga del file è rovinata, ma le altre sono di questo codice.");
     if (health.bad) problems.push(`${plural(health.bad, "riga rovinata o estranea", "righe rovinate o estranee")}: illeggibili, saltate.`);
     if (health.missing) {
@@ -214,6 +241,8 @@
     if (view.strayFixes) problems.push(`${plural(view.strayFixes, "correzione", "correzioni")} di rifornimenti che non sono in questo file: ` +
       "forse è una copia vecchia del diario. Le correzioni sono conservate.");
     if (damagedFixes.length) problems.push(`File di correzioni rovinato o incompleto: ${damagedFixes.join(", ")}. Non cancellarlo.`);
+    if (diary.energy.bad) problems.push(`Registro energia: ${plural(diary.energy.bad, "riga rovinata, saltata", "righe rovinate, saltate")}.`);
+    if (diary.energy.unknown) problems.push(`Registro energia: ${plural(diary.energy.unknown, "riga", "righe")} di un tipo che questa versione non conosce.`);
     box.replaceChildren(el("h2", `Diario ${diary.name}`));
     box.append(el("p", `${plural(view.trips.length, "viaggio", "viaggi")}, ${plural(view.stops.length, "sosta", "soste")}, ` +
       `${plural(view.refuels.length, "rifornimento", "rifornimenti")}${pending ? `, ${pending} da completare` : ""}.`));
@@ -379,6 +408,115 @@
     more(box, refuels.length, shownRefuels, () => { shownRefuels += PAGE; renderRefuels(); });
   }
 
+  // --- Energia ----------------------------------------------------------------------
+  const dayKey = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome", dateStyle: "short" });
+  const shortTime = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const dayText = (key) => `${key.slice(8)}/${key.slice(5, 7)}`;
+  const wh = (mwh) => (mwh >= 1e7 ? `${number(mwh / 1e6, 1)} kWh` : `${number(mwh / 1000, 0)} Wh`);
+
+  function stat(value, label) {
+    const box = el("div");
+    box.append(el("strong", value), el("span", label, "soft"));
+    return box;
+  }
+
+  function table(header, rows) {
+    const box = el("div", null, "scroll");
+    const grid = el("table");
+    const line = (cells, tag) => {
+      const row = el("tr");
+      cells.forEach((cell) => row.append(el(tag, cell)));
+      return row;
+    };
+    const head = el("thead");
+    head.append(line(header, "th"));
+    const body = el("tbody");
+    rows.forEach((row) => body.append(line(row, "td")));
+    grid.append(head, body);
+    box.append(grid);
+    return box;
+  }
+
+  function legend(items) {
+    const box = el("p", null, "legend");
+    for (const [kind, text] of items) {
+      const swatch = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      swatch.setAttribute("viewBox", "0 0 10 10");
+      const mark = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      Object.entries({ width: 10, height: 10, rx: 2, class: kind }).forEach(([k, v]) => mark.setAttribute(k, v));
+      swatch.append(mark);
+      const item = el("span");
+      item.append(swatch, text);
+      box.append(item);
+    }
+    return box;
+  }
+
+  function renderEnergy() {
+    const box = $("energy");
+    const { rows } = diary.energy;
+    document.querySelectorAll("[data-needs-energy]").forEach((b) => { b.hidden = !rows.length; });
+    if (box.children.length) return; // non dipende dalle correzioni
+    if (!rows.length) {
+      const empty = el("div", null, "card");
+      empty.append(el("p", "Nessun registro energia. Quando apri il diario, aggiungi i file .ene che trovi accanto, nella microSD."));
+      box.append(empty);
+      return;
+    }
+    const last = rows[rows.length - 1];
+    const days = ScbbEnergy.days(rows, (utc) => dayKey.format(new Date(utc * 1000))).slice(-31);
+    const sum = (name) => rows.reduce((total, r) => total + r[name], 0);
+    const summary = el("div", null, "card");
+    const stats = el("div", null, "stats");
+    stats.append(stat(`${last.soc}%`, last.utc ? `il ${when.format(new Date(last.utc * 1000))}` : "all'ultima riga"),
+      stat(wh(sum("inMwh")), "entrati in batteria"), stat(wh(sum("outMwh")), "usciti dalla batteria"));
+    summary.append(el("h2", "Batteria"), stats,
+      el("p", "Uscita dalla batteria, non consumo degli apparecchi: ciò che il solare dà direttamente al frigo qui non compare.", "hint"));
+    box.append(summary);
+
+    if (days.length) {
+      const card = el("div", null, "card");
+      const describe = (d) => `${dayText(d.day)}: entrati ${wh(d.inMwh)}, usciti ${wh(d.outMwh)}, carica ${d.minSoc}-${d.maxSoc}%` +
+        (d.observed < 77760 ? `, osservate ${number(d.observed / 3600, 1)} ore` : "");
+      const readout = el("p", describe(days[days.length - 1]), "hint");
+      readout.setAttribute("role", "status");
+      const list = el("details");
+      list.append(el("summary", "Tabella dei giorni"), table(["Giorno", "Entrati", "Usciti", "Carica", "Ore osservate"],
+        [...days].reverse().map((d) => [dayText(d.day), wh(d.inMwh), wh(d.outMwh), `${d.minSoc}-${d.maxSoc}%`, number(d.observed / 3600, 1)])));
+      card.append(el("h2", "Energia al giorno, in Wh"), legend([["energy-in", "Entrati"], ["energy-out", "Usciti"]]),
+        ScbbChart.bars(days.map((d) => ({ label: dayText(d.day), up: d.inMwh / 1000, down: d.outMwh / 1000 })),
+          "Energia entrata e uscita per giorno; i valori sono nella tabella dei giorni", (i) => { readout.textContent = describe(days[i]); }),
+        readout, list);
+      box.append(card);
+    }
+
+    const dated = rows.filter((r) => r.utc).sort((a, b) => a.utc - b.utc);
+    const recent = dated.filter((r) => r.utc > dated[dated.length - 1].utc - 7 * 86400);
+    if (recent.length > 1) {
+      const card = el("div", null, "card");
+      const describe = (r) => `${when.format(new Date(r.utc * 1000))}: ${r.soc}%, ${number(r.leftMah / 1000, 1)} Ah, ${number(r.mv / 1000, 2)} V`;
+      const readout = el("p", describe(recent[recent.length - 1]), "hint");
+      card.append(el("h2", "Carica della batteria, ultimi 7 giorni"),
+        ScbbChart.line(recent.map((r) => ({ x: r.utc, y: r.soc })), 2700, [recent[0], recent[recent.length - 1]].map((r) => shortTime.format(new Date(r.utc * 1000))),
+          "Percentuale di carica nel tempo", (i) => { readout.textContent = describe(recent[i]); }),
+        readout, el("p", "Dove la linea si interrompe, SCBB era spento o non leggeva la batteria.", "hint"));
+      box.append(card);
+    }
+
+    const sessions = ScbbEnergy.sessions(rows).filter((s) => s.type !== "riposo").reverse();
+    const card = el("div", null, "card");
+    card.append(el("h2", "Cariche e scariche"));
+    if (!sessions.length) card.append(el("p", "Nessuna ancora."));
+    else {
+      card.append(table(["Inizio", "Tipo", "Durata", "Entrati", "Usciti", "Carica"], sessions.slice(0, 100).map((s) => [
+        s.startUtc ? shortTime.format(new Date(s.startUtc * 1000)) : "ora non nota",
+        s.type + (s.observed < s.seconds * 0.9 ? ", in parte" : ""), duration(Math.round(s.seconds / 60)), wh(s.inMwh), wh(s.outMwh),
+        `${s.firstSoc} → ${s.lastSoc}%`])));
+      card.append(el("p", "“In parte”: per più di un decimo del tempo SCBB non ha letto la batteria.", "hint"));
+    }
+    box.append(card);
+  }
+
   // --- Salvataggi -------------------------------------------------------------------
   // iPhone e iPad: il foglio di condivisione, con "Salva su File". Altrove: scaricamento.
   async function deliver(name, text, type) {
@@ -423,6 +561,24 @@
       say("Non sono riuscito a preparare il file di correzioni. Non chiudere l'app e riprova.");
     }
   }
+  $("save-archive").addEventListener("click", async () => {
+    const count = unsaved;
+    try {
+      const files = [{ path: `vault/${diary.name}.dia`, type: "diary", bytes: diary.bytes }];
+      if (diary.fixes.length) {
+        files.push({ path: `vault/${diary.name}-correzioni.scbc`, type: "fixes", bytes: new TextEncoder().encode(ScbbFiles.writeFixes(keys, diary.fixes)) });
+      }
+      files.push(...diary.energy.files, ...diary.kept);
+      const bytes = await ScbbArchive.write(diary.name, files, Math.floor(Date.now() / 1000));
+      const result = await deliver(`${diary.name}-copia-${stamp()}.scbb`, bytes, "application/octet-stream");
+      if (!result) return say("Salvataggio annullato.");
+      unsaved -= count;
+      refresh();
+      say(result);
+    } catch (error) {
+      say("Non sono riuscito a preparare la copia. Salva il file di correzioni e riprova.");
+    }
+  });
   document.querySelectorAll("[data-save-fixes]").forEach((b) => b.addEventListener("click", saveFixes));
 
   $("more-fixes").addEventListener("change", async (event) => {
@@ -443,6 +599,8 @@
     trips: (now) => ["viaggi", "csv", "text/csv", ScbbExport.tripsCsv(diary, now)],
     gpx: (now) => ["punti", "gpx", "application/gpx+xml", ScbbExport.gpx(diary, now)],
     json: (now) => ["completo", "json", "application/json", ScbbExport.json(diary, now)],
+    energy: () => ["energia", "csv", "text/csv", ScbbEnergy.rowsCsv(diary.energy.rows)],
+    sessions: () => ["sessioni", "csv", "text/csv", ScbbEnergy.sessionsCsv(diary.energy.rows)],
   };
   document.querySelectorAll("[data-export]").forEach((button) => button.addEventListener("click", async () => {
     const [what, extension, type, text] = EXPORTS[button.dataset.export](Math.floor(Date.now() / 1000));

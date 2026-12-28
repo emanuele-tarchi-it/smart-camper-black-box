@@ -54,6 +54,29 @@ def diary(lines, keys=KEYS):
 
 
 T = 1800000000
+
+
+def energy(bodies, keys=KEYS, first=1):
+    """Un file .ene. bodies: testo dopo il numero."""
+    lines = [seal(keys, n, f"W1;{n};{body}", "W1") for n, body in enumerate(bodies, first)]
+    return ("\n".join([f"SCBB-ENERGIA;1;{keys.name}", *lines]) + "\n").encode()
+
+
+def energy_story():
+    """Tre giorni inventati: scarica di notte, carica di giorno. L'ora arriva solo dalla quarta riga."""
+    bodies, left = [], 120000
+    for i in range(3 * 288):
+        charging = 96 <= i % 288 < 192
+        gain = 1500 if charging else -500  # mAh in 5 minuti
+        left += gain
+        session = i // 288 * 86400 + (0 if i % 288 < 96 else 28800 if charging else 57600)
+        inside, outside = (max(0, gain), max(0, -gain))
+        bodies.append(f"{T + (i + 1) * 300 if i >= 3 else 0};CA;b=1;u={(i + 1) * 300};d=300,{300 if i % 50 else 150};"
+                      f"z={1 if charging else 2},{session};s={left // 3200},{left};v=13200;w={gain * 150},{gain * 160};"
+                      f"e={inside * 13},{outside * 13};a={inside},{outside};t=180,215;c=3300,3312,12;p=0,3,12")
+    return bodies
+
+
 # Un viaggio chiuso con due rifornimenti, uno completo; poi un viaggio in corso.
 STORY = [
     f"{T};RF;p=5000000,-12500000;o=100000000",                      # 1 pieno, completo

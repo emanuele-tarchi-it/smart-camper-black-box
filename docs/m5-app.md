@@ -12,6 +12,8 @@ Dati inventati, posizioni in mezzo all'oceano.
 - Apre il file `.dia` con la foto del QR o con le 12 parole.
 - Mostra viaggi, soste e rifornimenti, e dice se ci sono righe rovinate o mancanti.
 - Completa o corregge litri, costo, chilometri del cruscotto e pieno. Calcola euro/litro e, da pieno a pieno, consumo ed euro/km.
+- Mostra il [registro energia](energy-log-format.md): entrata e uscita al giorno, carica nel tempo, cariche e scariche.
+- Salva tutto in una sola [copia cifrata `.scbb`](scbb-file.md), che si riapre qui e nell'app Android.
 - Esporta JSON, CSV e GPX.
 
 È una pagina web sola, `index.html`, con dentro tutto. Nessun account, cloud, telemetria o abbonamento.
@@ -71,12 +73,12 @@ modifica mai il `.dia`.
 - Prima di consegnarlo l'app lo riapre e lo confronta.
 - Un file vecchio aggiunto per sbaglio non cancella nulla: le correzioni si uniscono, senza doppioni.
 - **Il M5Stack non lo sa:** sul display il rifornimento può risultare ancora da completare.
-- Copia di sicurezza: servono **tutti e due i file**. Il codice va tenuto altrove.
+- Copia di sicurezza: un solo file `.scbb`, oppure diario **e** correzioni. Il codice va tenuto altrove.
 
 ### Formato delle correzioni, versione 1
 
 File `<nome>-correzioni-AAAAMMGG-HHMMSS.scbc`. Stesse chiavi, stessa cifratura e stesso MAC del [diario](m3-privacy.md#formato-versione-1), con altri
-prefissi: una riga di un tipo non è mai valida per l'altro. Non è `.scbb`, nome già riservato a un formato con altre chiavi.
+prefissi: una riga di un tipo non è mai valida per l'altro. Il file `.scbb` è [un'altra cosa](scbb-file.md): contiene diario, correzioni ed energia.
 
 ```text
 SCBB-CORREZIONI;1;<nome del diario>
@@ -98,6 +100,7 @@ telefono torna indietro. Una correzione per un rifornimento assente si conserva 
 
 | File | Contenuto |
 |---|---|
+| CSV energia; CSV cariche e scariche | una riga per tratto, o per sessione: [campi](energy-log-format.md) |
 | CSV rifornimenti; CSV viaggi e soste | separatore `;` e virgola decimale, per Excel in italiano; ore italiane e UTC |
 | GPX | partenze, soste, arrivi e rifornimenti. Le linee uniscono i punti: **non sono la strada percorsa**, che il diario non contiene |
 | JSON | tutto, compresi il testo originale di ogni riga e le correzioni |

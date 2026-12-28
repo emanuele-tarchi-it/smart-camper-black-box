@@ -5,6 +5,7 @@
 const ScbbCrypto = (() => {
   const PAD = 128;
   const MAX_PLAIN = 160;
+  const INNER = { E1: "S1", C1: "C1", W1: "W1" };
   const B64 = () => sodium.base64_variants.URLSAFE_NO_PADDING;
   const ascii = (text) => Uint8Array.from(text, (c) => c.charCodeAt(0));
 
@@ -47,7 +48,7 @@ const ScbbCrypto = (() => {
     return { mac, name, publicKey: pair.publicKey, secretKey: pair.privateKey };
   }
 
-  // tag: "E1" per il diario, "C1" per le correzioni. Il MAC copre anche il tag:
+  // tag: "E1" per il diario, "C1" per le correzioni, "W1" per il registro energia. Il MAC copre anche il tag:
   // una riga di un tipo non passa mai per l'altro.
   function openLine(keys, line, tag) {
     const parts = /^([A-Z]\d);([1-9]\d{0,9});([\w-]+);([\w-]{43})$/.exec(line);
@@ -59,7 +60,7 @@ const ScbbCrypto = (() => {
       const text = String.fromCharCode(...sodium.unpad(padded, PAD));
       const number = Number(parts[2]);
       const inner = text.split(";");
-      if (inner[0] !== (tag === "E1" ? "S1" : "C1") || inner[1] !== parts[2]) return null;
+      if (inner[0] !== INNER[tag] || inner[1] !== parts[2]) return null;
       return { number, text };
     } catch {
       return null; // rovinata o estranea

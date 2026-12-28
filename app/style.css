@@ -1,8 +1,8 @@
 :root { color-scheme: light dark; --bg: #f4f6f9; --card: #fff; --text: #14213d; --soft: #55617a; --line: #d5dbe6;
-  --blue: #0b5bd3; --on-blue: #fff; --warn-bg: #fff3d6; --warn: #6b4700; --error-bg: #fde4e4; --error: #8f1414; }
+  --in: #257de0; --out: #f47230; --blue: #0b5bd3; --on-blue: #fff; --warn-bg: #fff3d6; --warn: #6b4700; --error-bg: #fde4e4; --error: #8f1414; }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #0e1420; --card: #182132; --text: #e8edf6; --soft: #a5b1c7; --line: #33405a;
-    --blue: #7fb2ff; --on-blue: #0b1a33; --warn-bg: #3b2e0c; --warn: #ffdf94; --error-bg: #451a1a; --error: #ffc2c2; }
+    --in: #338ced; --out: #e76624; --blue: #7fb2ff; --on-blue: #0b1a33; --warn-bg: #3b2e0c; --warn: #ffdf94; --error-bg: #451a1a; --error: #ffc2c2; }
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -45,3 +45,21 @@ dd { margin: 0; }
 .tag { display: inline-block; border-radius: 1rem; padding: 0 .6rem; font-size: .85rem; background: var(--warn-bg); color: var(--warn); }
 pre { white-space: pre-wrap; font-size: .75rem; }
 ol { padding-left: 1.3rem; margin: .25rem 0; }
+.chart { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.chart text { fill: var(--soft); font-size: 13px; }
+.chart .grid { stroke: var(--line); }
+.chart .axis { stroke: var(--soft); }
+.chart .hit { fill: transparent; }
+.energy-in { fill: var(--in); }
+.energy-out { fill: var(--out); }
+.soc-line { fill: none; stroke: var(--in); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.soc-dot { fill: var(--in); stroke: var(--card); stroke-width: 2; }
+.legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: 0 0 .25rem; font-size: .92rem; }
+.legend svg { width: .8rem; height: .8rem; margin-right: .35rem; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; font-size: .92rem; white-space: nowrap; }
+th, td { padding: .3rem .7rem .3rem 0; text-align: right; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .75rem; margin: 0 0 .75rem; }
+.stats strong { display: block; font-size: 1.35rem; }
+@media (max-width: 30rem) { nav { flex-wrap: wrap; } nav button { flex: 1 1 40%; } }

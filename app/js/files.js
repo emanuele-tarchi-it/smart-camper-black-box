@@ -103,7 +103,8 @@ const ScbbFiles = (() => {
   function mergeFixes(a, b) {
     const seen = new Map();
     for (const fix of [...a, ...b]) seen.set(`${fix.utc};${fix.body}`, fix);
-    return [...seen.values()].sort((x, y) => x.utc - y.utc);
+    // A parita' di ora decide il testo: lo stesso risultato in qualunque ordine si aprano i file.
+    return [...seen.values()].sort((x, y) => x.utc - y.utc || (x.body < y.body ? -1 : x.body > y.body ? 1 : 0));
   }
 
   // Sempre strettamente crescente, anche con l'orologio del telefono sbagliato.

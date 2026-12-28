@@ -64,7 +64,7 @@ const ScbbExport = (() => {
         r.id, ...momentCsv(r.moment), comma(fixed(r.litres, 100, 2)), comma(fixed(r.cost, 100, 2)),
         comma(fixed(ScbbDiary.milliEuroPerLitre(r), 1000, 3)), r.kilometres || "", ["", "no", "sì"][r.full + 1],
         r.pending ? "da completare" : "completo", r.fixed ? "sì" : "no",
-        stats ? comma(fixed(stats.milliLitresPer100Km, 1000, 2)) : "", stats ? comma(fixed(stats.tenthCentsPerKm, 1000, 3)) : "",
+        stats ? comma(fixed(stats.milliLitresPer100Km, 1000, 3)) : "", stats ? comma(fixed(stats.tenthCentsPerKm, 1000, 3)) : "",
       ]);
     });
     return csv(rows);

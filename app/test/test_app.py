@@ -8,6 +8,7 @@
 
 Le prove sono indipendenti e girano insieme, ognuna nel suo browser.
 """
+import base64
 import concurrent.futures
 import contextlib
 import csv
@@ -16,6 +17,7 @@ import http.server
 import io
 import json
 import os
+import hashlib
 import pathlib
 import re
 import sys
@@ -23,13 +25,14 @@ import tempfile
 import threading
 import time
 import traceback
+import zipfile
 import xml.etree.ElementTree as ET
 
 import segno
 from PIL import Image, ImageFilter
 from playwright.sync_api import expect, sync_playwright
 
-from diaries import (CODE, KEYS, OTHER_CODE, OTHER_KEYS, ROOT, STORY, T, diary, lines_of, seal, vector)
+from diaries import (CODE, KEYS, OTHER_CODE, OTHER_KEYS, ROOT, STORY, T, diary, energy, energy_story, lines_of, seal, vector)
 
 import build_app  # da tools/, aggiunto da diaries.py
 import demo
@@ -330,6 +333,168 @@ def test_exports(browser):
         same(page.noise, [], "console")
 
 
+# --- Copia .scbb e registro energia ----------------------------------------------------------------
+VECTORS = ROOT / "docs/scbb-vectors"
+FIXES = ("RD;r=5;l=2000;c=3400;k=100300;f=0", "RD;r=10;l=4000;c=7600;k=100500;f=1")
+
+
+def scbc(fixes=FIXES):
+    texts = [f"C1;{n};{T + 100000 + n};{body}" for n, body in enumerate(fixes, 1)]
+    texts.append(f"C1;{len(texts) + 1};{T + 100000};FI")
+    return "\n".join([f"SCBB-CORREZIONI;1;{KEYS.name}", *(seal(KEYS, n, t, "C1") for n, t in enumerate(texts, 1)), ""]).encode()
+
+
+def scbb(files, version="0.1.0", method=zipfile.ZIP_STORED, extra=(), skip=()):
+    """Un archivio fatto da Python. files: [(percorso, tipo, byte)]"""
+    listed = [{"path": p, "type": t, "privacy": "encrypted", "bytes": len(b), "sha256": hashlib.sha256(b).hexdigest()} for p, t, b in files]
+    manifest = {"format": "scbb", "version": version, "created": T, "generator": {"name": "prova", "version": "1"},
+                "diary": KEYS.name, "files": listed, "extensions": []}
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", method) as archive:
+        archive.writestr("manifest.json", json.dumps(manifest))
+        for path, _, data in [*files, *extra]:
+            if path not in skip:
+                archive.writestr(path, data)
+    return out.getvalue()
+
+
+def whole():
+    return [(f"vault/{KEYS.name}.dia", "diary", diary(lines_of(STORY))), (f"vault/{KEYS.name}-correzioni.scbc", "fixes", scbc()),
+            (f"vault/{KEYS.name}-001.ene", "energy", energy(energy_story()))]
+
+
+def test_energy(browser):
+    story = energy_story()
+    with tempfile.TemporaryDirectory() as folder:
+        page = fresh(browser)
+        first = write(folder, f"{KEYS.name}-001.ene", energy(story[:400]) + b"W1;9;rovinata;x\n")
+        second = write(folder, f"{KEYS.name}-002.ene", energy(story[400:] + ["0;ZZ;x=1"], first=401))
+        page.locator("details:has(#energy-file) summary").click()
+        page.set_input_files("#energy-file", [first, second])
+        enter(page, write(folder, "a.dia", diary(lines_of(STORY))))
+        page.wait_for_selector("#diary:visible")
+        health = page.inner_text("#health")
+        assert "Registro energia: 1 riga rovinata" in health and "Registro energia: 1 riga di un tipo" in health, health
+        page.click("[data-tab=energy]")
+        text = page.inner_text("#energy")
+        # 3 giorni x 96 tratti x 1,5 Ah x 13 V; 3 x 192 x 0,5 Ah x 13 V
+        assert "5.616 Wh" in text and "3.744 Wh" in text and "entrati in batteria" in text, text
+        same(page.locator("#energy svg.chart").count(), 2, "grafici")
+        assert "carica" in page.locator("#energy table").last.inner_text()
+        page.locator("#energy .hit").first.click()
+        assert "15/01: entrati" in page.inner_text("#energy"), page.inner_text("#energy")
+        if os.environ.get("SCBB_SHOTS"):
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.screenshot(path=os.environ["SCBB_SHOTS"] + "/energia.png", full_page=True)
+        page.click("[data-tab=export]")
+        rows = list(csv.DictReader(io.StringIO(save(page, "[data-export=energy]", folder).read_text(encoding="utf-8-sig")), delimiter=";"))
+        same(len(rows), len(story), "righe energia")
+        same([rows[0][k] for k in ("fine_utc", "fase", "ah_residui", "volt", "wh_usciti", "temp_min", "mos")],
+             ["2027-01-15T08:05:00Z", "scarica", "119,5", "13,2", "6,5", "18", "3"], "ora ricavata e valori")
+        rows = list(csv.DictReader(io.StringIO(save(page, "[data-export=sessions]", folder).read_text(encoding="utf-8-sig")), delimiter=";"))
+        same([r["tipo"] for r in rows], ["scarica", "carica", "scarica"] * 3, "sessioni")
+        same([rows[1][k] for k in ("durata_s", "wh_entrati", "ah_entrati", "wh_usciti")], ["28800", "1872", "144", "0"], "una carica")
+        same(page.noise, [], "console")
+        # Un registro di un altro diario non si mescola.
+        page = fresh(browser)
+        page.locator("details:has(#energy-file) summary").click()
+        page.set_input_files("#energy-file", write(folder, "x.ene", energy(story[:3], OTHER_KEYS)))
+        enter(page, write(folder, "a.dia", diary(lines_of(STORY))))
+        shows(page, "#open-error", "altro diario")
+
+
+def test_archive(browser):
+    files = whole()
+    unknown = ("vault/futuro.bin", "x-futuro", bytes(range(256)))
+    with tempfile.TemporaryDirectory() as folder:
+        page = fresh(browser)
+        enter(page, write(folder, "copia.scbb", scbb([*files, unknown], method=zipfile.ZIP_DEFLATED, extra=[("estraneo.txt", "", b"?")])))
+        page.wait_for_selector("#diary:visible")
+        health = page.inner_text("#health")
+        assert "2 viaggi" in health and "da completare" not in health and "Nessuna riga rovinata" in health, health
+        page.click("[data-tab=refuels]")
+        card = page.locator("#refuels article").nth(0)
+        card.locator("summary").click()
+        card.get_by_label("Litri").fill("41")
+        card.get_by_role("button", name="Conferma").click()
+        page.click("[data-tab=export]")
+        path = save(page, "#save-archive", folder)
+        assert page.locator("#unsaved").is_hidden(), "salvato anche nella copia"
+        assert re.fullmatch(KEYS.name + r"-copia-\d{8}-\d{6}\.scbb", path.name), path.name
+        with zipfile.ZipFile(path) as archive:
+            same(archive.testzip(), None, "zip")
+            same(archive.namelist(), ["manifest.json", "LEGGIMI.txt", files[0][0], files[1][0], files[2][0], unknown[0]], "contenuto")
+            for name, _, data in (files[0], files[2], unknown):
+                same(archive.read(name) == data, True, f"{name} identico")
+            manifest = json.loads(archive.read("manifest.json"))
+            for item in manifest["files"]:
+                data = archive.read(item["path"])
+                same([item["bytes"], item["sha256"]], [len(data), hashlib.sha256(data).hexdigest()], item["path"])
+            same([manifest["format"], manifest["version"], manifest["diary"], [f["type"] for f in manifest["files"]]],
+                 ["scbb", "0.1.0", KEYS.name, ["diary", "fixes", "energy", "x-futuro"]], "manifest")
+            same(fixes_in(write(folder, "dentro.scbc", archive.read(files[1][0]))), [*FIXES, "RD;r=10;l=4100"], "correzioni")
+            assert not any(w.encode() in path.read_bytes() for w in ("arazzo", "motivato"))
+        page = fresh(browser)  # e si riapre da solo
+        enter(page, path)
+        page.wait_for_selector("#diary:visible")
+        assert "41,00" in page.text_content("#refuels") and "5.616 Wh" in page.text_content("#energy")
+        same(page.noise, [], "console")
+
+
+def test_archive_errors(browser):
+    files = whole()[:2]
+    good = scbb(files)
+    cases = [
+        (good[:-30], "rovinato o incompleto"), (good[:len(good) // 2], "rovinato o incompleto"),
+        (scbb(files, version="0.2.0"), "versione diversa"), (scbb(files, version="1.0.0"), "versione diversa"),
+        (scbb(files[1:]), "non c'è un diario"), (scbb([files[0], ("vault/b.dia", "diary", files[0][2])]), "non c'è un diario"),
+        (scbb([("../fuori.dia", "diary", files[0][2])]), "rovinato"), (scbb([("/fuori.dia", "diary", files[0][2])]), "rovinato"),
+        (scbb(files, skip=[files[0][0]]), "non c'è un diario"),
+        (scbb([(files[0][0], "diary", diary(lines_of(STORY, OTHER_KEYS), OTHER_KEYS))]), "altro diario"),
+    ]
+    plain = io.BytesIO()
+    with zipfile.ZipFile(plain, "w") as archive:
+        archive.writestr("ciao.txt", "ciao")
+    cases.append((plain.getvalue(), "non un archivio SCBB"))
+    with tempfile.TemporaryDirectory() as folder:
+        page = fresh(browser)
+        for i, (data, reason) in enumerate(cases):
+            page.evaluate("document.getElementById('open-error').textContent = ''")
+            enter(page, write(folder, f"{i}.scbb", data))
+            shows(page, "#open-error", reason)
+        # Impronta diversa e file mancante: si avvisa e si legge il resto.
+        data = scbb(files, skip=[files[1][0]]).replace(files[0][2][-200:-190], b"AAAAAAAAAA")
+        enter(page, write(folder, "graffiato.scbb", data))
+        page.wait_for_selector("#diary:visible")
+        health = page.inner_text("#health")
+        assert "manca vault/" in health and ".dia è rovinato" in health and "1 riga rovinata" in health, health
+        same(page.noise, [], "console")
+
+
+def test_files_from_android(browser):
+    """File scritti dall'app Android, con lo stesso diario di prova: docs/scbb-file.md"""
+    archives = sorted(VECTORS.glob("*.scbb.b64"))
+    assert archives, "mancano i file di prova"
+    with tempfile.TemporaryDirectory() as folder:
+        for source in archives:
+            page = fresh(browser)
+            enter(page, write(folder, source.stem, base64.b64decode(source.read_text())))
+            page.wait_for_selector("#diary:visible")
+            health = page.inner_text("#health")
+            assert "2 viaggi, 2 soste, 3 rifornimenti" in health and "da completare" not in health, f"{source.name}: {health}"
+            text = page.text_content("#refuels")
+            assert "20,00" in text and "40,00" in text and "12,0 l/100 km" in text, f"{source.name}: {text}"
+            assert "Wh" in page.text_content("#energy"), source.name
+            same(page.noise, [], "console")
+
+
+def test_same_time_fixes(browser):
+    page = fresh(browser)
+    a, b = {"utc": 5, "body": "RD;r=1;l=100"}, {"utc": 5, "body": "RD;r=1;l=200"}
+    merge = "([a, b]) => ScbbFiles.mergeFixes(a, b).map((f) => f.body)"
+    same(page.evaluate(merge, [[a], [b]]), page.evaluate(merge, [[b], [a]]), "l'ordine dei file non conta")
+
+
 def test_errors_on_screen(browser):
     with tempfile.TemporaryDirectory() as folder:
         good = write(folder, "a.dia", diary(lines_of(STORY)))
@@ -463,7 +628,7 @@ def test_long_diary(browser):
 
 
 TESTS = [  # le piu' lunghe per prime
-    test_complete_and_reopen, test_offline, test_qr_photo, test_long_diary, test_exports, test_errors_on_screen, test_vector_and_code,
+    test_complete_and_reopen, test_energy, test_archive, test_archive_errors, test_files_from_android, test_same_time_fixes, test_offline, test_qr_photo, test_long_diary, test_exports, test_errors_on_screen, test_vector_and_code,
     test_trips, test_refuels, test_damaged_files, test_amounts, test_every_byte_and_cut, test_phone_kit,
 ]
 

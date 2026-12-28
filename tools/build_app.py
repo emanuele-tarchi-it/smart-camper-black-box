@@ -21,7 +21,7 @@ VENDOR = {  # versioni e impronte: app/vendor/README.md
     "libsodium-wrappers-sumo.js": "a1e110bd09d7d1147e54ba2f449888dbaffc699a3a8467a6e6812234813a5e42",
     "jsQR.js": "bc40c8a15196236b2314db0856f72ca0b49980cd5413b8c852a7349f5fee0859",
 }
-SOURCES = ["crypto.js", "diary.js", "files.js", "export.js", "ui.js"]
+SOURCES = ["crypto.js", "diary.js", "files.js", "archive.js", "energy.js", "export.js", "chart.js", "ui.js"]
 
 
 def text(path):

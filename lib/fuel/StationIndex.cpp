@@ -51,19 +51,26 @@ bool StationIndex::verifyBody() {
 bool StationIndex::findCell(uint32_t id, uint32_t& first, uint32_t& end) {
   uint32_t low = 0;
   uint32_t high = cells_;
-  uint8_t entry[2 * kCellSize];
+  uint8_t entry[kCellSize];
   while (low < high) {
     const uint32_t middle = low + (high - low) / 2;
-    if (!source_.read(kHeaderSize + middle * kCellSize, entry, kCellSize)) return false;
+    if (!source_.read(kHeaderSize + middle * kCellSize, entry, kCellSize)) {
+      failed_ = true;
+      return false;
+    }
     const uint32_t found = get32(entry);
     if (found == id) {
       first = get32(entry + 4);
       end = stations_;
       if (middle + 1 < cells_) {
-        if (!source_.read(kHeaderSize + (middle + 1) * kCellSize, entry, kCellSize)) return false;
+        if (!source_.read(kHeaderSize + (middle + 1) * kCellSize, entry, kCellSize)) {
+          failed_ = true;
+          return false;
+        }
         end = get32(entry + 4);
       }
-      return first <= end && end <= stations_;
+      failed_ = first > end || end > stations_;
+      return !failed_;
     }
     if (found < id) {
       low = middle + 1;
@@ -75,6 +82,7 @@ bool StationIndex::findCell(uint32_t id, uint32_t& first, uint32_t& end) {
 }
 
 double StationIndex::nearestMetres(const GeoPoint& p, double maxMetres) {
+  failed_ = false;
   if (stations_ == 0 || maxMetres > 5000) return -1;
   double best = -1;
   const int32_t latIndex = (p.latE7 + 900000000) / kCellE7;
@@ -86,12 +94,18 @@ double StationIndex::nearestMetres(const GeoPoint& p, double maxMetres) {
     for (int32_t dLon = -1; dLon <= 1; ++dLon) {
       const int32_t lon = (lonIndex + dLon + 3600) % 3600;
       uint32_t first, end;
-      if (!findCell(cellId(lat, lon), first, end)) continue;
+      if (!findCell(cellId(lat, lon), first, end)) {
+        if (failed_) return -1;
+        continue;
+      }
       uint8_t buffer[32 * kStationSize];
       while (first < end) {
         const uint32_t count = end - first < 32 ? end - first : 32;
         const uint32_t offset = kHeaderSize + cells_ * kCellSize + first * kStationSize;
-        if (!source_.read(offset, buffer, count * kStationSize)) return -1;
+        if (!source_.read(offset, buffer, count * kStationSize)) {
+          failed_ = true;
+          return -1;
+        }
         for (uint32_t i = 0; i < count; ++i) {
           GeoPoint station;
           station.latE7 = lat * kCellE7 - 900000000 +

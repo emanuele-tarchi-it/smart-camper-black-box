@@ -51,7 +51,7 @@ sample = ROOT / "sample-scbb-file"
 manifest = json.loads((sample / "manifest.json").read_text())
 check(manifest["format"] == "scbb" and manifest["synthetic"] is True, "manifest: formato o dichiarazione mancante")
 listed = {entry["path"] for entry in manifest["files"]}
-present = {str(p.relative_to(sample)) for p in sample.rglob("*") if p.is_file()} - {"manifest.json", "README.md"}
+present = {p.relative_to(sample).as_posix() for p in sample.rglob("*") if p.is_file()} - {"manifest.json", "README.md"}
 check(listed == present, f"manifest: elenco diverso dai file presenti: {sorted(listed ^ present)}")
 for entry in manifest["files"]:
     data = (sample / entry["path"]).read_bytes()

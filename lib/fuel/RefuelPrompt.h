@@ -1,9 +1,12 @@
 // Quando chiedere "Hai fatto rifornimento?" e quando tacere.
-// PROTOTIPO: il firmware non lo usa ancora. Regole: docs/m4-fuel-stations.md
+// Le soste le decide MotionTracker, lo stesso stato di odometro e diario: qui non
+// ci sono regole sulla velocita'.
+// Regole: docs/m4-fuel-stations.md
 #pragma once
 #include <stdint.h>
 
-#include "Diary.h"
+#include "DiaryWriter.h"
+#include "MotionTracker.h"
 
 struct PromptSettings {
   double nearMetres;        // distanza massima dal distributore
@@ -11,6 +14,7 @@ struct PromptSettings {
   double awayMetres;        // quanto allontanarsi per considerare chiusa la sosta
   double quietMetres;       // dopo un "si'", strada da fare prima di richiedere
   uint8_t maxReminders;     // quante volte ripresentare un "dopo"
+  uint32_t maxAskMs;        // senza risposta: vale "dopo" e lo schermo torna libero
 };
 extern const PromptSettings kDefaultPromptSettings;
 
@@ -21,19 +25,18 @@ class RefuelPrompt {
 
   struct Input {
     uint32_t nowMs;
-    bool gpsFresh;
-    int32_t speedMmS;
-    GeoPoint position;
-    double stationMetres;   // -1 = nessun distributore vicino
-    double odometerMetres;
-    Moment moment;
+    Moment now;             // hasPosition = segnale presente in questo istante
+    double stationMetres;   // dal punto della sosta, motion.haltPoint(); -1 = nessuno vicino
+    double drivenMetres;    // dall'accensione: non cambia se si corregge l'odometro
   };
 
   explicit RefuelPrompt(const PromptSettings& settings = kDefaultPromptSettings);
-  void update(const Input& input);
-  // Vero finche' c'e' una domanda aperta. Resta aperta alla ripartenza solo
-  // come promemoria: in marcia non si mostra nulla.
-  bool asking() const { return asking_; }
+  // Da chiamare a ogni giro, dopo MotionTracker.
+  void update(const MotionTracker& motion, const Input& input);
+  // Vero se il prossimo update() usera' stationMetres: solo allora serve cercare.
+  bool needsStation(const MotionTracker& motion, const Input& input) const;
+  // Vero se c'e' una domanda da mostrare. Mai in movimento, nemmeno possibile.
+  bool asking() const { return open_ && !moving_; }
   bool isReminder() const { return reminder_; }
   const Moment& questionMoment() const { return question_; }
   Action answer(Answer answer);
@@ -44,12 +47,12 @@ class RefuelPrompt {
  private:
   void defer();
   PromptSettings settings_;
-  bool stopped_;
-  uint32_t stoppedMs_;
-  Moment stopMoment_;
+  bool drove_;              // ha viaggiato da quando e' acceso: la sosta e' vera
+  bool moving_;
   bool handled_;            // sosta gia' trattata
   GeoPoint handledAt_;
-  bool asking_;
+  bool open_;
+  uint32_t openedMs_;
   bool reminder_;
   Moment question_;
   bool deferred_;
@@ -57,6 +60,6 @@ class RefuelPrompt {
   uint8_t reminders_;
   bool hasLastYes_;
   double lastYesMetres_;
-  double odometer_;
-  GeoPoint position_;
+  double driven_;
+  GeoPoint position_;       // della sosta, o l'ultima conosciuta
 };

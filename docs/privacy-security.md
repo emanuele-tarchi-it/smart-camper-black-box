@@ -1,6 +1,6 @@
 # Privacy e sicurezza
 
-La colonna "Oggi" descrive il codice nelle PR aperte. Le risposte proposte sono **progetto**, non codice esistente.
+La colonna "Oggi" descrive il codice in `main`. Le risposte proposte sono **progetto**, non codice esistente.
 
 ## Che cosa proteggiamo
 
@@ -14,9 +14,9 @@ La colonna "Oggi" descrive il codice nelle PR aperte. Le risposte proposte sono 
 
 | Minaccia | Oggi | Risposta proposta |
 |---|---|---|
-| Furto della microSD | da M3 il diario è **in chiaro**, con posizioni e orari | **deciso:** vault cifrato di norma, [da progettare](scbb-format.md). Fino ad allora M3 non va usata in viaggio |
+| Furto della microSD | il diario è **sempre cifrato** e il M5Stack non può rileggerlo: [m3-privacy.md](m3-privacy.md). Si vedono solo quanti eventi ci sono e la dimensione del file | invariato |
 | Furto del dispositivo | l'odometro è leggibile; la posizione attuale è sul display | avvio con dati recenti nascosti, a scelta; niente chiave privata a bordo |
-| Backup o esportazione finiti altrove | non esistono ancora | cifrati di norma; in chiaro solo su scelta esplicita |
+| Backup o esportazione finiti altrove | l'app che esporta è in revisione | solo su richiesta esplicita; CSV, GPX e JSON sono leggibili da tutti |
 | Vendita o prestito | nessun comando di cancellazione | "cancella tutto" su dispositivo e scheda |
 | Aggiornamento falso | si installa via USB ciò che si vuole | versioni firmate e impronte pubblicate; l'app verifica prima di installare |
 | File ricevuto da altri, costruito male | non se ne leggono | limiti di dimensione, percorsi controllati, test con file rovinati |

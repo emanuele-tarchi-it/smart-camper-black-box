@@ -20,6 +20,7 @@ const uint16_t kRed = 0xF800;
 const uint16_t kCyan = 0x07FF;
 
 const int kHeaderHeight = 28;
+const uint32_t kDiagnosticMs = 3000;
 const int kFooterTop = 214;
 const int kNoticeTop = 186;
 const int kNoticeHeight = 25;
@@ -59,19 +60,13 @@ void Display::useLayout(Layout layout) {
   gfx_.fillScreen(kBlack);
 }
 
-void pageName(char* out, size_t size, Page page, size_t pendingRefuels) {
+void pageName(char* out, size_t size, Page page, const Vault& vault) {
   const char* name = "?";
   switch (page) {
     case Page::Battery: name = "BATTERIA"; break;
     case Page::Cells: name = "CELLE"; break;
     case Page::Gps: name = "GPS"; break;
-    case Page::Diary:
-      if (pendingRefuels > 0) {
-        snprintf(out, size, "DIARIO %u", static_cast<unsigned>(pendingRefuels));
-        return;
-      }
-      name = "DIARIO";
-      break;
+    case Page::Diary: name = vault.suspended() ? "DIARIO !" : vault.pendingRefuel() ? "DIARIO 1" : "DIARIO"; break;
   }
   snprintf(out, size, "%s", name);
 }
@@ -79,8 +74,7 @@ void pageName(char* out, size_t size, Page page, size_t pendingRefuels) {
 Page nextPage(Page page) { return static_cast<Page>((static_cast<uint8_t>(page) + 1) % kPageCount); }
 Page previousPage(Page page) { return static_cast<Page>((static_cast<uint8_t>(page) + kPageCount - 1) % kPageCount); }
 
-void Display::render(const BmsSnapshot& s, const GpsView& gps, const Diary& diary, bool cardReady, Page page,
-                     uint32_t nowMs) {
+void Display::render(const BmsSnapshot& s, const GpsView& gps, const Vault& vault, Page page, uint32_t nowMs) {
   gfx_.startWrite();
   if (page == Page::Gps) {
     useLayout(gps.enabled ? Layout::Gps : Layout::GpsOff);
@@ -88,10 +82,11 @@ void Display::render(const BmsSnapshot& s, const GpsView& gps, const Diary& diar
     drawHeader(gpsStatus(gps, nowMs), gps.everFixed, gps.fixMs, nowMs);
   } else if (page == Page::Diary) {
     useLayout(Layout::Diary);
-    drawDiary(diary, gps);
+    drawDiary(vault);
     StatusView view;
-    view.health = cardReady ? Health::Good : Health::Bad;
-    snprintf(view.title, sizeof(view.title), cardReady ? "DIARIO" : "SENZA microSD");
+    view.health = vault.recording() ? Health::Good : vault.configured() ? Health::Bad : Health::Busy;
+    snprintf(view.title, sizeof(view.title),
+             vault.recording() ? "DIARIO CIFRATO" : vault.configured() ? "DIARIO SOSPESO" : "DIARIO SPENTO");
     drawHeader(view, false, 0, nowMs);
   } else {
     const bool cellsPage = page == Page::Cells;
@@ -113,8 +108,8 @@ void Display::render(const BmsSnapshot& s, const GpsView& gps, const Diary& diar
   if (s.hasBasic) drawNotice(s, nowMs - s.basicMs > config::kStaleMs, nowMs);
   char previous[16];
   char next[16];
-  pageName(previous, sizeof(previous), previousPage(page), diary.pendingCount());
-  pageName(next, sizeof(next), nextPage(page), diary.pendingCount());
+  pageName(previous, sizeof(previous), previousPage(page), vault);
+  pageName(next, sizeof(next), nextPage(page), vault);
   drawFooter(previous, page == Page::Gps ? "ODO" : page == Page::Diary ? "MENU" : "LUCE", next);
   gfx_.endWrite();
 }
@@ -141,6 +136,98 @@ void Display::renderEditor(const char* title, const char* unit, const char* hint
   field(kFirstBody + 12, 160, 180, 316, &fonts::DejaVu12, lgfx::top_center, kGrey, kBlack,
         "30 s senza premere: annulla");
   drawFooter("+1", "OK", "CIFRA");
+  gfx_.endWrite();
+}
+
+void Display::renderClock(const GpsView& gps) {
+  char text[40];
+  gfx_.startWrite();
+  useLayout(Layout::Clock);
+  field(kFirstBody, 160, 8, 316, &fonts::DejaVu18, lgfx::top_center, kCyan, kBlack, "Ora legale automatica");
+  field(kFirstBody + 1, 160, 48, 316, &fonts::DejaVu40, lgfx::top_center, kWhite, kBlack,
+        gps.automaticSummerTime ? "SI" : "NO");
+  if (gps.timeValid) {
+    formatLocalTime(text, sizeof(text), gps.utcSeconds, gps.automaticSummerTime);
+  } else {
+    snprintf(text, sizeof(text), "ora non ancora ricevuta");
+  }
+  field(kFirstBody + 2, 160, 106, 316, &fonts::DejaVu18, lgfx::top_center, kWhite, kBlack, text);
+  field(kFirstBody + 3, 160, 140, 316, &fonts::DejaVu12, lgfx::top_center, kAmber, kBlack,
+        gps.automaticSummerTime ? "Cambia da sola a marzo e a ottobre" : "Sempre ora solare, UTC+1");
+  field(kFirstBody + 4, 160, 180, 316, &fonts::DejaVu12, lgfx::top_center, kGrey, kBlack, "30 s senza premere: esce");
+  drawFooter("CAMBIA", "OK", "");
+  gfx_.endWrite();
+}
+
+// La licenza ODbL chiede di indicare la fonte dove si usano i dati.
+void Display::drawAttribution(uint8_t id, int y, const char* attribution) {
+  char lines[2][40];
+  splitAttribution(attribution, lines[0], lines[1]);
+  for (int i = 0; i < 2; ++i) {
+    field(static_cast<uint8_t>(id + i), 160, y + i * 17, 316, &fonts::DejaVu12, lgfx::top_center, kWhite, kBlack, lines[i]);
+  }
+}
+
+void Display::renderQuestion(const RefuelPrompt& prompt, const char* attribution, const BmsSnapshot& s,
+                             bool automaticSummerTime, uint32_t nowMs) {
+  const uint32_t utc = prompt.questionMoment().utcSeconds;
+  char text[40];
+  char clock[8];
+  char date[12];
+  gfx_.startWrite();
+  useLayout(Layout::Question);
+  field(kFirstBody, 160, 8, 316, &fonts::DejaVu18, lgfx::top_center, kCyan, kBlack,
+        prompt.isReminder() ? "TE LO RICORDO" : "DISTRIBUTORE VICINO");
+  field(kFirstBody + 1, 160, 40, 316, &fonts::DejaVu24, lgfx::top_center, kWhite, kBlack, "Hai fatto");
+  field(kFirstBody + 2, 160, 70, 316, &fonts::DejaVu24, lgfx::top_center, kWhite, kBlack, "rifornimento?");
+  if (utc == 0) {
+    snprintf(text, sizeof(text), prompt.isReminder() ? "In una sosta precedente" : "In questa sosta");
+  } else {
+    formatClock(clock, sizeof(clock), utc, automaticSummerTime);
+    formatDate(date, sizeof(date), utc, automaticSummerTime);
+    if (prompt.isReminder()) {
+      snprintf(text, sizeof(text), "Sosta del %.5s, %s", date, clock);
+    } else {
+      snprintf(text, sizeof(text), "Sosta delle %s", clock);
+    }
+  }
+  field(kFirstBody + 3, 160, 108, 316, &fonts::DejaVu18, lgfx::top_center, kAmber, kBlack, text);
+  drawAttribution(kFirstBody + 4, 143, attribution);
+  if (s.hasBasic) drawNotice(s, nowMs - s.basicMs > config::kStaleMs, nowMs);
+  drawFooter("NO", "SI", "DOPO");
+  gfx_.endWrite();
+}
+
+void Display::renderStations(const StationFinder& stations, bool automaticSummerTime) {
+  const bool ready = stations.state() == StationFile::Ready;
+  const bool damaged = stations.state() == StationFile::Damaged;
+  char text[40];
+  char date[12];
+  gfx_.startWrite();
+  useLayout(Layout::Stations);
+  field(kFirstBody, 160, 8, 316, &fonts::DejaVu18, lgfx::top_center, kCyan, kBlack, "DISTRIBUTORI");
+  if (ready) {
+    snprintf(text, sizeof(text), "%lu in elenco", static_cast<unsigned long>(stations.stationCount()));
+  } else {
+    snprintf(text, sizeof(text), damaged ? "Elenco rovinato" : "Elenco non trovato");
+  }
+  field(kFirstBody + 1, 160, 46, 316, &fonts::DejaVu24, lgfx::top_center, ready ? kWhite : kAmber, kBlack, text);
+  if (ready) {
+    formatDate(date, sizeof(date), stations.createdUtc(), automaticSummerTime);
+    snprintf(text, sizeof(text), "Dati del %s", date);
+  } else {
+    snprintf(text, sizeof(text), "Nessuna domanda alle soste.");
+  }
+  field(kFirstBody + 2, 160, 88, 316, &fonts::DejaVu18, lgfx::top_center, kWhite, kBlack, text);
+  if (ready) {
+    drawAttribution(kFirstBody + 3, 128, stations.attribution());
+  } else {
+    field(kFirstBody + 3, 160, 120, 316, &fonts::DejaVu18, lgfx::top_center, kWhite, kBlack, "Il resto funziona. A mano:");
+    field(kFirstBody + 4, 160, 146, 316, &fonts::DejaVu18, lgfx::top_center, kWhite, kBlack, "Rifornimento adesso");
+  }
+  field(kFirstBody + 5, 160, 184, 316, &fonts::DejaVu12, lgfx::top_center, kGrey, kBlack,
+        ready ? "Licenza: distributori-licenza.txt" : "Si prepara dal computer");
+  drawFooter("", "OK", "");
   gfx_.endWrite();
 }
 
@@ -178,44 +265,78 @@ void Display::drawFooter(const char* a, const char* b, const char* c) {
   }
 }
 
-void Display::drawDiary(const Diary& d, const GpsView& gps) {
-  char text[40];
-  char number[16];
-  const Trip& trip = d.trip();
-  if (trip.open) {
-    const double metres = gps.odometerMetres - trip.start.odometerMetres;
-    if (gps.odometerSet && trip.start.odometerMetres > 0 && metres >= 0) {
-      snprintf(text, sizeof(text), "In viaggio: %lu km", static_cast<unsigned long>(metres / 1000));
-    } else {
-      snprintf(text, sizeof(text), "In viaggio");
+void Display::drawDiary(const Vault& vault) {
+  const char* title = "";
+  const char* lines[3] = {"", "", ""};
+  switch (vault.state()) {
+    case VaultState::NotConfigured:
+      title = "Non salvo nulla";
+      lines[0] = "Posizioni e viaggi non";
+      lines[1] = "vengono registrati.";
+      lines[2] = "MENU per attivarlo";
+      break;
+    case VaultState::Recording:
+      title = "Registro";
+      lines[0] = "Viaggi, soste, rifornimenti.";
+      lines[1] = "Qui non si rileggono.";
+      if (vault.pendingRefuel()) lines[2] = "Rifornimento da completare";
+      break;
+    case VaultState::NoCard:
+      title = "Senza microSD";
+      lines[0] = "Non registro nulla.";
+      lines[1] = "Inseriscila, poi MENU";
+      break;
+    case VaultState::FileMissing:
+      title = "Diario non trovato";
+      lines[0] = "Non registro nulla.";
+      lines[1] = "E' la microSD giusta?";
+      break;
+    case VaultState::FileShortened:
+      title = "Mancano delle righe";
+      lines[0] = "Non registro nulla.";
+      lines[1] = "Apri MENU per decidere";
+      break;
+    case VaultState::KeyError:
+      title = "Chiave illeggibile";
+      lines[0] = "Non registro nulla.";
+      lines[1] = "Apri MENU per decidere";
+      break;
+  }
+  field(kFirstBody, 160, 48, 316, &fonts::DejaVu24, lgfx::top_center, kWhite, kBlack, title);
+  for (int i = 0; i < 3; ++i) {
+    field(static_cast<uint8_t>(kFirstBody + 1 + i), 160, 92 + i * 27, 316, &fonts::DejaVu18, lgfx::top_center,
+          i == 2 ? kAmber : kGrey, kBlack, lines[i]);
+  }
+}
+
+void Display::renderSetup(const SetupMenu& menu) {
+  MenuView view;
+  menu.view(view);
+  if (menu.special() == SetupMenu::Special::None) {
+    renderMenu(view, NumberEditor());
+    return;
+  }
+  gfx_.startWrite();
+  if (menu.special() == SetupMenu::Special::Qr) {
+    // Il testo del codice non passa mai da fields_ ne' dal log.
+    const bool changed = layout_ != Layout::Qr;
+    useLayout(Layout::Qr);
+    if (changed) {
+      gfx_.fillRect(0, 0, 320, kFooterTop, kWhite);
+      gfx_.qrcode(menu.qrText(), 62, 9, 196, 6);
     }
   } else {
-    snprintf(text, sizeof(text), "Nessun viaggio");
+    useLayout(Layout::Words);
+    char text[16];
+    for (size_t i = 0; i < kWordCount; ++i) {
+      snprintf(text, sizeof(text), "%2u %s", static_cast<unsigned>(i + 1), menu.word(i));
+      field(static_cast<uint8_t>(kFirstBody + i), i < 6 ? 8 : 166, 8 + static_cast<int>(i % 6) * 33, 150,
+            &fonts::DejaVu18, lgfx::top_left, kWhite, kBlack, text);
+    }
+    memset(text, 0, sizeof(text));
   }
-  field(kFirstBody, 160, 36, 316, &fonts::DejaVu24, lgfx::top_center, kWhite, kBlack, text);
-  text[0] = '\0';
-  if (trip.open) {
-    formatDateTime(number, sizeof(number), trip.start.utcSeconds);
-    snprintf(text, sizeof(text), "dal %s UTC", number);
-  }
-  field(kFirstBody + 1, 160, 64, 316, &fonts::DejaVu18, lgfx::top_center, kGrey, kBlack, text);
-
-  const size_t pending = d.pendingCount();
-  snprintf(text, sizeof(text), pending ? "Da completare: %u" : "Nulla da completare", static_cast<unsigned>(pending));
-  field(kFirstBody + 2, 160, 95, 316, &fonts::DejaVu24, lgfx::top_center, pending ? kAmber : kGrey, kBlack, text);
-
-  FuelStats stats;
-  if (d.latestFuelStats(stats)) {
-    formatMilli(number, sizeof(number), static_cast<int32_t>(stats.milliLitresPer100Km()), 1);
-    snprintf(text, sizeof(text), "%s l/100 km", number);
-    field(kFirstBody + 3, 160, 127, 316, &fonts::DejaVu24, lgfx::top_center, kWhite, kBlack, text);
-    formatMilli(number, sizeof(number), static_cast<int32_t>(stats.tenthCentsPerKm()), 3);
-    snprintf(text, sizeof(text), "%s euro/km", number);
-  } else {
-    field(kFirstBody + 3, 160, 127, 316, &fonts::DejaVu24, lgfx::top_center, kGrey, kBlack, "Consumo --");
-    snprintf(text, sizeof(text), "servono due pieni completi");
-  }
-  field(kFirstBody + 4, 160, 157, 316, &fonts::DejaVu18, lgfx::top_center, kGrey, kBlack, text);
+  drawFooter(view.buttonA, view.buttonB, view.buttonC);
+  gfx_.endWrite();
 }
 
 void Display::renderMenu(const MenuView& m, const NumberEditor& editor) {
@@ -276,9 +397,9 @@ void Display::drawGps(const GpsView& g, uint32_t nowMs) {
   }
   field(kFirstBody + 3, 314, 80, 96, &fonts::DejaVu12, lgfx::top_right, normal, kBlack, text);
   if (g.timeValid) {
-    formatUtcTime(text, sizeof(text), g.utcSeconds);
+    formatLocalTime(text, sizeof(text), g.utcSeconds, g.automaticSummerTime);
   } else {
-    snprintf(text, sizeof(text), "--:-- UTC");
+    snprintf(text, sizeof(text), "--:--");
   }
   field(kFirstBody + 4, 314, 58, 90, &fonts::DejaVu12, lgfx::top_right, normal, kBlack, text);
 
@@ -290,14 +411,18 @@ void Display::drawGps(const GpsView& g, uint32_t nowMs) {
   field(kFirstBody + 5, 160, 103, 316, &fonts::DejaVu24, lgfx::top_center, g.odometerSet ? kWhite : kAmber, kBlack, text);
   snprintf(text, sizeof(text), "Da acceso %.1f km", g.sessionMetres / 1000);
   field(kFirstBody + 6, 160, 132, 316, &fonts::DejaVu18, lgfx::top_center, kWhite, kBlack, text);
-  if (g.everFixed) {
+  // La posizione si alterna ai contatori della prova, uno ogni tre secondi.
+  const uint8_t turn = static_cast<uint8_t>(nowMs / kDiagnosticMs % (kDiagnosticLines + 1));
+  if (turn > 0) {
+    formatDiagnostic(text, sizeof(text), g, turn - 1);
+  } else if (g.everFixed) {
     formatDegrees(number, sizeof(number), g.position.latE7, 'N', 'S');
     formatDegrees(other, sizeof(other), g.position.lonE7, 'E', 'W');
     snprintf(text, sizeof(text), "%s  %s", number, other);
   } else {
     snprintf(text, sizeof(text), "posizione sconosciuta");
   }
-  field(kFirstBody + 7, 160, 159, 316, &fonts::DejaVu18, lgfx::top_center, normal, kBlack, text);
+  field(kFirstBody + 7, 160, 159, 316, &fonts::DejaVu18, lgfx::top_center, turn > 0 ? kWhite : normal, kBlack, text);
 }
 
 void Display::drawNotice(const BmsSnapshot& s, bool stale, uint32_t nowMs) {

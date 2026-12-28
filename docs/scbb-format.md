@@ -107,7 +107,10 @@ diario in chiaro mostra dove dormi e quando sei via.
 | Sensibile | posizioni e orari, tracciati, foto, note, documenti | **vault cifrato, di norma** |
 
 **Deciso:** i dati sensibili vanno nel vault di norma. Alla prima configurazione si può scegliere esplicitamente di tenerli
-leggibili. Il proprietario può **sempre** riesportare tutto in chiaro. Vedi [decisions.md](decisions.md), n. 4.
+leggibili. Il proprietario può **sempre** riesportare tutto in chiaro. Vedi [V1](vision-decisions.md).
+
+**Che cosa c'è già:** il diario di M3 è cifrato e in sola scrittura, con un formato proprio basato su libsodium, non age:
+[m3-privacy.md](m3-privacy.md). Il testo che segue è il progetto di `.scbb`, scritto prima. Se unire i due schemi è da decidere.
 
 ### Cifratura
 
@@ -132,7 +135,7 @@ riscriverne due parole. Il testo sarà questo, senza giri di parole:
 
 | Da / verso | Contenuto | Note |
 |---|---|---|
-| `diario.txt` di M3 → `diary.jsonl` | diario | senza perdite, tipo per tipo |
+| diario cifrato di M3 → `diary.jsonl` | diario | nell'app, con il codice di recupero |
 | → CSV | rifornimenti, energia | per foglio di calcolo |
 | ↔ GPX | tracciati e luoghi | perde ciò che GPX non prevede |
 | → GeoJSON | luoghi | per mappe |
@@ -173,6 +176,6 @@ e file campione. Decide Emanuele.
 
 1. Schemi JSON e tre file campione inventati: vuoto, tipico, rovinato.
 2. Validatore da riga di comando.
-3. Convertitore dal diario di M3.
+3. Convertitore dal diario di M3, dentro l'app M5.
 4. Visualizzatore.
 5. Versione 1.0 solo dopo mesi di uso reale e almeno un secondo programma, scritto da altri, che la legge.

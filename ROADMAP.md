@@ -1,48 +1,35 @@
 # Roadmap
 
-Questa è la **fonte principale** sullo stato di Smart Camper Black Box. Se un altro documento dice il contrario, vale questa
-pagina. La visione è in [VISION.md](VISION.md).
+Qui c'è la **direzione**: gate, moduli, idee da non fare. Lo **stato** di ogni milestone è in un posto solo,
+[docs/roadmap.md](docs/roadmap.md): se le due pagine non concordano, vale quella. La visione è in [VISION.md](VISION.md).
 
-## Stato attuale
+## In breve
 
-**Aggiornato il 22 dicembre 2026. Nessuna funzione è ancora stata provata su hardware reale.**
+**Aggiornato il 28 dicembre 2026.** M1, M1b, M2, M3 e M4 sono in `main`. M1 e M1b sono provate su un M5Stack e un BMS reali; M2 e M3
+solo da fermo; M4 solo in parte. **Nessun viaggio reale è stato ancora registrato.**
 
-| Parola | Significato |
+| Milestone futura | Stato |
 |---|---|
-| **Scritta** | il codice esiste, compila e supera i test automatici |
-| **In revisione** | è in una pull request aperta, non ancora in `main` |
-| **Provata** | ha funzionato su un M5Stack e un camper veri |
-| **Completata** | provata, corretta e unita a `main` |
-
-| Milestone | Scritta | In revisione | Provata | Completata |
-|---|---|---|---|---|
-| **M1** Batteria sul display | sì | PR n. 1 | **no**, è il prossimo passo | no |
-| **M1b** Robustezza e avvisi del BMS | sì | PR n. 4 | **no** | no |
-| **M2** GPS e odometro | sì | PR n. 5 | **no**, modulo da identificare | no |
-| **M3** Diario e rifornimenti | sì | PR n. 6 | **no**. Da **non usare in viaggio**: scrive le posizioni in chiaro | no |
-| **M4** Distributori | solo la logica, fuori dal firmware | PR n. 7 | **no** | no |
-| **M1c** Frame reali e profili | no | | | |
-| **M5** Formato `.scbb` e app compagna | no, solo progetto | | | |
-| **M6** Logbook energia | no, solo progetto | | | |
-| **M7** POI collaborativi | no, solo progetto | | | |
-| **M8** LoRa mesh | no, solo studio | | | |
-
-**Milestone completate: nessuna.** In `main` oggi ci sono presentazione, logo e licenza. Le PR sono impilate: ognuna parte
-dalla precedente e vanno unite in ordine.
+| **M5** App per leggere, completare ed esportare il diario | prima versione web e prima versione Android, ciascuna nel proprio ramo, non unite |
+| **M1c** Frame reali e profili | da fare |
+| **M6** Logbook energia | solo progetto |
+| **M7** POI collaborativi | solo progetto |
+| **M8** LoRa mesh | solo studio |
+| Formato di scambio `.scbb` | solo bozza |
 
 ## Prossimi gate
 
 Un gate è una prova da superare prima di andare avanti. Non hanno date: contano le prove.
 
-| Gate | Superato quando | Sblocca |
+| Gate | Superato quando | Stato |
 |---|---|---|
-| **G1** M1 sul M5Stack e sul BMS reale | la [checklist](docs/m1-hardware-test.md) è completa e i valori coincidono con l'app del BMS | unione di M1, prova di M1b |
-| **G2** Frame reali nei test | i frame del BMS vero, senza identificativi, passano in CI | M1c, altri camper |
-| **G3** Consumo e un giorno acceso | assorbimento misurato, nessun riavvio in 24 ore | M6 |
-| **G4** GPS identificato e provato | una notte ferma senza chilometri inventati e un tragitto noto confrontato | unione di M2 |
-| **G5** microSD provata | il diario si rilegge dopo più spegnimenti durante la scrittura | unione di M3, M6 |
-| **G6** Posizioni cifrate di norma | [decisione n. 4](docs/decisions.md) progettata, scritta e provata | **uso di M3 in viaggio** |
-| **G7** Persone per la moderazione | almeno due, con regole pubbliche | M7 |
+| **G1** M1 sul M5Stack e sul BMS reale | i valori coincidono con l'app del BMS | **superato**, 23/12/2026, [con i suoi limiti](docs/m1-hardware-results.md) |
+| **G2** Frame reali nei test | i frame del BMS vero, senza identificativi, passano in CI | aperto; sblocca M1c |
+| **G3** Consumo e un giorno acceso | assorbimento misurato, nessun riavvio in 24 ore | aperto; sblocca M6 |
+| **G4** GPS identificato e provato | una notte ferma senza chilometri inventati e un tragitto noto confrontato | **metà**: [notte superata](docs/m2-hardware-results.md), tragitto no |
+| **G5** microSD provata | il diario si rilegge dopo più spegnimenti durante la scrittura | **in parte**: [riavvio e rilettura sul PC](docs/m3-hardware-results.md); spegnimenti durante la scrittura solo simulati |
+| **G6** Posizioni cifrate | scritte, lette e provate | **in parte**: cifratura in `main` e provata da fermo. Prima dei viaggi veri manca un'app provata con un diario del M5Stack |
+| **G7** Persone per la moderazione | almeno due, con regole pubbliche | aperto; sblocca M7 |
 
 ## Nucleo, moduli, idee da non fare
 
@@ -55,7 +42,7 @@ Un gate è una prova da superare prima di andare avanti. Non hanno date: contano
 | Lettura batteria e protezioni | M1, M1b | [bms-jbd-protocol.md](docs/bms-jbd-protocol.md) |
 | Profili veicolo, batteria, BMS e hardware | da fare: **M1c** | [architecture.md](docs/architecture.md) |
 | Diario di viaggio e rifornimenti | M3 | [m3-trip-diary.md](docs/m3-trip-diary.md) |
-| Formato `.scbb` e app compagna locale | da fare: **M5** | [scbb-format.md](docs/scbb-format.md) |
+| App compagna locale e formato `.scbb` | app in revisione: **M5**; formato solo in bozza | [scbb-format.md](docs/scbb-format.md) |
 | Logbook energia | da fare: **M6** | [energy-logbook.md](docs/energy-logbook.md) |
 
 Il GPS arricchisce il nucleo ma non è obbligatorio: senza, restano batteria, energia e rifornimenti a mano.
@@ -95,9 +82,10 @@ Il GPS arricchisce il nucleo ma non è obbligatorio: senza, restano batteria, en
 | SOS presentato come soccorso | nessuna garanzia di consegna: per le emergenze c'è il 112 |
 | Blocco irreversibile del dispositivo ai soli firmware "ufficiali" | toglie il diritto di riparare e modificare |
 
-## Dopo la prova hardware di M1: sequenza approvata
+## Sequenza approvata il 22 dicembre 2026
 
-Prima di tutto: correggere ciò che la prova rivela e unire M1 e M1b. Poi, in quest'ordine:
+Emanuele aveva approvato quest'ordine prima della prova di M1. Da allora il lavoro è passato all'app del diario: senza, M3 non è
+utilizzabile. L'ordine dei passi 1 e 2 è **da confermare**.
 
 ### 1. M1c — Frame reali e profili
 
@@ -115,7 +103,9 @@ Campioni al minuto, sessioni di carica e scarica, riepilogo di notte e giorno. S
 |---|---|---|
 | utile ogni giorno, anche da fermi e senza GPS; usa solo hardware già previsto | richiede SCBB sempre acceso; tiene occupato il BMS | assorbimento da misurare; microSD da provare; senza GPS l'ora manca |
 
-### 3. M5 — `.scbb` 0.1 e visualizzatore offline
+### 3. Formato `.scbb` 0.1
+
+Il visualizzatore offline del diario esiste già come prima versione di M5; qui resta il formato di scambio.
 
 Specifica breve, file campione, controllo di validità e una pagina che apre il file sul computer senza Internet.
 
@@ -123,23 +113,15 @@ Specifica breve, file campione, controllo di validità e una pagina che apre il 
 |---|---|---|
 | i dati escono dal dispositivo; si possono completare rifornimenti e note con una tastiera | è un secondo programma da mantenere | fissare il formato troppo presto: per questo 0.1, dichiarato instabile |
 
-**Ordine approvato da Emanuele:** 1, 2, 3. Le righe del logbook energia nascono già secondo la bozza `.scbb`, così non
-serve convertirle. La prova di M2 può andare in parallelo quando il modulo GPS è
-identificato. Il diario M3 resta fermo fino al gate G6.
-
 **Dopo:** POI collaborativi, perché servono prima formato e app per la revisione; LoRa, perché richiede altro
 hardware e regole da verificare; gli altri moduli, uno alla volta, quando qualcuno li usa davvero.
 
 ## Decisioni aperte
 
-Spettano a Emanuele. Opzioni, rischi e raccomandazioni sono in [docs/decisions.md](docs/decisions.md).
+Spettano a Emanuele. Opzioni, rischi e raccomandazioni sono nelle pagine collegate.
 
-| N. | Domanda | Oggi | Raccomandazione |
-|---|---|---|---|
-| 1 | Quale modulo GPS | GPS spento | quello già disponibile, da identificare |
-| 2 | Quando finisce un viaggio | dopo 4 ore di sosta | tappe automatiche in viaggi aperti e chiusi a mano |
-| 3 | Da dove prendere i POI | nessun database | OpenStreetMap |
-| 5 | Licenze di specifica, luoghi, recensioni, foto | nessuna pubblicazione | CC BY e CC0, ODbL, CC BY |
-| 6 | Chi modera i contributi | nessuno, raccolta ferma | fatti a OpenStreetMap, recensioni a un piccolo gruppo |
-
-Le decisioni già prese, con i motivi, sono nella stessa pagina.
+| Domanda | Oggi | Raccomandazione |
+|---|---|---|
+| [Quando finisce un viaggio](docs/decisions.md) | dopo 4 ore di sosta | tappe automatiche in viaggi aperti e chiusi a mano |
+| [V2. Licenze di specifica, luoghi, recensioni, foto](docs/vision-decisions.md) | nessuna pubblicazione | CC BY e CC0, ODbL, CC BY |
+| [V3. Chi modera i contributi](docs/vision-decisions.md) | nessuno, raccolta ferma | fatti a OpenStreetMap, recensioni a un piccolo gruppo |

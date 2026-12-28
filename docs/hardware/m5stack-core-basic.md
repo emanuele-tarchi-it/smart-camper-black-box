@@ -1,6 +1,7 @@
 # M5Stack Core Basic
 
-**Nessun esemplare è stato ancora provato con SCBB.** I dati vengono dalla
+**Un esemplare è stato provato con SCBB**, a dicembre 2026: [M1](../m1-hardware-results.md), [M1b](../m1b-hardware-results.md),
+[M2](../m2-hardware-results.md), [M3](../m3-hardware-results.md). I dati qui sotto vengono dalla
 [documentazione M5Stack](https://docs.m5stack.com/en/core/basic) e dal codice.
 
 | Voce | Valore |

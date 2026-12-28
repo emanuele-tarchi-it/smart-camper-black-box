@@ -2,8 +2,8 @@
 
 ## In breve
 
-Le cartelle **nuove** sono già al loro posto. I file **esistenti non sono stati spostati**: cinque pull request aperte li
-modificano, e M1 sta per essere provata con i comandi attuali. Lo spostamento si fa dopo, in una volta sola.
+Le cartelle **nuove** sono già al loro posto. I file **esistenti non sono stati spostati**: M1-M4 sono unite, ma altri rami aperti
+(app web, Android, Victron) toccano le stesse cartelle. Lo spostamento si fa dopo, in una volta sola.
 
 ## Oggi
 
@@ -54,11 +54,11 @@ firmware per una scheda precisa. Metterli sotto `firmware/m5stack-core/` suggeri
 | **Adesso** | struttura pulita da subito | conflitti a catena nelle PR n. 1, 4, 5, 6 e 7; la guida di M1 cambierebbe a prova in corso; se la prova richiede correzioni, si fanno due volte |
 | **Dopo l'unione di M1-M4** | nessuna PR da rifare; `git` segue la storia dei file | per un po' convivono due stili |
 
-**Deciso: dopo**, con `test/` alla radice. È la [decisione n. 7](decisions.md).
+**Deciso: dopo**, con `test/` alla radice. È la [decisione V4](vision-decisions.md).
 
 ## Piano di migrazione
 
-**Quando:** PR n. 1, 4, 5, 6, 7 e 8 unite, nessun'altra PR aperta sul codice.
+**Quando:** nessuna PR aperta sul codice. Le PR n. 1, 4, 5, 6 e 7 sono già unite.
 
 1. **PR A, soli documenti.** `git mv` verso `docs/milestones/` e `docs/hardware/`; percorsi aggiornati nei commenti e sul
    display. Nei vecchi percorsi resta una riga di rimando.

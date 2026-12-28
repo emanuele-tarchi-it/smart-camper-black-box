@@ -1,6 +1,6 @@
 # Milestone
 
-Un documento per ogni milestone scritta. Lo stato è solo in [ROADMAP.md](../../ROADMAP.md).
+Un documento per ogni milestone scritta. Lo stato è solo in [roadmap.md](../roadmap.md).
 
 | Milestone | Documenti |
 |---|---|

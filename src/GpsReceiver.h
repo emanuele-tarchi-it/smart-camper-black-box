@@ -4,8 +4,8 @@
 #include <Arduino.h>
 
 #include "GpsView.h"
+#include "MotionTracker.h"
 #include "Nmea.h"
-#include "TrackFilter.h"
 
 class GpsReceiver {
  public:
@@ -14,12 +14,12 @@ class GpsReceiver {
   // Legge cio' che e' arrivato, senza attendere. Restituisce i metri percorsi.
   double poll();
   void fill(GpsView& view) const;
-  bool moving() const { return filter_.moving(); }
+  const MotionTracker& motion() const { return motion_; }
 
  private:
   void logStatus();
   NmeaParser parser_;
-  TrackFilter filter_;
+  MotionTracker motion_;
   bool enabled_;
   uint8_t baudIndex_;
   uint32_t lastValidMs_;

@@ -24,6 +24,16 @@ static const uint8_t kDocMalformed[] = {
     0xDD, 0x03, 0x00, 0x1B, 0x17, 0x00, 0x00, 0x00, 0x02, 0xD0, 0x03, 0xE8, 0x00, 0x00, 0x20, 0x78,
     0x00, 0x00, 0x00, 0x00, 0x10, 0x48, 0x03, 0x0F, 0x02, 0x0B, 0x76, 0x0B, 0x82, 0xFB, 0xFF, 0x77};
 
+// --- Frame REALI, letti il 23/12/2026 dal BMS JBD del camper di Emanuele -------
+// Dal log ripulito della prova M1: nessun indirizzo ne' numero di serie.
+// 13,35 V / 0 A / 250,2 di 320,8 Ah / 78 % / 8,3 gradi / 4 celle / 1 ciclo
+static const uint8_t kRealBasic[] = {
+    0xDD, 0x03, 0x00, 0x22, 0x05, 0x37, 0x00, 0x00, 0x61, 0xBC, 0x7D, 0x50, 0x00, 0x01,
+    0x33, 0x16, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xD6, 0x4E, 0x03, 0x04, 0x01, 0x0A,
+    0xFE, 0x00, 0x00, 0x00, 0x7D, 0x50, 0x61, 0xBC, 0x00, 0x07, 0xF9, 0x49, 0x77};
+static const uint8_t kRealCells[] = {0xDD, 0x04, 0x00, 0x08, 0x0D, 0x0A, 0x0D, 0x0B,
+                                     0x0D, 0x0A, 0x0D, 0x0C, 0xFF, 0x99, 0x77};
+
 // --- Frame SINTETICI, costruiti per il caso 4S 320 Ah: NON catturati dal BMS -
 // 13,28 V / -12,34 A / 278,4 di 320 Ah / 87 % / 21,5 e -5,2 gradi
 static const uint8_t kSynth4s[] = {
@@ -121,6 +131,35 @@ void test_decode_published_discharge_is_negative() {
   TEST_ASSERT_EQUAL_UINT8(4, info.tempCount);
 }
 
+void test_decode_real_basic() {
+  load(kRealBasic);
+  TEST_ASSERT_EQUAL_UINT32(41, frame.size);
+  BasicInfo info;
+  ASSERT_DECODE(Ok, decodeBasicInfo(frame, info));  // 9 byte in piu' dopo la temperatura
+  TEST_ASSERT_EQUAL_INT32(13350, info.voltageMv);
+  TEST_ASSERT_EQUAL_INT32(0, info.currentMa);
+  TEST_ASSERT_EQUAL_INT32(0, info.powerMw());
+  TEST_ASSERT_EQUAL_INT32(250200, info.remainingMah);
+  TEST_ASSERT_EQUAL_INT32(320800, info.nominalMah);
+  TEST_ASSERT_EQUAL_UINT8(78, info.socPercent);
+  TEST_ASSERT_EQUAL_UINT16(1, info.cycles);
+  TEST_ASSERT_EQUAL_HEX16(0x0000, info.protection);
+  TEST_ASSERT_EQUAL_UINT8(3, info.fetStatus);  // MOS di carica e scarica attivi
+  TEST_ASSERT_EQUAL_UINT8(4, info.cellCount);
+  TEST_ASSERT_EQUAL_UINT8(1, info.tempCount);
+  TEST_ASSERT_EQUAL_INT16(83, info.tempDeciC[0]);
+}
+
+void test_decode_real_cells() {
+  load(kRealCells);
+  CellVoltages cells;
+  ASSERT_DECODE(Ok, decodeCellVoltages(frame, cells));
+  TEST_ASSERT_EQUAL_UINT8(4, cells.count);
+  const uint16_t expected[] = {3338, 3339, 3338, 3340};
+  TEST_ASSERT_EQUAL_UINT16_ARRAY(expected, cells.mv, 4);
+  TEST_ASSERT_EQUAL_UINT16(2, cells.deltaMv());
+}
+
 void test_decode_synthetic_4s() {
   load(kSynth4s);
   BasicInfo info;
@@ -193,6 +232,29 @@ void test_reassembles_every_split_point() {
     ASSERT_EVENT(FrameOk, assembler.next(frame));
     ASSERT_EVENT(None, assembler.next(frame));
   }
+}
+
+void test_reassembles_real_fragments_20_20_1() {
+  // Come sono arrivate davvero, con MTU 23.
+  assembler.push(kRealBasic, 20);
+  ASSERT_EVENT(None, assembler.next(frame));
+  assembler.push(kRealBasic + 20, 20);
+  ASSERT_EVENT(None, assembler.next(frame));
+  assembler.push(kRealBasic + 40, 1);
+  ASSERT_EVENT(FrameOk, assembler.next(frame));
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(kRealBasic, frame.raw, sizeof(kRealBasic));
+  ASSERT_EVENT(None, assembler.next(frame));
+}
+
+void test_late_fragments_after_new_request_are_dropped() {
+  // Caso NON osservato nella prova. A ogni richiesta il firmware azzera i resti:
+  // una coda arrivata dopo non deve comporre un frame ne' rovinare il successivo.
+  assembler.push(kRealBasic, 20);
+  ASSERT_EVENT(None, assembler.next(frame));
+  assembler.reset();
+  assembler.push(kRealBasic + 20, sizeof(kRealBasic) - 20);
+  drainExpectingNoFrame();
+  load(kRealBasic);
 }
 
 void test_reassembles_byte_by_byte() {
@@ -312,12 +374,16 @@ int main(int, char**) {
   RUN_TEST(test_request_checksums_match_formula);
   RUN_TEST(test_decode_published_basic);
   RUN_TEST(test_decode_published_discharge_is_negative);
+  RUN_TEST(test_decode_real_basic);
+  RUN_TEST(test_decode_real_cells);
   RUN_TEST(test_decode_synthetic_4s);
   RUN_TEST(test_decode_accepts_extra_trailing_bytes);
   RUN_TEST(test_decode_rejects_bad_payloads_and_keeps_output);
   RUN_TEST(test_decode_bms_error_status);
   RUN_TEST(test_decode_cells);
   RUN_TEST(test_reassembles_every_split_point);
+  RUN_TEST(test_reassembles_real_fragments_20_20_1);
+  RUN_TEST(test_late_fragments_after_new_request_are_dropped);
   RUN_TEST(test_reassembles_byte_by_byte);
   RUN_TEST(test_two_frames_in_one_notification);
   RUN_TEST(test_skips_leading_noise);

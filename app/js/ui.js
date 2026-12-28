@@ -508,9 +508,10 @@
     card.append(el("h2", "Cariche e scariche"));
     if (!sessions.length) card.append(el("p", "Nessuna ancora."));
     else {
-      card.append(table(["Inizio", "Tipo", "Durata", "Entrati", "Usciti", "Carica"], sessions.slice(0, 100).map((s) => [
+      card.append(table(["Inizio", "Tipo", "Durata", "Energia", "Carica"], sessions.slice(0, 100).map((s) => [
         s.startUtc ? shortTime.format(new Date(s.startUtc * 1000)) : "ora non nota",
-        s.type + (s.observed < s.seconds * 0.9 ? ", in parte" : ""), duration(Math.round(s.seconds / 60)), wh(s.inMwh), wh(s.outMwh),
+        s.type + (s.observed < s.seconds * 0.9 ? ", in parte" : ""), duration(Math.round(s.seconds / 60)),
+        s.type === "carica" ? `+${wh(s.inMwh)}` : `−${wh(s.outMwh)}`,
         `${s.firstSoc} → ${s.lastSoc}%`])));
       card.append(el("p", "“In parte”: per più di un decimo del tempo SCBB non ha letto la batteria.", "hint"));
     }

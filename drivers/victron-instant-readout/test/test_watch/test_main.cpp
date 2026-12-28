@@ -9,7 +9,7 @@ typedef VictronWatch::Status Status;
 
 namespace {
 
-const char kOther[] = "00aa2233445566778899aabbccddee00";   // stesso primo byte, tutto il resto diverso
+const char kOther[] = "00aa223344556677" "8899aabbccddee00";  // stesso primo byte, tutto il resto diverso
 const char kForeign[] = "42112233445566778899aabbccddeeff";
 const uint64_t kMine = 0xC00000000001ull, kNeighbour = 0xC00000000002ull;
 

@@ -171,6 +171,7 @@ anni di viaggi.
 - [Diario di viaggio e rifornimenti (M3)](docs/m3-trip-diary.md)
 - [Cifratura del diario, codice di recupero e lettura futura (M3)](docs/m3-privacy.md)
 - [Distributori (M4)](docs/m4-fuel-stations.md) e [decisioni aperte](docs/decisions.md)
+- [Victron: SmartShunt e Orion-Tr sul display](docs/victron.md), provato solo con annunci inventati
 - [Architettura](docs/architecture.md) e [roadmap con lo stato di ogni milestone](docs/roadmap.md)
 
 ## Compilazione e test

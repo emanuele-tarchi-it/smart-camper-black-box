@@ -82,6 +82,8 @@ si aggiungono dopo, con calma, magari la sera in cellula.
 | **M4** | Rilevamento sosta vicino a un distributore | 🟡 In revisione, non unita. Convertitore da OpenStreetMap provato davvero; sul M5Stack provati la lettura dell’elenco e il numero sul display. **Domanda dopo una sosta su strada non ancora provata** |
 | **M5** | App per leggere il diario, completare i dati ed esportarli | ⚪ Pianificata |
 
+Direzione, gate e idee da non fare: **[ROADMAP.md](ROADMAP.md)**.
+
 ## Cosa fa la M1
 
 La prima milestone è una fetta verticale completa, non una schermata simulata:
@@ -172,6 +174,16 @@ anni di viaggi.
 - [Cifratura del diario, codice di recupero e lettura futura (M3)](docs/m3-privacy.md)
 - [Distributori (M4)](docs/m4-fuel-stations.md) e [decisioni aperte](docs/decisions.md)
 - [Architettura](docs/architecture.md) e [roadmap con lo stato di ogni milestone](docs/roadmap.md)
+
+**La visione**
+
+- **[VISION.md](VISION.md)**: perché esiste SCBB, per chi è, che cosa non diventerà
+- [Manifesto](docs/manifesto.md), in una pagina, e [decisioni sulla visione](docs/vision-decisions.md)
+- [Formato aperto `.scbb`](docs/scbb-format.md), [logbook energia](docs/energy-logbook.md),
+  [POI collaborativi](docs/community-poi.md), [LoRa mesh](docs/lora-mesh.md): progetti, non ancora codice
+- [Privacy e sicurezza](docs/privacy-security.md), [hardware](docs/hardware/README.md), [milestone](docs/milestones/README.md),
+  [esempi sintetici](examples/README.md), [struttura del repository](docs/repository-structure.md)
+- [Quanto M1-M4 seguono già la visione](docs/vision-alignment.md)
 
 ## Compilazione e test
 

@@ -1,7 +1,10 @@
 # Prossimi passi
 
 Proposte. L'ordine generale dei driver è già deciso da Emanuele: JBD, Victron Instant Readout, VE.Direct, altri BMS con tester
-reali. **Nulla qui parte prima della prova M1.**
+reali.
+
+**28 dicembre 2026:** la ricezione su ESP32 (V2) è scritta, prima della prova V1. La prova con apparecchi veri si fa quindi direttamente sul
+M5Stack: [victron.md](../../../docs/victron.md). La tabella resta come motivazione delle scelte.
 
 | Milestone | Pro | Contro | Rischi |
 |---|---|---|---|

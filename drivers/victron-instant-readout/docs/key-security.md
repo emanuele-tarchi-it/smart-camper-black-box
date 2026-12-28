@@ -40,10 +40,13 @@ Che cosa fa già il codice:
 - lo strumento di prova la chiede senza mostrarla e rifiuta gli argomenti, che finirebbero nella cronologia;
 - la CI cerca nella cartella stringhe che somigliano a chiavi.
 
-Che cosa resta **solo progettato**: salvataggio permanente, schermata di inserimento, esclusione dall'esportazione `.scbb` con un
-test dedicato, blocco delle schermate dove si inserisce la chiave.
+Nel firmware M5Stack ci sono inserimento dal cavo USB e salvataggio permanente: [victron.md](../../../docs/victron.md). Resta **solo
+progettata** l'esclusione dall'esportazione `.scbb` con un test dedicato.
 
-### Decisione da prendere: M5Stack
+### Decisione da confermare: M5Stack
+
+Il firmware realizza l'opzione **B**, con avviso prima dell'inserimento e comando per dimenticare: è l'unica con cui il M5Stack mostra
+Victron da solo. Finché non si inserisce una chiave non viene salvato nulla.
 
 L'ESP32 non ha una cassaforte come il telefono: ciò che salva si può leggere collegando un cavo.
 
@@ -53,8 +56,8 @@ L'ESP32 non ha una cassaforte come il telefono: ciò che salva si può leggere c
 | B. Sull'M5Stack in chiaro, con avviso e comando "dimentica" | funziona da solo | chi prende l'M5Stack legge la chiave |
 | C. Sull'M5Stack con la memoria cifrata dell'ESP32 | protetta anche da chi ha il cavo | modifica permanente del chip, limita la libertà di riprogrammarlo |
 
-**Raccomandazione:** A per l'uso normale; B solo per chi la sceglie sapendolo. C contrasta con l'idea di hardware libero. Decide
-Emanuele.
+**Raccomandazione:** B per chi vuole i valori sul display e accetta il rischio, che è limitato alla lettura; A quando esisterà nell'app. C
+contrasta con l'idea di hardware libero. Decide Emanuele.
 
 ## Se la chiave è sbagliata
 

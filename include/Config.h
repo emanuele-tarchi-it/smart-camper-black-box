@@ -23,7 +23,13 @@
 #endif
 
 #ifndef SCBB_VERSION
-#define SCBB_VERSION "M4"
+#define SCBB_VERSION "M4+Victron"
+#endif
+
+// 1 = banco di prova: pulsanti e copia dello schermo dal cavo USB, chiavi in uno
+// spazio separato. Si usa solo con annunci inventati, mai nel camper.
+#ifndef SCBB_VICTRON_BANCO
+#define SCBB_VICTRON_BANCO 0
 #endif
 
 // GPIO del M5Stack su cui arriva la trasmissione del modulo GPS.
@@ -50,4 +56,10 @@ constexpr uint32_t kQuestionGuardMs = 1000;  // domanda appena apparsa: il tasto
 // microSD del Core Basic, sullo stesso bus SPI del display (documentazione M5Stack).
 constexpr uint8_t kSdCsPin = 4;
 constexpr uint32_t kSdHz = 10000000;
+// Ascolto degli annunci Victron: 30 ms ogni 100, il resto della radio e' del BMS.
+constexpr uint16_t kVictronIntervalMs = 100;
+constexpr uint16_t kVictronWindowMs = 30;
+constexpr uint32_t kVictronRestartMs = 2000;  // fra due tentativi di avvio
+constexpr uint32_t kVictronSettleMs = 3000;   // appena collegato al BMS, prima si leggono i suoi dati
+constexpr uint32_t kVictronLogMs = 30000;
 }  // namespace config

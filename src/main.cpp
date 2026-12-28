@@ -1,6 +1,7 @@
 #include <M5Unified.h>
 #include <esp_system.h>
 
+#include "Bench.h"
 #include "BmsBleClient.h"
 #include "ClockSetting.h"
 #include "Config.h"
@@ -12,17 +13,21 @@
 #include "Odometer.h"
 #include "OdometerStore.h"
 #include "NvsKeyStore.h"
+#include "NvsVictronKeys.h"
 #include "RefuelWatch.h"
 #include "SdCard.h"
+#include "SerialLine.h"
 #include "SetupMenu.h"
 #include "StationCard.h"
 #include "TripRecorder.h"
 #include "Vault.h"
+#include "VictronMenu.h"
 
 // Le funzioni crittografiche usano piu' stack degli 8 KB predefiniti.
 SET_LOOP_TASK_STACK_SIZE(16 * 1024);
 
-static BmsBleClient bms;
+static VictronListener victronListener;
+static BmsBleClient bms(victronListener);
 static Display display(M5.Display);
 static GpsReceiver gps;
 static Odometer odometer;
@@ -38,6 +43,13 @@ static SetupMenu setupMenu(vault);
 static StationCard stationCard(card);
 static StationFinder stations(stationCard);
 static RefuelWatch refuelWatch(stations);
+static NvsVictronKeys victronKeys(SCBB_VICTRON_BANCO ? "scbbvicb" : "scbbvic");
+static victron::VictronWatch victronWatch(victronKeys);
+static VictronMenu victronMenu(victronWatch);
+static SerialLine serialLine;
+#if SCBB_VICTRON_BANCO
+static Bench bench;
+#endif
 
 static Page page = Page::Battery;
 static bool ready = false;
@@ -145,7 +157,7 @@ static void logStations() {
 // La domanda aspetta che si chiudano menu e inserimenti, e un diario che registra.
 static bool questionVisible() {
   return refuelWatch.prompt().asking() && vault.recording() && !editing && !settingClock && !showingStations &&
-         !setupMenu.open() && !menu.open();
+         !setupMenu.open() && !menu.open() && !victronMenu.open();
 }
 
 static void answerQuestion(bool a, bool b, bool c) {
@@ -159,6 +171,75 @@ static void answerQuestion(bool a, bool b, bool c) {
   } else if (c) {
     prompt.answer(RefuelPrompt::Answer::Later);
   }
+}
+
+// Mai chiavi, indirizzi o annunci grezzi: solo stati e valori.
+static void logVictron() {
+  static victron::VictronWatch::Status last[victron::kSlotCount] = {};
+  static uint32_t lastMs = 0;
+  static bool lastWanted = false;
+  if (victronListener.wanted() != lastWanted) {
+    lastWanted = !lastWanted;
+    LOG("VICT", "%s", lastWanted ? "ascolto gli annunci" : "ascolto spento");
+  }
+  const bool due = victronListener.wanted() && millis() - lastMs >= config::kVictronLogMs;
+  if (due) {
+    lastMs = millis();
+    LOG("VICT", "annunci sentiti %lu, persi %lu, avvii falliti %lu", static_cast<unsigned long>(victronWatch.heard()),
+        static_cast<unsigned long>(victronListener.takeDropped()), static_cast<unsigned long>(victronListener.takeFailures()));
+  }
+  for (uint8_t i = 0; i < victron::kSlotCount; ++i) {
+    const victron::Slot slot = static_cast<victron::Slot>(i);
+    const victron::VictronWatch::Status status = victronWatch.status(slot, millis());
+    const bool changed = status != last[i];
+    last[i] = status;
+    if (changed) LOG("VICT", "%s: %s", victron::slotName(slot), victron::toString(status));
+    char text[128];
+    if ((changed || due) && status == victron::VictronWatch::Status::Fresh &&
+        victronLogLine(victronWatch, slot, text, sizeof(text))) {
+      LOG("VICT", "%s", text);
+    }
+  }
+}
+
+// Le righe dal cavo contano solo mentre il menu aspetta una chiave.
+static void readSerial() {
+#if !SCBB_VICTRON_BANCO
+  if (!victronMenu.receiving()) {
+    serialLine.discard();
+    return;
+  }
+#endif
+  char* line = serialLine.poll();
+  if (line == nullptr) return;
+#if SCBB_VICTRON_BANCO
+  if (bench.onLine(line)) return;
+#endif
+  switch (victronMenu.onLine(line)) {
+    case VictronMenu::Line::Ignored: break;
+    case VictronMenu::Line::Saved: LOG("VICT", "chiave salvata per %s", victron::slotName(victronMenu.slot())); break;
+    case VictronMenu::Line::Invalid: LOG("VICT", "chiave non valida: servono 32 cifre esadecimali"); break;
+    case VictronMenu::Line::NotSaved: LOG("ERR", "chiave Victron non salvata"); break;
+  }
+  lastPressMs = millis();
+}
+
+static void pollVictron() {
+  static bool receiving = false;
+  static uint32_t askedMs = 0;
+  readSerial();
+  victronListener.want(victronWatch.hasKeys() || page == Page::Victron);
+  VictronPacket packet;
+  while (victronListener.receive(packet)) {
+    victronWatch.onAdvertisement(packet.transmitter, packet.data, packet.length, millis());
+  }
+  // Lo legge tools/victron_key.py. Si ripete: il programma puo' partire dopo.
+  if (victronMenu.receiving() && (!receiving || millis() - askedMs >= 2000)) {
+    askedMs = millis();
+    LOG("VICT", "ATTENDO CHIAVE %s", victron::slotName(victronMenu.slot()));
+  }
+  receiving = victronMenu.receiving();
+  logVictron();
 }
 
 static void nextBrightness() {
@@ -195,11 +276,24 @@ static bool handleGpsButton() {
 
 // Restituisce true se lo schermo va ridisegnato subito.
 static bool handleButtons(const GpsView& view) {
+#if SCBB_VICTRON_BANCO
+  const bool a = M5.BtnA.wasPressed() || bench.a;
+  const bool b = M5.BtnB.wasPressed() || bench.b;
+  const bool c = M5.BtnC.wasPressed() || bench.c;
+  bench.clear();
+#else
   const bool a = M5.BtnA.wasPressed();
   const bool b = M5.BtnB.wasPressed();
   const bool c = M5.BtnC.wasPressed();
+#endif
   if (setupMenu.open() && (gpsMoving(view, millis()) || millis() - lastPressMs >= setupMenu.timeoutMs())) {
     setupMenu.close();
+    return true;
+  }
+  if (victronMenu.open() &&
+      (gpsMoving(view, millis()) ||
+       millis() - lastPressMs >= (victronMenu.receiving() ? VictronMenu::kReceiveTimeoutMs : config::kEditTimeoutMs))) {
+    victronMenu.close();
     return true;
   }
   if ((editing || settingClock || showingStations || menu.open()) &&
@@ -270,6 +364,16 @@ static bool handleButtons(const GpsView& view) {
     }
     return true;
   }
+  if (victronMenu.open()) {
+    if (a) victronMenu.pressA();
+    if (c) victronMenu.pressC();
+    if (b) victronMenu.pressB();
+    return true;
+  }
+  if (b && page == Page::Victron) {
+    if (!gpsMoving(view, millis())) victronMenu.start();
+    return true;
+  }
   if (b && page == Page::Diary) {
     if (!gpsMoving(view, millis())) openMenu();
     lastPressMs = millis();
@@ -314,6 +418,10 @@ void setup() {
     LOG("DISTR", "controllo del file in %lu ms", millis() - stationsStart);
   }
   gps.begin();
+  victronWatch.begin();
+  LOG("VICT", "chiavi: SmartShunt %s, Orion-Tr %s%s", victronWatch.hasKey(victron::Slot::Shunt) ? "presente" : "assente",
+      victronWatch.hasKey(victron::Slot::Orion) ? "presente" : "assente", SCBB_VICTRON_BANCO ? " (BANCO DI PROVA)" : "");
+  if (!victronListener.begin()) LOG("ERR", "ascolto Victron non disponibile");
   ready = bms.begin();
   if (!ready) {
     LOG("ERR", "avvio Bluetooth fallito");
@@ -331,6 +439,7 @@ void loop() {
 
     const GpsView view = gpsView();
     logVault();
+    pollVictron();
     // Prima dell'attivazione partenze e soste non vengono annotate, nemmeno dopo.
     recorder.update(millis(), gps.motion(), currentMoment(view), vault.configured());
     refuelWatch.update(millis(), gps.motion(), currentMoment(view), sessionMetres,
@@ -353,8 +462,12 @@ void loop() {
         MenuView menuView;
         menu.view(menuView);
         display.renderMenu(menuView, menu.editor());
+      } else if (victronMenu.open()) {
+        MenuView menuView;
+        victronMenu.view(menuView);
+        display.renderMenu(menuView, menu.editor());
       } else {
-        display.render(snapshot, view, vault, page, lastDrawMs);
+        display.render(snapshot, view, vault, victronWatch, page, lastDrawMs);
       }
     }
   }

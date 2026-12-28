@@ -10,10 +10,11 @@
 
 #include "BmsSnapshot.h"
 #include "LinkMachine.h"
+#include "VictronListener.h"
 
 class BmsBleClient : private NimBLEClientCallbacks {
  public:
-  BmsBleClient();
+  explicit BmsBleClient(VictronListener& victron);
   bool begin();
   BmsSnapshot snapshot() const;
 
@@ -31,6 +32,7 @@ class BmsBleClient : private NimBLEClientCallbacks {
   const char* connectAndSubscribe(const NimBLEAddress& address);
   const char* exchangeData();
   void closeLink();
+  void waitListening(uint32_t ms);
 
   void send(jbd::Request request);
   void handleNotification(const uint8_t* data, size_t length);
@@ -51,6 +53,7 @@ class BmsBleClient : private NimBLEClientCallbacks {
   std::atomic<int> disconnectReason_;
 
   // Da qui in giu' usa solo il nostro task.
+  VictronListener& victron_;
   NimBLEClient* client_;
   NimBLERemoteCharacteristic* tx_;
   jbd::FrameAssembler assembler_;

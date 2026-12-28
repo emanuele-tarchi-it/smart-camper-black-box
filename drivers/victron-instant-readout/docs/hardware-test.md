@@ -1,6 +1,9 @@
 # Prova su hardware reale
 
-**Stato: da fare, dopo M1.** Impianto di Emanuele: Orion-Tr Smart 30 A, **SmartShunt 300 A** (Bluetooth e VE.Direct), batteria
+**Stato: da fare.** Il modo più semplice è con il firmware del M5Stack: [victron.md](../../../docs/victron.md). La parte A qui sotto è
+l'alternativa senza M5Stack.
+
+ Impianto di Emanuele: Orion-Tr Smart 30 A, **SmartShunt 300 A** (Bluetooth e VE.Direct), batteria
 LiFePO4 320 Ah con BMS JBD.
 
 Si legge soltanto. Non si cambia nessuna impostazione, tranne attivare l'Instant Readout, che è un'operazione fatta da te in

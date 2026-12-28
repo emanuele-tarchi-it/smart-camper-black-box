@@ -189,7 +189,7 @@ int hexDigit(char c) {
 
 // --- Chiave -------------------------------------------------------------------------
 
-bool InstantKey::parse(const char* hex) {
+bool parseKeyHex(const char* hex, uint8_t (&out)[kKeySize]) {
   if (hex == nullptr) return false;
   uint8_t parsed[16];
   bool ok = true;
@@ -199,12 +199,20 @@ bool InstantKey::parse(const char* hex) {
     if (ok) parsed[i / 2] = static_cast<uint8_t>(i % 2 ? (parsed[i / 2] << 4 | digit) : digit);
   }
   ok = ok && hex[32] == '\0';
-  if (ok) {
-    memcpy(bytes_, parsed, sizeof(bytes_));
-    set_ = true;
-  }
+  if (ok) memcpy(out, parsed, sizeof(out));
   wipe(parsed, sizeof(parsed));
   return ok;
+}
+
+bool InstantKey::parse(const char* hex) {
+  if (!parseKeyHex(hex, bytes_)) return false;
+  set_ = true;
+  return true;
+}
+
+void InstantKey::set(const uint8_t (&bytes)[kKeySize]) {
+  memcpy(bytes_, bytes, sizeof(bytes_));
+  set_ = true;
 }
 
 void InstantKey::clear() {
@@ -276,6 +284,11 @@ bool InstantReadoutSource::setKey(const char* hex) {
   if (!key_.parse(hex)) return false;
   restart();
   return true;
+}
+
+void InstantReadoutSource::setKey(const uint8_t (&bytes)[kKeySize]) {
+  key_.set(bytes);
+  restart();
 }
 
 void InstantReadoutSource::forgetKey() {

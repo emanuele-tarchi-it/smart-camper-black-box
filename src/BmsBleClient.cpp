@@ -21,13 +21,14 @@ const PollScheduler::Timing kTiming = {config::kBasicPeriodMs, config::kCellsPer
 
 }  // namespace
 
-BmsBleClient::BmsBleClient()
+BmsBleClient::BmsBleClient(VictronListener& victron)
     : mutex_(nullptr),
       shared_(),
       notifications_(nullptr),
       droppedNotifications_(0),
       disconnected_(true),
       disconnectReason_(0),
+      victron_(victron),
       client_(nullptr),
       tx_(nullptr),
       scheduler_(kTiming),
@@ -85,6 +86,7 @@ void BmsBleClient::run() {
         break;
       case LinkMachine::Step::Read:
         problem = exchangeData();
+        victron_.stop();
         closeLink();
         setState(LinkState::Disconnected, problem);
         vTaskDelay(pdMS_TO_TICKS(1500));  // il tempo di leggerlo sul display
@@ -94,11 +96,21 @@ void BmsBleClient::run() {
         LOG("RETE", "%u tentativi falliti, riprovo tra %lu s", machine_.failures(),
             static_cast<unsigned long>(machine_.waitMs() / 1000));
         setState(LinkState::Retrying, problem, millis() + machine_.waitMs());
-        vTaskDelay(pdMS_TO_TICKS(machine_.waitMs()));
+        waitListening(machine_.waitMs());
         machine_.onWaited();
         break;
     }
   }
+}
+
+// L'attesa fra due tentativi e' tempo libero per la radio: si ascolta Victron.
+void BmsBleClient::waitListening(uint32_t ms) {
+  const uint32_t start = millis();
+  while (millis() - start < ms) {
+    victron_.service();
+    vTaskDelay(pdMS_TO_TICKS(100));
+  }
+  victron_.stop();
 }
 
 const char* BmsBleClient::findBms(NimBLEAddress& address) {
@@ -205,12 +217,14 @@ const char* BmsBleClient::connectAndSubscribe(const NimBLEAddress& address) {
 
 const char* BmsBleClient::exchangeData() {
   Notification item;
-  scheduler_.begin(millis());
+  const uint32_t start = millis();
+  scheduler_.begin(start);
   while (!disconnected_) {
     if (xQueueReceive(notifications_, &item, pdMS_TO_TICKS(50)) == pdTRUE) {
       handleNotification(item.data, item.length);
       continue;  // prima si svuota la coda, poi si chiede altro
     }
+    if (millis() - start >= config::kVictronSettleMs) victron_.service();
     const uint32_t dropped = droppedNotifications_.exchange(0);
     if (dropped > 0) LOG("ERR", "%lu notifiche perse", static_cast<unsigned long>(dropped));
 

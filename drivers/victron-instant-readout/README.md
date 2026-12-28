@@ -1,12 +1,12 @@
 # VanLibre: Victron Instant Readout
 
-**Prima bozza, 22 dicembre 2026. Mai provata su un dispositivo Victron.**
+**Mai provato su un dispositivo Victron.** Prima bozza del 22 dicembre 2026.
 
 Legge i valori che i dispositivi Victron con Bluetooth trasmettono da soli, senza collegarsi e senza modificare nulla. Serve a
 chi ha già un impianto Victron: VanLibre si adatta all'impianto, non il contrario. Tutto resta locale, senza account.
 
-È un nucleo separato: **non** è nel firmware M5Stack e **non** è nell'app Android. Smart Camper Black Box (SCBB) resta il cuore
-tecnico del progetto, e la prova hardware M1 resta la priorità.
+Il decoder è un nucleo separato, usabile da solo. Dal 28 dicembre 2026 lo usa anche il firmware M5Stack, per SmartShunt e Orion-Tr Smart:
+[victron.md](../../docs/victron.md). **Non** è nell'app Android.
 
 VanLibre non è affiliato a Victron Energy. I nomi dei prodotti servono solo a dire con che cosa è compatibile.
 
@@ -41,7 +41,7 @@ make decode_advert          # strumento di prova, per Mac e Linux
 
 ```text
 lib/vanlibre_model/   valori comuni a tutte le marche
-lib/victron_ble/      annuncio, AES-128, decodifica, stato nel tempo. C++11, nessuna dipendenza
+lib/victron_ble/      annuncio, AES-128, decodifica, stato nel tempo, scelta dell'apparecchio giusto. C++11, nessuna dipendenza
 test/                 test e annunci sintetici
 tools/                generatore degli annunci sintetici, strumento a riga di comando
 ```

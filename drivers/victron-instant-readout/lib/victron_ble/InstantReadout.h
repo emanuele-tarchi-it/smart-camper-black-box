@@ -9,6 +9,10 @@
 
 namespace victron {
 
+const size_t kKeySize = 16;
+// Esattamente 32 cifre esadecimali; altrimenti false e out resta com'era.
+bool parseKeyHex(const char* hex, uint8_t (&out)[kKeySize]);
+
 // Chiave di un dispositivo. Non si copia, non si stampa, non si rilegge.
 class InstantKey {
  public:
@@ -19,6 +23,7 @@ class InstantKey {
 
   // Esattamente 32 cifre esadecimali. Se non valida, quella precedente resta.
   bool parse(const char* hex);
+  void set(const uint8_t (&bytes)[kKeySize]);
   void clear();
   bool isSet() const { return set_; }
   // Solo il primo byte viaggia nell'annuncio: false = chiave sbagliata di
@@ -89,7 +94,10 @@ class InstantReadoutSource {
   explicit InstantReadoutSource(uint32_t staleMs = 10000);
 
   bool setKey(const char* hex);
+  void setKey(const uint8_t (&bytes)[kKeySize]);
   void forgetKey();
+  void forgetReadings() { restart(); }  // la chiave resta
+  bool keyMayMatch(uint8_t firstByte) const { return key_.mayMatch(firstByte); }
   Outcome onAdvertisement(const uint8_t* data, size_t length, uint32_t nowMs);
 
   Status status(uint32_t nowMs) const;

@@ -133,7 +133,7 @@ void test_gaps_are_not_filled() {
   b.run(-10000, 60000);
   TEST_ASSERT_UINT8_WITHIN(2, 66, b.all().coveragePercent());
   // Un buco lungo consegna subito cio' che c'e' e chiude la sessione.
-  b.run(-10000, 120000);
+  b.run(-10000, 90000);  // meno di 5 minuti in tutto: nessuna riga periodica
   const size_t count = b.samples.size();
   b.silence(EnergyMeter::kLongGapMs + 1000);
   TEST_ASSERT_EQUAL_UINT32(count + 1, b.samples.size());

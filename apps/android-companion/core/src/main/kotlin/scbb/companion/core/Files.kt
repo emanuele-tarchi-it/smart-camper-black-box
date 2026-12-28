@@ -18,8 +18,18 @@ object Files {
     private const val FIXES = "SCBB-CORREZIONI"
     private val HEADER = Regex("(SCBB-[A-Z]+);([0-9]+);([0-9a-f]{8})")
 
-    /** Vero se [start], l'inizio di un file, e' quello di un diario o di correzioni: li' non si scrive mai sopra. */
-    fun isScbbFile(start: ByteArray) = String(start, Charsets.ISO_8859_1).startsWith("SCBB-")
+    private const val ENERGY = "SCBB-ENERGIA"
+
+    /** Vero se [start], l'inizio di un file, e' di SCBB o di uno ZIP come .scbb: li' non si scrive mai sopra. */
+    fun isScbbFile(start: ByteArray) = String(start, Charsets.ISO_8859_1).startsWith("SCBB-") || Archive.isArchive(start)
+
+    /** Il registro energia qui non si apre: si controlla solo che sia di questo diario, per la copia completa. */
+    fun checkEnergy(name: String, file: ArchiveFile) {
+        val first = String(file.bytes, 0, minOf(file.bytes.size, 64), Charsets.ISO_8859_1).substringBefore('\n').removeSuffix("\r")
+        val header = HEADER.matchEntire(first)?.groupValues
+        if (header == null || header[1] != ENERGY) throw FileError("${file.path.substringAfterLast('/')} non è un registro energia SCBB.")
+        if (header[3] != name) throw FileError("${file.path.substringAfterLast('/')} è il registro energia di un altro diario.")
+    }
 
     fun openDiary(keys: DiaryKeys, bytes: ByteArray, onProgress: (Float) -> Unit = {}) = open(keys, bytes, Kind.DIARY, onProgress)
 
@@ -82,7 +92,8 @@ object Files {
     }
 
     /** Unisce senza doppioni, in ordine di tempo. */
-    fun merge(a: List<Fix>, b: List<Fix>) = (a + b).distinct().sortedBy { it.utc }
+    // A parita' di ora decide il testo: lo stesso risultato in qualunque ordine si aprano i file.
+    fun merge(a: List<Fix>, b: List<Fix>) = (a + b).distinct().sortedWith(compareBy({ it.utc }, { it.body }))
 
     /** Ora sempre strettamente crescente, anche con l'orologio del telefono sbagliato. */
     fun newFix(fixes: List<Fix>, body: String, now: Long) = Fix(maxOf(now, (fixes.maxOfOrNull { it.utc } ?: 0) + 1), body)

@@ -111,7 +111,7 @@ class DiaryKeys private constructor(
     }
 
     /** Il MAC copre anche il tipo: una riga del diario non passa mai per una correzione, e viceversa. */
-    enum class Kind(val outer: String, val inner: String) { DIARY("E1", "S1"), FIX("C1", "C1") }
+    enum class Kind(val outer: String, val inner: String) { DIARY("E1", "S1"), FIX("C1", "C1"), ENERGY("W1", "W1") }
 
     companion object {
         private const val PAD = 128

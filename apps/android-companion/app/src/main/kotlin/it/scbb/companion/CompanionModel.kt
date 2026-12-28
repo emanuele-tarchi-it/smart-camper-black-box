@@ -18,6 +18,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import scbb.companion.core.Archive
+import scbb.companion.core.ArchiveFile
 import scbb.companion.core.CodeError
 import scbb.companion.core.DiaryKeys
 import scbb.companion.core.Exports
@@ -31,9 +33,10 @@ import scbb.companion.core.RecoveryCode
 import java.io.File
 import java.io.IOException
 
-/** I file che l'app sa creare. Solo le correzioni sono cifrate. */
-enum class Output(val label: String, val extension: String, val mime: String) {
-    FIXES("correzioni", "scbc", "application/octet-stream"),
+/** I file che l'app sa creare. Solo [encrypted] sono cifrati. */
+enum class Output(val label: String, val extension: String, val mime: String, val encrypted: Boolean = false) {
+    ARCHIVE("copia", "scbb", "application/octet-stream", true),
+    FIXES("correzioni", "scbc", "application/octet-stream", true),
     REFUELS("rifornimenti", "csv", "text/csv"),
     TRIPS("viaggi", "csv", "text/csv"),
     GPX("punti", "gpx", "application/gpx+xml"),
@@ -50,6 +53,7 @@ class CompanionModel(private val app: Application) : AndroidViewModel(app) {
     // Apertura
     var diaryFile by mutableStateOf<PickedFile?>(null)
     var fixFiles by mutableStateOf<List<PickedFile>>(emptyList())
+    var energyFiles by mutableStateOf<List<PickedFile>>(emptyList())
     var words by mutableStateOf("")
     var qrCode by mutableStateOf<String?>(null)
         private set
@@ -73,6 +77,9 @@ class CompanionModel(private val app: Application) : AndroidViewModel(app) {
     val unsaved get() = diary?.fixes?.count { it.utc > savedUntil } ?: 0
 
     private var keys: DiaryKeys? = null
+    private var diaryBytes = ByteArray(0)
+    private var others: List<ArchiveFile> = emptyList() // registro energia e file sconosciuti: tornano identici nella copia
+    val energyCount get() = others.count { it.type == Archive.ENERGY }
     private var pendingOutput: Output? = null
 
     /** Un lavoro alla volta. Solo i messaggi scritti da noi: un errore imprevisto non deve mostrare contenuti. */
@@ -114,7 +121,7 @@ class CompanionModel(private val app: Application) : AndroidViewModel(app) {
                 val n = it.read(buffer)
                 if (n < 0) break
                 out.write(buffer, 0, n)
-                if (out.size() > Files.MAX_BYTES) throw FileError("Il file è troppo grande per essere un diario.")
+                if (out.size() > Archive.MAX_BYTES) throw FileError("Il file è troppo grande per essere un diario.")
             }
             out.toByteArray()
         }
@@ -182,16 +189,23 @@ class CompanionModel(private val app: Application) : AndroidViewModel(app) {
             withContext(Dispatchers.Default) {
                 val newKeys = DiaryKeys.from(sodium, RecoveryCode.entropy(code))
                 try {
-                    val opened = Files.openDiary(newKeys, read(file.uri)) { progress = it }
-                    val warnings = mutableListOf<String>()
+                    val picked = read(file.uri)
+                    val archive = if (Archive.isArchive(picked)) Archive.open(picked) else null
+                    val bytes = archive?.of(Archive.DIARY)?.single()?.bytes ?: picked
+                    val opened = Files.openDiary(newKeys, bytes) { progress = it }
+                    val warnings = archive?.problems.orEmpty().toMutableList()
+                    val rest = collectOthers(newKeys.name, archive?.files.orEmpty().filter { it.type != Archive.DIARY && it.type != Archive.FIXES })
                     val stored = storedFixes(newKeys, warnings)
-                    val loaded = loadFixes(newKeys, chosen, warnings)
+                    val inside = archive?.of(Archive.FIXES).orEmpty().map { readFixes(newKeys, it.bytes, it.path, warnings) }
+                    val loaded = inside + loadFixes(newKeys, chosen, warnings)
                     val fixes = Files.merge(stored, loaded.flatten())
                     if (fixes != stored) store(newKeys, fixes)
                     val until = maxOf(savedMark(newKeys.name), if (loaded.any { it.toSet() == fixes.toSet() }) fixes.lastOrNull()?.utc ?: 0 else 0)
                     val result = OpenDiary(newKeys.name, opened, fixes)
                     withContext(Dispatchers.Main) {
                         keys = newKeys
+                        diaryBytes = bytes
+                        others = rest
                         savedUntil = until
                         notes = warnings
                         diary = result
@@ -211,6 +225,7 @@ class CompanionModel(private val app: Application) : AndroidViewModel(app) {
         qrCode = null
         codeStatus = null
         fixFiles = emptyList()
+        energyFiles = emptyList()
     }
 
     fun close() {
@@ -218,6 +233,8 @@ class CompanionModel(private val app: Application) : AndroidViewModel(app) {
         keys?.wipe()
         keys = null
         diary = null
+        diaryBytes = ByteArray(0)
+        others = emptyList()
         exportWarned = false
         notes = emptyList()
         message = null
@@ -231,9 +248,24 @@ class CompanionModel(private val app: Application) : AndroidViewModel(app) {
 
     // --- Correzioni ---
     private fun loadFixes(with: DiaryKeys, files: List<PickedFile>, warnings: MutableList<String>) = files.map { file ->
-        val result = Files.openFixes(with, read(file.uri))
-        if (result.incomplete) warnings += "File di correzioni rovinato o incompleto: ${file.name}. Ne uso la parte leggibile; non cancellarlo."
-        result.fixes
+        readFixes(with, read(file.uri), file.name, warnings)
+    }
+
+    private fun readFixes(with: DiaryKeys, bytes: ByteArray, name: String, warnings: MutableList<String>): List<Fix> {
+        val result = Files.openFixes(with, bytes)
+        if (result.incomplete) warnings += "File di correzioni rovinato o incompleto: $name. Ne uso la parte leggibile; non cancellarlo."
+        return result.fixes
+    }
+
+    /** Lo stesso registro due volte conta una volta: cresce soltanto, quindi vale il piu' lungo. */
+    private fun collectOthers(name: String, inside: List<ArchiveFile>): List<ArchiveFile> {
+        val found = LinkedHashMap<String, ArchiveFile>()
+        for (file in inside + energyFiles.map { ArchiveFile(Archive.pathFor(it.name), Archive.ENERGY, read(it.uri)) }) {
+            if (file.type == Archive.ENERGY) Files.checkEnergy(name, file)
+            val same = found[file.path]
+            if (same == null || same.bytes.size < file.bytes.size) found[file.path] = file
+        }
+        return found.values.toList()
     }
 
     private val folder get() = File(app.filesDir, "correzioni")
@@ -316,6 +348,7 @@ class CompanionModel(private val app: Application) : AndroidViewModel(app) {
             val with = keys ?: return@work
             withContext(Dispatchers.Default) {
                 val bytes = when (output) {
+                    Output.ARCHIVE -> archive(with, current)
                     Output.FIXES -> Files.writeFixes(with, current.fixes)
                     Output.REFUELS -> Exports.refuelsCsv(current).toByteArray()
                     Output.TRIPS -> Exports.tripsCsv(current).toByteArray()
@@ -323,7 +356,7 @@ class CompanionModel(private val app: Application) : AndroidViewModel(app) {
                     Output.JSON -> Exports.json(current, now()).toByteArray()
                 }
                 deliver(uri, bytes)
-                if (output == Output.FIXES) current.fixes.lastOrNull()?.let {
+                if (output.encrypted) current.fixes.lastOrNull()?.let {
                     try { markFile(current.name).writeText("${it.utc}") } catch (_: IOException) { }
                     withContext(Dispatchers.Main) { savedUntil = it.utc }
                 }
@@ -332,13 +365,19 @@ class CompanionModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private fun archive(with: DiaryKeys, current: OpenDiary): ByteArray {
+        val files = mutableListOf(ArchiveFile("vault/${current.name}.dia", Archive.DIARY, diaryBytes))
+        if (current.fixes.isNotEmpty()) files += ArchiveFile("vault/${current.name}-correzioni.scbc", Archive.FIXES, Files.writeFixes(with, current.fixes))
+        return Archive.write(current.name, files + others, now())
+    }
+
     /** Mai sopra un diario o altre correzioni; dopo la scrittura si rilegge tutto. */
     private fun deliver(uri: Uri, bytes: ByteArray) {
         val start = try {
             app.contentResolver.openInputStream(uri)?.use { input -> ByteArray(16).let { it.copyOf(maxOf(0, input.read(it))) } }
         } catch (_: IOException) { null }
         if (start != null && Files.isScbbFile(start)) {
-            throw FileError("Lì c'è già un diario o un file di correzioni SCBB: non lo sovrascrivo. Salva con un nome nuovo.")
+            throw FileError("Lì c'è già un file SCBB o uno ZIP: non lo sovrascrivo. Salva con un nome nuovo.")
         }
         (app.contentResolver.openOutputStream(uri, "wt") ?: throw IOException()).use { it.write(bytes) }
         if (!read(uri).contentEquals(bytes)) throw FileError("Il file salvato non torna uguale: riprova, magari in un'altra cartella.")

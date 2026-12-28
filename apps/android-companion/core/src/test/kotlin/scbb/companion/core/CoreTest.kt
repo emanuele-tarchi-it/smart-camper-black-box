@@ -248,6 +248,98 @@ class CoreTest {
         assertTrue(Files.isScbbFile(Files.writeFixes(keys, emptyList()).copyOf(16)))
     }
 
+    @Test fun stessaOraStessoRisultatoInOgniOrdine() {
+        val a = listOf(Fix(5, "RD;r=1;l=100"))
+        val b = listOf(Fix(5, "RD;r=1;l=200"))
+        assertEquals(Files.merge(a, b), Files.merge(b, a))
+        assertEquals(b, Files.merge(b, a).drop(1))
+    }
+
+    // --- Copia .scbb ---
+    private val twoFixes = listOf(Fix(T + 1, "RD;r=5;l=2000;c=3400;k=100300;f=0"), Fix(T + 2, "RD;r=10;l=4000;c=7600;k=100500;f=1"))
+    private fun whole(): List<ArchiveFile> {
+        val energy = "SCBB-ENERGIA;1;${keys.name}\n" +
+            keys.seal(1, "W1;1;$T;CA;b=1;u=300;d=300,297;z=2,0;s=87,278400;v=13280;w=-250000,-90000;e=0,13600;a=0,1025;p=0,3,12", Kind.ENERGY) + "\n"
+        return listOf(
+            ArchiveFile("vault/${keys.name}.dia", Archive.DIARY, file(lines(*story))),
+            ArchiveFile("vault/${keys.name}-correzioni.scbc", Archive.FIXES, Files.writeFixes(keys, twoFixes)),
+            ArchiveFile("vault/${keys.name}-001.ene", Archive.ENERGY, energy.toByteArray()),
+        )
+    }
+
+    @Test fun copiaAndataERitorno() {
+        val files = whole() + ArchiveFile("vault/futuro.bin", "x-futuro", ByteArray(256) { it.toByte() })
+        val bytes = Archive.write(keys.name, files, T)
+        val again = Archive.open(bytes)
+        assertEquals(emptyList<String>(), again.problems)
+        assertEquals(files.map { it.path to it.type }, again.files.map { it.path to it.type })
+        again.files.zip(files).forEach { (a, b) -> assertArrayEquals(a.path, b.bytes, a.bytes) }
+        Files.checkEnergy(keys.name, again.of(Archive.ENERGY).single())
+        fails("altro diario") { Files.checkEnergy(otherKeys.name, again.of(Archive.ENERGY).single()) }
+        fails("non è un registro") { Files.checkEnergy(keys.name, again.of(Archive.DIARY).single()) }
+        assertTrue(Files.isScbbFile(bytes.copyOf(16)))
+        File(System.getProperty("fixes.out")).resolveSibling("prova.scbb").writeBytes(Archive.write(keys.name, whole(), T)) // riletto da Python in CI
+    }
+
+    /** Scritti dall'app web, e da questa: docs/scbb-file.md */
+    @Test fun copieScritteDalleDueApp() {
+        val vectors = File(System.getProperty("vectors")).listFiles { f -> f.name.endsWith(".scbb.b64") }!!
+        assertTrue(vectors.any { it.name == "web.scbb.b64" })
+        for (vector in vectors) {
+            val archive = Archive.open(java.util.Base64.getMimeDecoder().decode(vector.readBytes()))
+            assertEquals(vector.name, emptyList<String>(), archive.problems)
+            val opened = Files.openDiary(keys, archive.of(Archive.DIARY).single().bytes)
+            assertEquals(0, opened.bad)
+            val fixes = Files.openFixes(keys, archive.of(Archive.FIXES).single().bytes)
+            assertFalse(fixes.incomplete)
+            val view = OpenDiary(keys.name, opened, fixes.fixes).view
+            assertEquals(vector.name, listOf(2, 2, 3), listOf(view.trips.size, view.stops.size, view.refuels.size))
+            assertEquals(listOf(6000L, 2000L, 4000L), view.refuels.map { it.litres })
+            assertTrue(view.refuels.none { it.pending })
+            assertEquals(12000L, view.fuelStats(2)!!.milliLitresPer100Km)
+            archive.of(Archive.ENERGY).also { assertTrue(it.isNotEmpty()) }.forEach { Files.checkEnergy(keys.name, it) }
+        }
+    }
+
+    @Test fun copieRovinate() {
+        fun zip(vararg entries: Pair<String, ByteArray>): ByteArray {
+            val out = java.io.ByteArrayOutputStream()
+            java.util.zip.ZipOutputStream(out).use { z ->
+                for ((name, data) in entries) { z.putNextEntry(java.util.zip.ZipEntry(name)); z.write(data); z.closeEntry() }
+            }
+            return out.toByteArray()
+        }
+        fun manifest(path: String, data: ByteArray, version: String = "0.1.0", type: String = "diary") = "manifest.json" to Exports.toJson(
+            mapOf("format" to "scbb", "version" to version, "diary" to keys.name, "files" to listOf(mapOf(
+                "path" to path, "type" to type, "bytes" to data.size,
+                "sha256" to hex(java.security.MessageDigest.getInstance("SHA-256").digest(data)),
+            ))),
+        ).toByteArray()
+        val data = file(lines(*story))
+        val good = zip(manifest("vault/a.dia", data), "vault/a.dia" to data, "estraneo" to data) // compresso: rifatto da un altro programma
+        assertArrayEquals(data, Archive.open(good).files.single().bytes)
+        fails("rovinato o incompleto") { Archive.open(good.copyOf(good.size - 30)) }
+        fails("rovinato o incompleto") { Archive.open(good.copyOf(good.size / 2)) }
+        fails("versione diversa") { Archive.open(zip(manifest("a.dia", data, "0.2.0"), "a.dia" to data)) }
+        fails("non un archivio SCBB") { Archive.open(zip("ciao.txt" to data)) }
+        fails("non c'è un diario") { Archive.open(zip(manifest("a.dia", data))) }
+        fails("non c'è un diario") { Archive.open(zip(manifest("a.dia", data, type = "fixes"), "a.dia" to data)) }
+        for (bad in listOf("../a.dia", "/a.dia", "a/../../b", "a\\b", "c:a", "a//b", "è.dia")) {
+            fails("rovinato") { Archive.open(zip(manifest(bad, data), bad to data)) }
+        }
+        val other = data.copyOf().also { it[200] = (it[200] + 1).toByte() }
+        assertTrue(Archive.open(zip(manifest("a.dia", data), "a.dia" to other)).problems.single().contains("a.dia è rovinato"))
+        // Un byte cambiato ovunque: o si apre, o c'e' un messaggio nostro. Mai un errore imprevisto.
+        for (i in good.indices) {
+            val changed = good.copyOf().also { it[i] = (it[i].toInt() xor 0x41).toByte() }
+            try { Archive.open(changed) } catch (_: ReadableError) { }
+        }
+        for (text in listOf("", "{", "[1,", "{\"a\":}", "nul", "\"\\u12", "{} x", "[".repeat(50))) {
+            assertThrows(text, Exception::class.java) { Json.read(text) }
+        }
+        assertEquals(mapOf("a" to listOf(1L, -2.5, true, null, "è\n")), Json.read("{ \"a\" : [1, -2.5, true, null, \"\\u00e8\\n\"] }"))
+    }
+
     // --- Esportazioni ---
     private val full get() = open(*story, fixes = listOf(Fix(T, "RD;r=5;l=4530;c=8190;k=100121;f=1")))
 

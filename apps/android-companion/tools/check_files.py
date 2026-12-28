@@ -5,13 +5,16 @@ Codice pubblico di docs/m3-privacy.md, posizioni in mezzo all'oceano, orari e sp
 
   check_files.py make CARTELLA     crea il diario di prova da copiare sul telefono
   check_files.py check FILE.scbc   riapre un file di correzioni di quel diario
+  check_files.py archive FILE.scbb riapre una copia completa: docs/scbb-file.md
 """
 import base64
 import hashlib
 import hmac
+import json
 import pathlib
 import re
 import sys
+import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -60,8 +63,30 @@ def make(folder):
     print(f"creato {KEYS.name}.dia, {len(STORY)} righe")
 
 
+def archive(path):
+    with zipfile.ZipFile(path) as file:
+        if file.testzip() or file.namelist()[0] != "manifest.json" or {i.compress_type for i in file.infolist()} != {zipfile.ZIP_STORED}:
+            sys.exit("ZIP non valido")
+        manifest = json.loads(file.read("manifest.json"))
+        if (manifest["format"], manifest["version"], manifest["diary"]) != ("scbb", "0.1.0", KEYS.name):
+            sys.exit("manifest non valido")
+        for item in manifest["files"]:
+            data = file.read(item["path"])
+            if (len(data), hashlib.sha256(data).hexdigest()) != (item["bytes"], item["sha256"]):
+                sys.exit(f"{item['path']}: impronta sbagliata")
+            print(item["type"], item["path"], len(data))
+        first = file.read(f"vault/{KEYS.name}.dia").decode("ascii").splitlines()
+        if first[0] != f"SCBB-DIARIO;1;{KEYS.name}" or not all(KEYS.open(line) for line in first[1:]):
+            sys.exit("diario non valido")
+        check_text(file.read(f"vault/{KEYS.name}-correzioni.scbc").decode("ascii"))
+
+
 def check(path):
-    lines = path.read_text(encoding="ascii").splitlines()
+    check_text(path.read_text(encoding="ascii"))
+
+
+def check_text(text):
+    lines = text.splitlines()
     if lines[0] != f"SCBB-CORREZIONI;1;{KEYS.name}":
         sys.exit("intestazione sbagliata")
     texts = []
@@ -80,6 +105,6 @@ def check(path):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3 or sys.argv[1] not in ("make", "check"):
+    if len(sys.argv) != 3 or sys.argv[1] not in ("make", "check", "archive"):
         sys.exit(__doc__)
-    {"make": make, "check": check}[sys.argv[1]](pathlib.Path(sys.argv[2]))
+    {"make": make, "check": check, "archive": archive}[sys.argv[1]](pathlib.Path(sys.argv[2]))

@@ -1,8 +1,8 @@
 name: Android companion
 on:
   push:
-    branches: [main, feature/android-companion]
-    paths: ["apps/android-companion/**", ".github/workflows/android-companion.yml", "lib/vault/WordList.cpp", "docs/m3-privacy.md", "tools/**"]
+    branches: [main, 'feature/android-*']
+    paths: ["docs/scbb-vectors/**", "apps/android-companion/**", ".github/workflows/android-companion.yml", "lib/vault/WordList.cpp", "docs/m3-privacy.md", "tools/**"]
   pull_request:
     paths: ["apps/android-companion/**", ".github/workflows/android-companion.yml", "lib/vault/WordList.cpp", "docs/m3-privacy.md", "tools/**"]
 permissions:
@@ -39,6 +39,7 @@ jobs:
       - name: Un'altra implementazione riapre cio' che scrive l'app
         run: |
           python tools/check_files.py check core/build/prova.scbc
+          python tools/check_files.py archive core/build/prova.scbb
           python -m json.tool core/build/prova.json > /dev/null
   apk:
     runs-on: ubuntu-24.04

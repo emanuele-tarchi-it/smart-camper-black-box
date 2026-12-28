@@ -53,7 +53,7 @@ private enum class Tab(val title: String, val mark: String) { Trips("Viaggi", "k
 private class CreateFile : ActivityResultContract<Pair<Output, String>, Uri?>() {
     override fun createIntent(context: Context, input: Pair<Output, String>) = Intent(Intent.ACTION_CREATE_DOCUMENT)
         .addCategory(Intent.CATEGORY_OPENABLE).setType(input.first.mime).putExtra(Intent.EXTRA_TITLE, input.second)
-        .putExtra(Intent.EXTRA_LOCAL_ONLY, input.first != Output.FIXES)
+        .putExtra(Intent.EXTRA_LOCAL_ONLY, !input.first.encrypted)
 
     override fun parseResult(resultCode: Int, intent: Intent?) = intent?.data.takeIf { resultCode == Activity.RESULT_OK }
 }
@@ -269,12 +269,20 @@ private fun FilesPage(diary: OpenDiary, model: CompanionModel, save: (Output) ->
         ) { asking = null }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Section("Copia completa") {
+            Hint(
+                "Un solo file .scbb con diario, correzioni e registro energia, ancora cifrati. Lo aprono questa app e quella web, con lo stesso codice. " +
+                    "Conservane una copia, e il codice altrove." +
+                    if (model.energyCount > 0) " Registro energia: ${plural(model.energyCount, "file", "file")}; i grafici sono nell'app web." else "",
+            )
+            BigButton("Salva la copia (.scbb)", primary = true, enabled = !busy) { save(Output.ARCHIVE) }
+        }
         Section("Correzioni: ${diary.fixes.size}") {
             Hint(
                 "Il file .dia non viene mai modificato: lo scrive solo il M5Stack. I dati aggiunti qui vanno in un file a parte, cifrato con lo stesso codice. " +
-                    "Conservalo insieme al diario: servono tutti e due. Sul display del M5Stack il rifornimento può risultare ancora da completare.",
+                    "Sul display del M5Stack il rifornimento può risultare ancora da completare.",
             )
-            BigButton("Salva correzioni (.scbc)", primary = true, enabled = !busy && diary.fixes.isNotEmpty()) { save(Output.FIXES) }
+            BigButton("Salva correzioni (.scbc)", enabled = !busy && diary.fixes.isNotEmpty()) { save(Output.FIXES) }
             BigButton("Aggiungi un file di correzioni", enabled = !busy, onClick = addFixes)
         }
         Section("Esporta per altri programmi") {

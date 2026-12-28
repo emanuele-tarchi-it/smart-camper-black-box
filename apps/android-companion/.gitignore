@@ -9,4 +9,5 @@ local.properties
 *.p12
 *.dia
 *.scbc
+*.scbb
 gradle-ci.log

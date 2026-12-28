@@ -61,6 +61,7 @@ private fun OpenForm(model: CompanionModel, onCamera: () -> Unit, onLicences: ()
     val pickDiary = rememberLauncherForActivityResult(OpenDocument()) { uri -> uri?.let { model.diaryFile = model.picked(it) } }
     val pickPhoto = rememberLauncherForActivityResult(OpenDocument()) { uri -> uri?.let(model::readPhoto) }
     val pickFixes = rememberLauncherForActivityResult(OpenMultipleDocuments()) { uris -> if (uris.isNotEmpty()) model.fixFiles = uris.map(model::picked) }
+    val pickEnergy = rememberLauncherForActivityResult(OpenMultipleDocuments()) { uris -> if (uris.isNotEmpty()) model.energyFiles = uris.map(model::picked) }
     var hidden by remember { mutableStateOf(false) }
 
     Column(
@@ -72,7 +73,7 @@ private fun OpenForm(model: CompanionModel, onCamera: () -> Unit, onLicences: ()
         Banner("Versione di prova: usala per ora solo con diari di prova.")
 
         Section("1. Il diario") {
-            Text(model.diaryFile?.let { "Scelto: ${it.name}" } ?: "È il file .dia nella cartella scbb della microSD, o una sua copia. L'app lo legge soltanto.")
+            Text(model.diaryFile?.let { "Scelto: ${it.name}" } ?: "È il file .dia nella cartella scbb della microSD, o una copia .scbb. L'app lo legge soltanto.")
             BigButton("Scegli il file .dia", enabled = !model.busy) { pickDiary.launch(ANY) }
         }
         Section("2. Il codice di recupero") {
@@ -98,6 +99,11 @@ private fun OpenForm(model: CompanionModel, onCamera: () -> Unit, onLicences: ()
             if (model.fixFiles.isNotEmpty()) Text("Scelti: " + model.fixFiles.joinToString { it.name })
             Hint("Quelle fatte su questo telefono si ritrovano da sole. Un file .scbc serve se arrivi da un altro dispositivo o hai reinstallato l'app.")
             BigButton("Scegli file di correzioni", enabled = !model.busy) { pickFixes.launch(ANY) }
+        }
+        Section("4. Registro energia, se vuoi") {
+            if (model.energyFiles.isNotEmpty()) Text("Scelti: " + model.energyFiles.joinToString { it.name })
+            Hint("I file .ene accanto al diario. Qui si aggiungono alla copia completa; i grafici per ora sono nell'app web.")
+            BigButton("Scegli i file .ene", enabled = !model.busy) { pickEnergy.launch(ANY) }
         }
         model.error?.let { Banner(it, error = true) }
         if (model.busy) LinearProgressIndicator({ model.progress }, Modifier.fillMaxWidth())

@@ -10,6 +10,7 @@ Apre il [diario cifrato](../../docs/m3-privacy.md) del M5Stack con il codice di 
 - Apre il file `.dia` scelto da te, inquadrando il QR, da una sua foto o con le 12 parole.
 - Mostra viaggi, soste e rifornimenti, e dice se ci sono righe rovinate o mancanti.
 - Completa o corregge i rifornimenti. Calcola euro/litro e, da pieno a pieno, consumo ed euro/km.
+- Salva tutto in una sola [copia cifrata `.scbb`](../../docs/scbb-file.md), che si riapre qui e nell'app web.
 - Esporta CSV, GPX e JSON.
 
 **Non fa ancora:** batteria via Bluetooth, GPS, note, soste trasformate in rifornimenti, collegamento diretto al M5Stack.
@@ -53,10 +54,11 @@ aggiunti vanno in un file a parte, `<nome>-correzioni-AAAAMMGG-HHMMSS.scbc`, cif
 - L'app rifiuta di scrivere sopra un diario o un file di correzioni, e rilegge ogni file dopo averlo scritto.
 - Le correzioni restano anche nell'area privata dell'app, **cifrate**, così non si perdono se Android la chiude.
 - Limiti: il M5Stack non le conosce e può segnalare il rifornimento come ancora da completare. Un dato si sostituisce, non si svuota.
-- Copia di sicurezza: servono il diario **e** le correzioni. Il codice va tenuto altrove.
+- Copia di sicurezza: un file `.scbb`, oppure il diario **e** le correzioni. Il codice va tenuto altrove.
+- Il registro energia `.ene` si può aggiungere alla copia; qui non si legge ancora: i grafici sono nell'app web.
 
-Il formato è lo stesso dell'app web M5 (branch `feature/m5-reader-web`), quindi un file dovrebbe passare dall'una all'altra: **provato
-solo con il controllo in Python**, non fra le due app.
+Il formato è lo stesso dell'app web M5 (branch `feature/m5-reader-web`), e i file passano dall'una all'altra: ogni app apre
+nei test un file scritto davvero dall'altra, con dati inventati.
 
 ```text
 SCBB-CORREZIONI;1;<nome del diario>

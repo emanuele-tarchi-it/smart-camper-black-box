@@ -57,6 +57,8 @@ object Exports {
         }
     }
 
+    fun toJson(tree: Any?) = StringBuilder().also { write(tree, it, "") }.append('\n').toString()
+
     private fun moment(m: Moment) = arrayOf(
         "ora_utc" to iso(m.utc).ifEmpty { null },
         "latitudine" to m.position?.let { decimal(it.latE7, 7) },
@@ -94,7 +96,7 @@ object Exports {
             "righe_originali" to diary.file.records.map { it.text },
             "correzioni" to diary.fixes.map { linkedMapOf("ora_utc" to iso(it.utc), "testo" to it.body) },
         )
-        return StringBuilder().also { write(tree, it, "") }.append('\n').toString()
+        return toJson(tree)
     }
 
     // --- CSV: punto e virgola, decimali con la virgola e BOM, cosi' lo apre Excel italiano ---

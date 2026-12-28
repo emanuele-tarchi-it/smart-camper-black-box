@@ -302,6 +302,23 @@ class PhoneTest {
         find("1,808 €/l")
     }
 
+    @Test fun copiaCompleta() {
+        openWithWords()
+        device.findObject(By.text("File")).click()
+        val copy = File(folder, "copia.scbb")
+        pick("Salva la copia", copy)
+        find("File salvato e ricontrollato")
+        tap("Chiudi")
+        find("SCBB Companion")
+        pick("Scegli il file .dia", copy)
+        find("Scelto: copia.scbb")
+        typeWords(code)
+        tap("Apri il diario")
+        find("Diario f3894d01")
+        find("2 viaggi, 2 soste, 3 rifornimenti, 2 da completare")
+        find("Nessuna riga rovinata")
+    }
+
     @Test fun fileRovinatoECodiceDiUnAltro() {
         val lines = diary.readText().trimEnd().split("\n")
         val foreign = lines[1].reversed()

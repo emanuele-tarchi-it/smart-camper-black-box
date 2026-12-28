@@ -41,6 +41,8 @@ tasks.test {
     systemProperty("fixes.out", layout.buildDirectory.file("prova.scbc").get().asFile.path)
     inputs.file(rootProject.file("../../docs/m3-privacy.md"))
     systemProperty("privacy.doc", rootProject.file("../../docs/m3-privacy.md").path)
+    inputs.dir(rootProject.file("../../docs/scbb-vectors"))
+    systemProperty("vectors", rootProject.file("../../docs/scbb-vectors").path)
     maxParallelForks = 2
     testLogging {
         events("failed", "skipped")

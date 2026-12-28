@@ -23,7 +23,7 @@
 #endif
 
 #ifndef SCBB_VERSION
-#define SCBB_VERSION "M4"
+#define SCBB_VERSION "M4+Energia"
 #endif
 
 // GPIO del M5Stack su cui arriva la trasmissione del modulo GPS.

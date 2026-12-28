@@ -81,6 +81,9 @@ class Vault : public DiarySink {
   // Il proprietario sceglie di proseguire dopo una perdita; resta annotato.
   bool acceptLoss();
 
+  // Per il registro energia, che ha un file suo. nullptr = non si puo' scrivere ora.
+  const WriteKeys* writeKeys() const { return recording() ? &keys_ : nullptr; }
+
   uint32_t pendingRefuel() const { return pending_; }
   void setPendingRefuel(uint32_t number);
 

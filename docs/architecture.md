@@ -20,6 +20,7 @@
 | `lib/diary` | Annota le partenze e le soste decise da `lib/gnss`, scrive le righe del diario | no |
 | `lib/diary_reader` | Decifra e interpreta il diario: riferimento per la futura app e per i test, **fuori dal firmware** | no |
 | `lib/fuel` | M4: controllo del file dei distributori, ricerca e domanda sul rifornimento | no |
+| `lib/energy` | [Registro energia](energy-log-format.md): integrazione, sessioni, file cifrato a parte | no |
 | `lib/common` | CRC e inserimento di numeri | no |
 | `src/BmsBleClient` | Bluetooth, task `bms` sul core 0 | sì |
 | `src/GpsReceiver` | UART2 in sola ricezione | sì |
@@ -27,6 +28,7 @@
 | `lib/vault` | Cifratura in sola scrittura, codice di recupero e menu con i pulsanti. Usa libsodium | no |
 | `src/SdCard` | File cifrato su microSD | sì |
 | `src/StationCard` | File dei distributori su microSD, in sola lettura | sì |
+| `src/EnergyCard` | File del registro energia su microSD | sì |
 | `src/NvsKeyStore` | Chiavi per scrivere il diario nella memoria interna: non bastano per leggerlo | sì |
 | `src/Display` | Interfaccia 320x240 | solo M5GFX, disegnabile anche su PC |
 | `src/main` | Avvio, pulsanti, ridisegno | sì |

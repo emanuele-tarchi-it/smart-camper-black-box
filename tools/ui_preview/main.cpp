@@ -8,6 +8,7 @@
 
 #include "DiaryMenu.h"
 #include "Display.h"
+#include "EnergyLog.h"
 #include "Notices.h"
 #include "RefuelPrompt.h"
 #include "StationFinder.h"
@@ -121,6 +122,15 @@ static void stopAtStation(RefuelPrompt& prompt) {
   }
 }
 
+struct NoEnergyFiles : public EnergyFiles {
+  bool size(const char*, uint32_t& bytes) override {
+    bytes = 0;
+    return true;
+  }
+  bool read(const char*, uint32_t, char*, size_t) override { return false; }
+  bool append(const char*, const char*, size_t) override { return true; }
+};
+
 int main(int argc, char** argv) {
   const std::string out = argc > 1 ? argv[1] : ".";
   lgfx::LGFX_Sprite screen;
@@ -169,6 +179,27 @@ int main(int argc, char** argv) {
   save(screen, out + "/3-batteria.ppm");
   display.render(s, g, vault, Page::Cells, 11000);
   save(screen, out + "/4-celle.ppm");
+
+  {
+    NoEnergyFiles files;
+    EnergyLog log(files);
+    EnergyMeter meter;
+    BmsSnapshot e = s;
+    log.use(vault.writeKeys());
+    uint32_t now = 10000;
+    for (int i = 0; i < 9600; ++i, now += 1500) {
+      e.basic.currentMa = i < 2400 ? 38000 : -12340;
+      e.basicMs = now;
+      meter.update(now, e);
+      EnergySample sample;
+      meter.take(sample);
+    }
+    display.renderEnergy(e, meter, log, vault, now);
+    save(screen, out + "/4b-energia.ppm");
+    log.use(nullptr);
+    display.renderEnergy(e, EnergyMeter(), log, off, now);
+    save(screen, out + "/4c-energia-spenta.ppm");
+  }
 
   // Valori piu' larghi, per verificare che i campi non si sovrappongano.
   s.basic.voltageMv = 14600;

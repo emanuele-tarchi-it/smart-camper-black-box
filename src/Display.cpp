@@ -65,6 +65,7 @@ void pageName(char* out, size_t size, Page page, const Vault& vault) {
   switch (page) {
     case Page::Battery: name = "BATTERIA"; break;
     case Page::Cells: name = "CELLE"; break;
+    case Page::Energy: name = "ENERGIA"; break;
     case Page::Gps: name = "GPS"; break;
     case Page::Diary: name = vault.suspended() ? "DIARIO !" : vault.pendingRefuel() ? "DIARIO 1" : "DIARIO"; break;
   }
@@ -106,11 +107,60 @@ void Display::render(const BmsSnapshot& s, const GpsView& gps, const Vault& vaul
   }
   // Gli avvisi della batteria restano visibili su ogni pagina.
   if (s.hasBasic) drawNotice(s, nowMs - s.basicMs > config::kStaleMs, nowMs);
+  drawPageFooter(vault, page);
+  gfx_.endWrite();
+}
+
+void Display::drawPageFooter(const Vault& vault, Page page) {
   char previous[16];
   char next[16];
   pageName(previous, sizeof(previous), previousPage(page), vault);
   pageName(next, sizeof(next), nextPage(page), vault);
   drawFooter(previous, page == Page::Gps ? "ODO" : page == Page::Diary ? "MENU" : "LUCE", next);
+}
+
+// "ENTRATI" e "USCITI" dalla batteria: non e' il consumo degli apparecchi.
+void Display::renderEnergy(const BmsSnapshot& s, const EnergyMeter& meter, const EnergyLog& log, const Vault& vault,
+                           uint32_t nowMs) {
+  const EnergySpan spans[] = {meter.session(), meter.total()};
+  const Phase phase = meter.phase();
+  const uint16_t phaseColor = phase == Phase::Charge ? kGreen : phase == Phase::Discharge ? kAmber : kWhite;
+  char text[40];
+  char number[16];
+  gfx_.startWrite();
+  useLayout(Layout::Energy);
+  for (int i = 0; i < 2; ++i) {
+    const EnergySpan& e = spans[i];
+    const int y = 32 + i * 62;
+    const uint8_t id = static_cast<uint8_t>(kFirstBody + i * 4);
+    const char* title = i == 1 ? "DALL'ACCENSIONE" : phase == Phase::Charge ? "IN CARICA" : phase == Phase::Discharge ? "IN SCARICA" : "A RIPOSO";
+    field(id, 6, y, 190, &fonts::DejaVu18, lgfx::top_left, i == 1 ? kCyan : phaseColor, kBlack, title);
+    formatAge(number, sizeof(number), static_cast<uint32_t>((e.endMs - e.startMs) > UINT32_MAX ? UINT32_MAX : e.endMs - e.startMs));
+    if (e.coveredMs && e.coveragePercent() < 90) {
+      snprintf(text, sizeof(text), "%s, letto %u%%", number, e.coveragePercent());
+    } else {
+      snprintf(text, sizeof(text), "%s", number);
+    }
+    field(id + 1, 314, y + 4, 118, &fonts::DejaVu12, lgfx::top_right, kGrey, kBlack, text);
+    formatMilli(number, sizeof(number), static_cast<int32_t>(e.inMwh()), e.inMwh() < 1000000 ? 1 : 0);
+    snprintf(text, sizeof(text), "+%s Wh", number);
+    field(id + 2, 6, y + 24, 152, &fonts::DejaVu24, lgfx::top_left, kWhite, kBlack, text);
+    formatMilli(number, sizeof(number), static_cast<int32_t>(e.outMwh()), e.outMwh() < 1000000 ? 1 : 0);
+    snprintf(text, sizeof(text), "-%s Wh", number);
+    field(id + 3, 314, y + 24, 152, &fonts::DejaVu24, lgfx::top_right, kWhite, kBlack, text);
+  }
+  const char* state = "";
+  uint16_t color = kAmber;
+  switch (log.state()) {
+    case EnergyLogState::Off: state = "Non salvo: diario non attivo"; break;
+    case EnergyLogState::Ready: state = "Salvo, cifrato con il diario"; color = kGreen; break;
+    case EnergyLogState::Damaged: state = "Non salvo: file rovinato"; color = kRed; break;
+    case EnergyLogState::Failed: state = "Non salvato: microSD?"; color = kRed; break;
+  }
+  field(kFirstBody + 8, 160, 160, 316, &fonts::DejaVu18, lgfx::top_center, color, kBlack, state);
+  drawHeader(statusView(s, nowMs, config::kStaleMs), s.hasBasic, s.basicMs, nowMs);
+  if (s.hasBasic) drawNotice(s, nowMs - s.basicMs > config::kStaleMs, nowMs);
+  drawPageFooter(vault, Page::Energy);
   gfx_.endWrite();
 }
 

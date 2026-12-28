@@ -6,6 +6,7 @@
 #include "Config.h"
 #include "DiaryMenu.h"
 #include "Display.h"
+#include "EnergyCard.h"
 #include "GpsReceiver.h"
 #include "Log.h"
 #include "NumberEditor.h"
@@ -38,6 +39,9 @@ static SetupMenu setupMenu(vault);
 static StationCard stationCard(card);
 static StationFinder stations(stationCard);
 static RefuelWatch refuelWatch(stations);
+static EnergyMeter energyMeter;
+static EnergyCard energyCard(card);
+static EnergyLog energyLog(energyCard);
 
 static Page page = Page::Battery;
 static bool ready = false;
@@ -159,6 +163,45 @@ static void answerQuestion(bool a, bool b, bool c) {
   } else if (c) {
     prompt.answer(RefuelPrompt::Answer::Later);
   }
+}
+
+static const char* energyText(EnergyLogState state) {
+  switch (state) {
+    case EnergyLogState::Off: return "non salvo: il diario non registra";
+    case EnergyLogState::Ready: return "pronto, cifrato";
+    case EnergyLogState::Damaged: return "non salvo: file rovinato";
+    case EnergyLogState::Failed: return "scrittura non riuscita";
+  }
+  return "?";
+}
+
+static void useEnergyLog() {
+  static bool first = true;
+  static EnergyLogState last = EnergyLogState::Off;
+  const uint32_t start = millis();
+  energyLog.use(vault.writeKeys());
+  if (!first && energyLog.state() == last) return;
+  first = false;
+  last = energyLog.state();
+  LOG("ENERG", "%s; controllo in %lu ms", energyText(last), millis() - start);
+}
+
+// Le letture sono quelle gia' fatte per il display: al BMS non si chiede altro.
+static void pollEnergy(uint32_t utcSeconds) {
+  useEnergyLog();
+  energyMeter.update(millis(), bms.snapshot());
+  EnergySample sample;
+  if (!energyMeter.take(sample) || energyLog.state() == EnergyLogState::Off) return;
+  const uint32_t start = millis();
+  bool saved = energyLog.write(sample, energyMeter.uptimeMs(), utcSeconds);
+  if (!saved && energyLog.state() == EnergyLogState::Failed) {
+    vault.refresh();  // scheda tolta e rimessa: si rimonta e si riprova una volta
+    useEnergyLog();
+    saved = energyLog.write(sample, energyMeter.uptimeMs(), utcSeconds);
+  }
+  LOG(saved ? "ENERG" : "ERR", "tratto di %lu s %s in %lu ms; righe %lu, perse %lu", static_cast<unsigned long>(sample.span.seconds()),
+      saved ? "salvato" : "NON salvato", millis() - start, static_cast<unsigned long>(energyLog.saved()),
+      static_cast<unsigned long>(energyLog.lost()));
 }
 
 static void nextBrightness() {
@@ -336,6 +379,7 @@ void loop() {
     refuelWatch.update(millis(), gps.motion(), currentMoment(view), sessionMetres,
                        vault.configured() ? vault.activations() + 1 : 0);
     logStations();
+    pollEnergy(currentMoment(view).utcSeconds);
     if (handleButtons(view) || millis() - lastDrawMs >= config::kUiPeriodMs) {
       const BmsSnapshot snapshot = bms.snapshot();
       lastDrawMs = millis();
@@ -353,6 +397,8 @@ void loop() {
         MenuView menuView;
         menu.view(menuView);
         display.renderMenu(menuView, menu.editor());
+      } else if (page == Page::Energy) {
+        display.renderEnergy(snapshot, energyMeter, energyLog, vault, lastDrawMs);
       } else {
         display.render(snapshot, view, vault, page, lastDrawMs);
       }

@@ -18,8 +18,8 @@ void nameKeys(WriteKeys& keys) {
 }
 
 // Divide la riga nei suoi campi; non dice ancora nulla sulla sua autenticita'.
-bool split(const char* line, size_t length, uint32_t& number, size_t& bodyStart, size_t& bodyEnd) {
-  if (length < 8 || length >= kMaxRecord || memcmp(line, "E1;", 3) != 0) return false;
+bool split(const char* line, size_t length, const char* tag, uint32_t& number, size_t& bodyStart, size_t& bodyEnd) {
+  if (length < 8 || length >= kMaxRecord || memcmp(line, tag, 2) != 0 || line[2] != ';') return false;
   size_t at = 3;
   uint64_t value = 0;
   while (at < length && line[at] >= '0' && line[at] <= '9') {
@@ -75,8 +75,9 @@ bool loadWriteKeys(const uint8_t (&bytes)[kWriteKeysSize], WriteKeys& keys) {
   return true;
 }
 
-size_t sealRecord(const WriteKeys& keys, uint32_t number, const char* text, size_t length, char (&out)[kMaxRecord]) {
-  if (length == 0 || length > kMaxPlain) return 0;
+size_t sealRecord(const WriteKeys& keys, uint32_t number, const char* text, size_t length, char (&out)[kMaxRecord],
+                  const char (&tag)[3]) {
+  if (length == 0 || length > (tag[0] == 'E' ? kMaxPlain : kMaxWide)) return 0;
   uint8_t plain[kMaxPadded];
   uint8_t sealed[kMaxPadded + crypto_box_SEALBYTES];
   uint8_t mac[crypto_auth_BYTES];
@@ -86,7 +87,7 @@ size_t sealRecord(const WriteKeys& keys, uint32_t number, const char* text, size
   const bool ok = crypto_box_seal(sealed, plain, padded, keys.box) == 0;
   sodium_memzero(plain, sizeof(plain));
   if (!ok) return 0;
-  size_t used = static_cast<size_t>(snprintf(out, sizeof(out), "E1;%lu;", static_cast<unsigned long>(number)));
+  size_t used = static_cast<size_t>(snprintf(out, sizeof(out), "%s;%lu;", tag, static_cast<unsigned long>(number)));
   sodium_bin2base64(out + used, sizeof(out) - used, sealed, padded + crypto_box_SEALBYTES, kBase64);
   used = strlen(out);
   // Il MAC copre anche versione e numero: le righe non si possono scambiare.
@@ -97,11 +98,11 @@ size_t sealRecord(const WriteKeys& keys, uint32_t number, const char* text, size
 }
 
 bool verifyRecord(const WriteKeys& keys, const char* line, size_t length, uint32_t& number,
-                  const char** body, size_t* bodyLength) {
+                  const char** body, size_t* bodyLength, const char (&tag)[3]) {
   size_t start, end;
   uint8_t mac[crypto_auth_BYTES];
   size_t macSize = 0;
-  if (!split(line, length, number, start, end)) return false;
+  if (!split(line, length, tag, number, start, end)) return false;
   if (sodium_base642bin(mac, sizeof(mac), line + end + 1, length - end - 1, nullptr, &macSize, nullptr, kBase64) != 0 ||
       macSize != sizeof(mac)) {
     return false;

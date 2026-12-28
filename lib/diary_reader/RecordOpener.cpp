@@ -26,23 +26,34 @@ void readKeysFrom(const uint8_t (&entropy)[kEntropySize], ReadKeys& keys) {
   sodium_memzero(seed, sizeof(seed));
 }
 
-size_t openRecord(const ReadKeys& keys, const char* line, size_t length, uint32_t& number, char (&text)[kMaxPlain + 1]) {
+namespace {
+size_t openAs(const ReadKeys& keys, const char* line, size_t length, uint32_t& number, char* text, size_t maximum,
+              const char (&tag)[3]) {
   const char* body = nullptr;
   size_t bodyLength = 0;
   uint8_t sealed[kMaxPadded + crypto_box_SEALBYTES];
   uint8_t plain[kMaxPadded];
   size_t size = 0;
   size_t plainSize = 0;
-  if (!verifyRecord(keys.write, line, length, number, &body, &bodyLength)) return 0;
+  if (!verifyRecord(keys.write, line, length, number, &body, &bodyLength, tag)) return 0;
   if (sodium_base642bin(sealed, sizeof(sealed), body, bodyLength, nullptr, &size, nullptr,
                         sodium_base64_VARIANT_URLSAFE_NO_PADDING) != 0 ||
       size <= crypto_box_SEALBYTES ||
       crypto_box_seal_open(plain, sealed, size, keys.write.box, keys.secret) != 0 ||
-      sodium_unpad(&plainSize, plain, size - crypto_box_SEALBYTES, kPadBlock) != 0 || plainSize > kMaxPlain) {
+      sodium_unpad(&plainSize, plain, size - crypto_box_SEALBYTES, kPadBlock) != 0 || plainSize > maximum) {
     return 0;
   }
   memcpy(text, plain, plainSize);
   text[plainSize] = '\0';
   sodium_memzero(plain, sizeof(plain));
   return plainSize;
+}
+}  // namespace
+
+size_t openRecord(const ReadKeys& keys, const char* line, size_t length, uint32_t& number, char (&text)[kMaxPlain + 1]) {
+  return openAs(keys, line, length, number, text, kMaxPlain, "E1");
+}
+
+size_t openEnergyRecord(const ReadKeys& keys, const char* line, size_t length, uint32_t& number, char (&text)[kMaxWide + 1]) {
+  return openAs(keys, line, length, number, text, kMaxWide, "W1");
 }

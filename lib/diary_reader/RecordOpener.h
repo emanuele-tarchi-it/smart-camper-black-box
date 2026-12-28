@@ -13,3 +13,5 @@ bool entropyFromWords(const uint16_t (&words)[kWordCount], uint8_t (&entropy)[kE
 void readKeysFrom(const uint8_t (&entropy)[kEntropySize], ReadKeys& keys);
 // Verifica e decifra. Restituisce la lunghezza del testo, 0 se la riga non vale.
 size_t openRecord(const ReadKeys& keys, const char* line, size_t length, uint32_t& number, char (&text)[kMaxPlain + 1]);
+// Lo stesso per una riga del registro energia.
+size_t openEnergyRecord(const ReadKeys& keys, const char* line, size_t length, uint32_t& number, char (&text)[kMaxWide + 1]);

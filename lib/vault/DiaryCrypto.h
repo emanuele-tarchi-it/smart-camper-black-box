@@ -27,9 +27,13 @@ bool loadWriteKeys(const uint8_t (&bytes)[kWriteKeysSize], WriteKeys& keys);
 const size_t kMaxPlain = 160;
 const size_t kPadBlock = 128;  // la lunghezza non deve rivelare il tipo di evento
 const size_t kMaxPadded = (kMaxPlain / kPadBlock + 1) * kPadBlock;
+const size_t kMaxWide = kMaxPadded - 1;  // righe del registro energia: stesso ingombro, testo piu' lungo
 const size_t kMaxRecord = 480;
 // Restituisce la lunghezza, 0 se il testo non ci sta.
-size_t sealRecord(const WriteKeys& keys, uint32_t number, const char* text, size_t length, char (&out)[kMaxRecord]);
+// tag: "E1" per il diario, "W1" per il registro energia. Il MAC copre anche il tag:
+// una riga di un tipo non passa mai per l'altro.
+size_t sealRecord(const WriteKeys& keys, uint32_t number, const char* text, size_t length, char (&out)[kMaxRecord],
+                  const char (&tag)[3] = "E1");
 // Controlla il MAC. body e bodyLength indicano il testo ancora sigillato.
 bool verifyRecord(const WriteKeys& keys, const char* line, size_t length, uint32_t& number,
-                  const char** body = nullptr, size_t* bodyLength = nullptr);
+                  const char** body = nullptr, size_t* bodyLength = nullptr, const char (&tag)[3] = "E1");

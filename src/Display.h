@@ -6,14 +6,15 @@
 
 #include "BmsSnapshot.h"
 #include "DiaryMenu.h"
+#include "EnergyLog.h"
 #include "GpsView.h"
 #include "NumberEditor.h"
 #include "RefuelPrompt.h"
 #include "SetupMenu.h"
 #include "StationFinder.h"
 
-enum class Page : uint8_t { Battery, Cells, Gps, Diary };
-const uint8_t kPageCount = 4;
+enum class Page : uint8_t { Battery, Cells, Energy, Gps, Diary };
+const uint8_t kPageCount = 5;
 // "DIARIO 1": c'e' un rifornimento da completare. "DIARIO !": attivo, ma non registra.
 void pageName(char* out, size_t size, Page page, const Vault& vault);
 Page nextPage(Page page);
@@ -23,6 +24,8 @@ class Display {
  public:
   explicit Display(lgfx::LovyanGFX& gfx) : gfx_(gfx), layout_(Layout::None), fields_() {}
   void render(const BmsSnapshot& snapshot, const GpsView& gps, const Vault& vault, Page page, uint32_t nowMs);
+  // Energia passata dalla batteria: sessione in corso e totale dall'accensione.
+  void renderEnergy(const BmsSnapshot& snapshot, const EnergyMeter& meter, const EnergyLog& log, const Vault& vault, uint32_t nowMs);
   void renderMenu(const MenuView& menu, const NumberEditor& editor);
   void renderSetup(const SetupMenu& menu);
   // Inserimento di un numero. hint spiega che cosa si sta scrivendo.
@@ -37,7 +40,7 @@ class Display {
   void fatal(const char* message);
 
  private:
-  enum class Layout : uint8_t { None, Status, Battery, Cells, GpsOff, Gps, Diary, Menu, Editor, Qr, Words, Clock, Question, Stations };
+  enum class Layout : uint8_t { None, Status, Battery, Cells, GpsOff, Gps, Diary, Menu, Editor, Qr, Words, Clock, Question, Stations, Energy };
   static const uint8_t kFieldCount = 20;
   struct Field {
     char text[40];
@@ -49,6 +52,7 @@ class Display {
   void useLayout(Layout layout);
   void drawHeader(const StatusView& view, bool hasData, uint32_t dataMs, uint32_t nowMs);
   void drawFooter(const char* a, const char* b, const char* c);
+  void drawPageFooter(const Vault& vault, Page page);
   void drawDiary(const Vault& vault);
   void drawGps(const GpsView& gps, uint32_t nowMs);
   void drawAttribution(uint8_t id, int y, const char* attribution);

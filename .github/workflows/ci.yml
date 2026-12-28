@@ -1,7 +1,8 @@
 name: CI
 on:
   push:
-    branches: [main]
+    # Anche senza una PR aperta, i rami di lavoro vengono controllati.
+    branches: [main, 'feature/**']
   pull_request:
 permissions:
   contents: read
@@ -43,6 +44,8 @@ jobs:
         run: python tools/diary_reference.py --self-test
       - name: Convertitore dei distributori, senza rete
         run: python tools/fuel_stations.py --self-test
+      - name: Registro energia, lettura ed esportazione
+        run: python tools/energy_log.py --self-test
   firmware:
     strategy:
       fail-fast: false

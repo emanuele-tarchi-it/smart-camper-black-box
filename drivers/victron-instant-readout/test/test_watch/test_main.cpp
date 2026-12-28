@@ -136,7 +136,7 @@ void test_wrong_candidate_is_replaced() {
   for (; i < 300 && watch.status(Slot::Shunt, now) != Status::Fresh; ++i) {
     now += 500;
     hear(watch, kNeighbour, shuntAdvert(kOther, i), now);
-    if (i > 20) hear(watch, kMine, shuntAdvert(kFakeKey, i), now + 1);
+    if (i > 20) hear(watch, kMine, shuntAdvert(kFakeKey, i), now);
   }
   ASSERT_STATUS(Fresh, watch, Slot::Shunt, now);
   TEST_ASSERT_EQUAL_INT32(13280, watch.reading(Slot::Shunt)->voltageMv.amount);

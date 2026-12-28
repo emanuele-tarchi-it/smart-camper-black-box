@@ -59,8 +59,9 @@ bool VictronWatch::forgetKeys() {
 bool VictronWatch::canSwitch(const Device& device, uint32_t nowMs) const {
   if (!device.bound) return true;
   const uint32_t silence = nowMs - device.lastMs;
-  if (device.source.reading() != nullptr) return silence > kReleaseMs;
-  return silence > kCandidateMs || device.source.status(nowMs) == InstantReadoutSource::Status::SuspectKey;
+  // Valori assurdi uno dopo l'altro: non era il mio, anche se per caso era stato confermato.
+  if (device.source.status(nowMs) == InstantReadoutSource::Status::SuspectKey) return true;
+  return silence > (device.source.reading() != nullptr ? kReleaseMs : kCandidateMs);
 }
 
 void VictronWatch::onAdvertisement(uint64_t transmitter, const uint8_t* data, size_t length, uint32_t nowMs) {

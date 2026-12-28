@@ -1,5 +1,8 @@
 # Contratto dati comune
 
+> **Scritto il 22 dicembre 2026.** Da allora il diario del firmware è sempre cifrato e lo legge l'app M5. Le altre differenze vanno
+> ricontrollate sul codice di oggi prima di usarle; la colonna Android si riferisce alla PR n. 9, non al nuovo companion.
+
 Firmware, Android, Victron e `.scbb` descrivono le stesse cose in modi diversi. Alcune differenze sono sane, altre produrranno errori
 silenziosi. Qui sono elencate dal codice delle PR; la soluzione è una **proposta [P]**, senza riscrivere tutto.
 
@@ -32,7 +35,7 @@ silenziosi. Qui sono elencate dal codice delle PR; la soluzione è una **propost
 | Fine viaggio | dopo 4 ore | **a mano** | non definito | 🟡 |
 | Correzione odometro | impara un fattore | nessun fattore | non definita | 🟡 chilometri diversi a parità di strada |
 | Qualità del GPS | satelliti e HDOP | precisione in metri | | inevitabile, va dichiarata |
-| Posizioni | **in chiaro** | cifrate di norma | vault di norma | 🔴 [privacy gate](m3-privacy-gate.md) |
+| Posizioni | cifrate, sempre | cifrate di norma | vault di norma | tre schemi di cifratura diversi |
 
 ## `.scbb`
 

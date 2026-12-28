@@ -1,9 +1,22 @@
 # Consolidamento di VanLibre
 
-**22 dicembre 2026. Nuove funzioni congelate** finché Emanuele non prova M1 sul M5Stack Core Basic collegato al BMS reale del Pilote.
-Niente nuovi driver, moduli, app, POI, LoRa o iOS prima di quel momento.
+> **Aggiornamento del 28 dicembre 2026: il congelamento è finito.** M1 è stata provata il 23 dicembre e le PR n. 1, 4, 5, 6, 7, 13 e 14
+> sono in `main`. Questa cartella resta come **fotografia del 22 dicembre** e come registro delle decisioni prese allora. Per lo stato di
+> oggi vale solo la [roadmap](../roadmap.md).
 
-Il motivo: nove pull request aperte prima di questa, 192 test automatici, **zero funzioni provate su hardware vero**.
+| Scritto il 22 dicembre | Oggi |
+|---|---|
+| Nessuna funzione provata su hardware | M1 e M1b provate con un BMS reale; M2 e M3 solo da fermo; M4 solo in parte |
+| Privacy gate di M3: posizioni non salvate di norma | superato in altro modo: il diario è **sempre cifrato** e il M5Stack non può rileggerlo ([m3-privacy.md](../m3-privacy.md)) |
+| Pila da unire in ordine, con *merge commit* | fatto fino alla n. 7. Resta la n. 8, da riportare su `main` |
+| Release dopo M1b | **non fatta**: decide Emanuele |
+| M5 più avanti | l'app web e l'app Android hanno una prima versione nei rispettivi rami, non unite |
+| Ancora validi | [data-contract.md](data-contract.md) come confronto fra formati, [electrical-installation.md](electrical-installation.md) per l'alimentazione |
+
+## Com'era il 22 dicembre 2026
+
+Nuove funzioni congelate finché Emanuele non provava M1 sul M5Stack Core Basic collegato al BMS reale del Pilote.
+Il motivo: nove pull request aperte prima di questa, 192 test automatici, zero funzioni provate su hardware vero.
 
 **[E]** = deciso da Emanuele. **[P]** = proposta. Dove non è scritto, si tratta di fatti verificati nel codice.
 
@@ -14,9 +27,6 @@ Il motivo: nove pull request aperte prima di questa, 192 test automatici, **zero
 | [m3-privacy-gate.md](m3-privacy-gate.md) | come evitare posizioni in chiaro? |
 | [data-contract.md](data-contract.md) | firmware, Android, Victron e `.scbb` parlano la stessa lingua? |
 | [electrical-installation.md](electrical-installation.md) | come si alimenta nel camper? |
-
-Fino all'unione della PR n. 8, `ROADMAP.md` non è in `main`. Questa cartella è una fotografia del 22 dicembre: quando sarà superata,
-fa fede la roadmap.
 
 ## Che cosa si può fare durante il congelamento
 

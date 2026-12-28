@@ -1,5 +1,8 @@
 # Privacy gate di M3
 
+> **Fotografia del 22 dicembre 2026, superata.** M3 è stata unita solo dopo aver reso il diario sempre cifrato: [m3-privacy.md](../m3-privacy.md). È più dell'opzione A scelta qui. Stato di oggi: [roadmap](../roadmap.md).
+
+
 **Deciso da Emanuele il 22 dicembre 2026, non ancora realizzato:** opzione A, prima di unire M3. Il codice si tocca solo dopo la prova
 M1. I dettagli tecnici sotto restano una proposta.
 

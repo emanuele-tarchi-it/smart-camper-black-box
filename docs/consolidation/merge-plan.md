@@ -1,5 +1,8 @@
 # Piano di unione
 
+> **Fotografia del 22 dicembre 2026, superata.** Le PR n. 1, 4, 5, 6 e 7 sono unite con *merge commit*. Restano utili le istruzioni per cambiare base e per annullare un'unione. Stato di oggi: [roadmap](../roadmap.md).
+
+
 **Nessuna unione è stata fatta.** Il piano parte solo dopo la prova M1 riuscita. Le unioni le fa Emanuele.
 
 ## Che cosa è stato provato, su una copia usa e getta

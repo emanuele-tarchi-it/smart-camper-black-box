@@ -1,5 +1,8 @@
 # Matrice dello stato
 
+> **Fotografia del 22 dicembre 2026, superata.** Da allora M1-M4 sono state provate, in tutto o in parte, su un M5Stack reale. La regola in fondo alla pagina resta valida. Stato di oggi: [roadmap](../roadmap.md).
+
+
 **22 dicembre 2026. Nessuna funzione è stata provata su hardware reale.** La prima colonna è vuota di proposito.
 
 | Livello | Significato |

@@ -66,6 +66,7 @@ void pageName(char* out, size_t size, Page page, const Vault& vault) {
     case Page::Battery: name = "BATTERIA"; break;
     case Page::Cells: name = "CELLE"; break;
     case Page::Gps: name = "GPS"; break;
+    case Page::Victron: name = "VICTRON"; break;
     case Page::Diary: name = vault.suspended() ? "DIARIO !" : vault.pendingRefuel() ? "DIARIO 1" : "DIARIO"; break;
   }
   snprintf(out, size, "%s", name);
@@ -74,12 +75,19 @@ void pageName(char* out, size_t size, Page page, const Vault& vault) {
 Page nextPage(Page page) { return static_cast<Page>((static_cast<uint8_t>(page) + 1) % kPageCount); }
 Page previousPage(Page page) { return static_cast<Page>((static_cast<uint8_t>(page) + kPageCount - 1) % kPageCount); }
 
-void Display::render(const BmsSnapshot& s, const GpsView& gps, const Vault& vault, Page page, uint32_t nowMs) {
+void Display::render(const BmsSnapshot& s, const GpsView& gps, const Vault& vault, const victron::VictronWatch& victron,
+                     Page page, uint32_t nowMs) {
   gfx_.startWrite();
   if (page == Page::Gps) {
     useLayout(gps.enabled ? Layout::Gps : Layout::GpsOff);
     drawGps(gps, nowMs);
     drawHeader(gpsStatus(gps, nowMs), gps.everFixed, gps.fixMs, nowMs);
+  } else if (page == Page::Victron) {
+    VictronPageView view;
+    buildVictronPage(victron, nowMs, view);
+    useLayout(Layout::Victron);
+    drawVictron(view);
+    drawHeader(view.header, view.hasData, view.dataMs, nowMs);
   } else if (page == Page::Diary) {
     useLayout(Layout::Diary);
     drawDiary(vault);
@@ -110,7 +118,7 @@ void Display::render(const BmsSnapshot& s, const GpsView& gps, const Vault& vaul
   char next[16];
   pageName(previous, sizeof(previous), previousPage(page), vault);
   pageName(next, sizeof(next), nextPage(page), vault);
-  drawFooter(previous, page == Page::Gps ? "ODO" : page == Page::Diary ? "MENU" : "LUCE", next);
+  drawFooter(previous, page == Page::Gps ? "ODO" : page == Page::Diary || page == Page::Victron ? "MENU" : "LUCE", next);
   gfx_.endWrite();
 }
 
@@ -306,6 +314,21 @@ void Display::drawDiary(const Vault& vault) {
   for (int i = 0; i < 3; ++i) {
     field(static_cast<uint8_t>(kFirstBody + 1 + i), 160, 92 + i * 27, 316, &fonts::DejaVu18, lgfx::top_center,
           i == 2 ? kAmber : kGrey, kBlack, lines[i]);
+  }
+}
+
+void Display::drawVictron(const VictronPageView& view) {
+  for (uint8_t i = 0; i < victron::kSlotCount; ++i) {
+    const VictronBlock& b = view.blocks[i];
+    const uint8_t id = static_cast<uint8_t>(kFirstBody + i * 4);
+    const int y = 34 + i * 76;
+    const uint16_t ink = b.dim ? kGrey : kWhite;
+    const uint16_t state = b.health == Health::Good ? kGreen : b.health == Health::Bad ? kRed : kAmber;
+    field(id, 6, y, 130, &fonts::DejaVu18, lgfx::top_left, kCyan, kBlack, victron::slotName(static_cast<victron::Slot>(i)));
+    field(id + 1, 314, y + 4, 170, &fonts::DejaVu12, lgfx::top_right, state, kBlack, b.status);
+    field(id + 2, 6, y + 22, 308, &fonts::DejaVu24, lgfx::top_left, ink, kBlack, b.values);
+    field(id + 3, 6, y + 50, 308, &fonts::DejaVu18, lgfx::top_left, b.values[0] == '\0' || b.dim ? kGrey : b.health == Health::Bad ? kRed : kWhite,
+          kBlack, b.detail);
   }
 }
 

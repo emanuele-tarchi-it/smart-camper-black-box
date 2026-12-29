@@ -1,0 +1,45 @@
+name: Victron
+on:
+  push:
+    branches: [main]
+    paths: ["drivers/victron-instant-readout/**", ".github/workflows/victron.yml"]
+  pull_request:
+    paths: ["drivers/victron-instant-readout/**", ".github/workflows/victron.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: victron-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+    working-directory: drivers/victron-instant-readout
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Il Mac serve per lo strumento usato nella prova reale.
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Nessuna chiave o indirizzo
+        # Ammessa solo la chiave finta dei test. I valori trovati non si stampano.
+        run: |
+          fake=112233445566778899aabbccddeeff
+          if grep -rnowiE '[0-9a-f]{32}' . | grep -vi "$fake" | cut -d: -f1,2 | grep .; then echo "possibile chiave"; exit 1; fi
+          if grep -rnowiE '([0-9a-f]{2}:){5}[0-9a-f]{2}' . | cut -d: -f1,2 | grep .; then echo "possibile indirizzo"; exit 1; fi
+      - name: I dati sintetici corrispondono al generatore
+        run: python3 tools/make_vectors.py | diff - test/test_victron/vectors.h
+      - run: pip install platformio==6.1.19
+      - run: pio test -e native -vv
+      - name: Strumento a riga di comando, con dati sintetici
+        run: |
+          make decode_advert
+          python3 tools/make_vectors.py --lines | ./decode_advert | tee out.txt
+          grep -q "14.12 V" out.txt
+          if grep -i 00112233 out.txt; then exit 1; fi

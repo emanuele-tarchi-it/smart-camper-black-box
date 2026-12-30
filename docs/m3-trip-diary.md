@@ -98,6 +98,20 @@ S1;<numero>;<ora UTC in secondi, 0 se ignota>;<tipo>[;campo=valore...]
 rifornimento, che oggi il M5Stack non scrive, potranno aggiungersi così. Nessun controllo interno: l'integrità è garantita dal MAC.
 Correggere un dato significa aggiungere un altro `RD`: vale l'ultimo.
 
+### Righe scritte dal telefono
+
+L'[app Android](../apps/android-companion/README.md#senza-m5stack) può tenere un diario proprio, senza M5Stack: stesso file, stesse righe, un solo
+scrittore, il telefono. Aggiunge due campi, che gli altri lettori ignorano:
+
+| Campo | Significato |
+|---|---|
+| `a=1` | riga scritta dal telefono. Solo un file in cui **tutte** le righe lo hanno si può continuare su un altro telefono |
+| `n` | nome del luogo su `DP`, `ST`, `RF`, codificato come in un indirizzo web (`Lago+Blu`), al massimo 87 caratteri dopo la codifica |
+
+In queste righe `o` viene dai chilometri scritti a mano dal cruscotto, non da una stima GPS. Un rifornimento si può aggiungere in ritardo: se tutti
+hanno l'ora, per i consumi vale l'ordine di tempo e non quello di numero. **L'app web usa ancora l'ordine di numero:** in quel caso può
+mostrare un consumo diverso, finché non avrà la stessa regola.
+
 ### Se manca corrente durante una scrittura
 
 - Non si riscrive mai una riga già salvata: i dati vecchi non sono a rischio per colpa di SCBB.

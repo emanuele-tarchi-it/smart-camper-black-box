@@ -42,8 +42,18 @@ Il progetto legge via Bluetooth il BMS della batteria servizi e, nelle
 milestone successive, userà il GPS per costruire un diario locale dei viaggi:
 partenze, arrivi, soste, pernottamenti, chilometri e rifornimenti.
 
-Il diario è cifrato e il dispositivo può soltanto scriverlo: si leggerà con il
-codice di recupero in una futura app, che oggi non esiste ancora.
+Il diario è cifrato e il dispositivo può soltanto scriverlo: si legge con il
+codice di recupero nelle app, oggi in prova e non ancora unite.
+
+### Con o senza hardware
+
+| Che cosa hai | Che cosa usi |
+|---|---|
+| Un M5Stack sul camper | È il cuore di SCBB: batteria, chilometri e viaggi registrati da soli. L’app legge e completa il suo diario |
+| Solo un telefono Android | [L’app](apps/android-companion/README.md) da sola: tappe, rifornimenti e consumi scritti a mano, con la posizione se vuoi |
+| Un iPhone o un computer | L’app web, in sviluppo: apre e completa i diari |
+
+Nessun account, cloud, abbonamento o hardware obbligatorio. App e app web sono **in prova**: nessuna è stata ancora usata su un telefono vero.
 
 Se fai gasolio e non hai voglia di inserire subito litri e costo, nessun
 problema: l’evento viene salvato come **rifornimento da completare**. I dati
@@ -64,11 +74,11 @@ si aggiungono dopo, con calma, magari la sera in cellula.
 > Restano da provare la guida, un percorso noto, una
 > galleria, le soste reali e l'alimentazione definitiva.
 > M3 è stata provata **da fermo** con **una** microSD: attivazione, riavvio e
-> scrittura cifrata. **Non usarla ancora per viaggi veri:** nessuna app legge
-> questo diario, né su iPhone né su Android.
+> scrittura cifrata. **Non usarla ancora per viaggi veri:** le app che leggono
+> questo diario sono provate solo con dati inventati.
 > M4 è stata provata **solo in parte**: il M5Stack legge l’elenco dei distributori
 > e ne mostra il numero. La domanda dopo una sosta su strada non è ancora provata.
-> M5 non è iniziata.
+> M5, app web e app Android, è in sviluppo e non è unita.
 > Dettagli: [M1](docs/m1-hardware-results.md), [M1b](docs/m1b-hardware-results.md),
 > [M2](docs/m2-hardware-results.md), [M3](docs/m3-hardware-results.md),
 > [M4](docs/m4-fuel-stations.md#prova-sul-m5stack).
@@ -78,9 +88,9 @@ si aggiungono dopo, con calma, magari la sera in cellula.
 | **M1** | Lettura BLE del BMS JBD/Xiaoxiang e display batteria/celle | 🟢 Provata su un Core Basic e un BMS JBD reale |
 | **M1b** | Allarmi sul display, riconnessione robusta, rifinitura interfaccia | 🟢 Provata su un Core Basic e un BMS JBD reale; avvisi di protezione non osservati |
 | **M2** | GPS, velocità, distanza e contachilometri stimato | 🟢 Provata da fermo con un Module GPS NEO-M8N. Correzione della deriva e ora italiana unite: superata una notte intera alla finestra. Guida, gallerie e ora legale non provate. Il GPS è attivo solo nell'ambiente `m5stack-core-gps` o indicando il pin |
-| **M3** | Diario cifrato, in sola scrittura, di viaggi, soste e rifornimenti pendenti su microSD | 🟡 Attivazione, riavvio e scrittura cifrata provati da fermo con un diario di prova. Viaggi reali non provati. L'app per leggerlo non esiste, né per Android né per iPhone |
+| **M3** | Diario cifrato, in sola scrittura, di viaggi, soste e rifornimenti pendenti su microSD | 🟡 Attivazione, riavvio e scrittura cifrata provati da fermo con un diario di prova. Viaggi reali non provati. Le app per leggerlo sono in prova |
 | **M4** | Rilevamento sosta vicino a un distributore | 🟡 In revisione, non unita. Convertitore da OpenStreetMap provato davvero; sul M5Stack provati la lettura dell’elenco e il numero sul display. **Domanda dopo una sosta su strada non ancora provata** |
-| **M5** | App per leggere il diario, completare i dati ed esportarli | ⚪ Pianificata |
+| **M5** | App web (anche iPhone) e Android per leggere il diario, completarlo ed esportarlo. Quella Android funziona anche senza M5Stack | 🟡 In sviluppo, non unita, mai provata su un telefono vero |
 
 ## Cosa fa la M1
 

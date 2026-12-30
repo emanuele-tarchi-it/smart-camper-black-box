@@ -25,3 +25,13 @@ raccolti prima si potranno riorganizzare.
 Emanuele ha scelto **OpenStreetMap**, 27 dicembre 2026: copre tutta Europa con un solo formato. Restano gli obblighi della licenza ODbL.
 Alternative scartate: anagrafica MIMIT, solo Italia; nessun database, solo rifornimenti a mano.
 Dettagli in [m4-fuel-stations.md](m4-fuel-stations.md).
+
+## 4. App Android senza M5Stack: decisa, con due scelte provvisorie
+
+Emanuele, 30 dicembre 2026: il M5Stack resta il cuore e la scatola nera del camper; l'app si usa anche da sola. Niente account, cloud,
+abbonamenti o hardware obbligatori.
+
+| Provvisorio | Alternativa |
+|---|---|
+| il diario del telefono si apre senza impronta: nessuna barriera, ma chi ha il telefono sbloccato lo legge | impronta o PIN, facoltativi |
+| la posizione si legge solo a richiesta | registrazione automatica, con un servizio in sottofondo e più batteria |

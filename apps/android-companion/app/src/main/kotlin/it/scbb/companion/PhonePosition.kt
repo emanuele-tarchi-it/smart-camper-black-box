@@ -44,7 +44,7 @@ object PhonePosition {
     }
 
     @SuppressLint("MissingPermission") // providers() elenca solo quelli permessi
-    private suspend fun listen(context: Context, onBetter: (Location) -> Unit) = suspendCancellableCoroutine { waiting ->
+    private suspend fun listen(context: Context, onBetter: (Location) -> Unit) = suspendCancellableCoroutine<Unit> { waiting ->
         val manager = context.getSystemService(LocationManager::class.java)
         var accuracy = Float.MAX_VALUE
         val listener = object : LocationListener {

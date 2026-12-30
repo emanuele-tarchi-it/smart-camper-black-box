@@ -459,7 +459,9 @@ class PhoneTest {
         tap("Sì, pieno")
         tap("Salva")
         find("Rifornimento salvato")
-        find("4,0 l/100 km")
+        // Da pieno a pieno, non dalla partenza: 20 litri e 36 euro fra 100300 (completeFirst) e 100500 km.
+        find("10,0 l/100 km")
+        find("0,18 €/km, su 200 km")
         shot("12-consumo")
 
         tab("Viaggi")

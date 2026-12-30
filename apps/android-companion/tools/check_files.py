@@ -5,6 +5,7 @@ Codice pubblico di docs/m3-privacy.md, posizioni in mezzo all'oceano, orari e sp
 
   check_files.py make CARTELLA     crea il diario di prova da copiare sul telefono
   check_files.py check FILE.scbc   riapre un file di correzioni di quel diario
+  check_files.py phone FILE.dia    riapre il diario scritto dal telefono
   check_files.py archive FILE.scbb riapre una copia completa: docs/scbb-file.md
 """
 import base64
@@ -81,6 +82,17 @@ def archive(path):
         check_text(file.read(f"vault/{KEYS.name}-correzioni.scbc").decode("ascii"))
 
 
+def phone(path):
+    first, *lines = path.read_text(encoding="ascii").splitlines()
+    records = [KEYS.open(line) for line in lines]
+    if first != f"SCBB-DIARIO;1;{KEYS.name}" or not records or not all(records):
+        sys.exit("diario del telefono non valido")
+    for expected, (number, text) in enumerate(records, 1):
+        if number != expected or ";a=1" not in text:
+            sys.exit(f"riga {number} non valida")
+    print(f"diario del telefono: {len(records)} righe aperte")
+
+
 def check(path):
     check_text(path.read_text(encoding="ascii"))
 
@@ -105,6 +117,6 @@ def check_text(text):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3 or sys.argv[1] not in ("make", "check", "archive"):
+    if len(sys.argv) != 3 or sys.argv[1] not in ("make", "check", "archive", "phone"):
         sys.exit(__doc__)
-    {"make": make, "check": check, "archive": archive}[sys.argv[1]](pathlib.Path(sys.argv[2]))
+    {"make": make, "check": check, "archive": archive, "phone": phone}[sys.argv[1]](pathlib.Path(sys.argv[2]))

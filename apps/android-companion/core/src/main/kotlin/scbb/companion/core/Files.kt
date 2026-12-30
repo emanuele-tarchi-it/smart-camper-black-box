@@ -1,5 +1,5 @@
 // Dai byte dei file alle righe aperte, e file delle correzioni.
-// Il file .dia viene solo letto: ha un solo scrittore, il M5Stack.
+// Il file .dia viene solo letto: ha un solo scrittore, il M5Stack. Quello del telefono si scrive in PhoneDiary.kt.
 package scbb.companion.core
 
 import scbb.companion.core.DiaryKeys.Kind
@@ -14,7 +14,7 @@ class OpenedFixes(val fixes: List<Fix>, val incomplete: Boolean)
 
 object Files {
     const val MAX_BYTES = 50 * 1024 * 1024
-    private const val DIARY = "SCBB-DIARIO"
+    internal const val DIARY = "SCBB-DIARIO"
     private const val FIXES = "SCBB-CORREZIONI"
     private val HEADER = Regex("(SCBB-[A-Z]+);([0-9]+);([0-9a-f]{8})")
 

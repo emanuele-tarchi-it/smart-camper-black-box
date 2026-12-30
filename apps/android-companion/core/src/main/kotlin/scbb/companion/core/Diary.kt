@@ -3,7 +3,9 @@
 package scbb.companion.core
 
 data class Point(val latE7: Long, val lonE7: Long)
-data class Moment(val utc: Long, val position: Point?, val odometer: Long)
+
+/** [place]: il nome scritto a mano nel diario del telefono. */
+data class Moment(val utc: Long, val position: Point?, val odometer: Long, val place: String? = null)
 
 class Stop(val id: Long, val moment: Moment, val tripId: Long?) {
     var minutes = 0L; internal set
@@ -47,6 +49,11 @@ class DiaryView(
     val trips: List<Trip>, val stops: List<Stop>, val refuels: List<Refuel>,
     val losses: Int, val orphans: Int, val unknown: Int, val strayFixes: Int,
 ) {
+    val openTrip get() = trips.lastOrNull()?.takeIf { it.open }
+
+    /** La sosta in corso: dopo l'ultima fermata non c'e' ancora una partenza. */
+    val resting get() = stops.lastOrNull()?.takeIf { !it.ended }
+
     /** Da pieno a pieno, con tutti i rifornimenti in mezzo completi. Altrimenti null. */
     fun fuelStats(index: Int): FuelStats? {
         val last = refuels[index]
@@ -75,9 +82,11 @@ object Diary {
 
     internal class Line(val id: Long, val utc: Long, val type: String) {
         var position: Point? = null
+        var place: String? = null
+        var phone = false // scritta dal telefono: PhoneDiary
         val fields = HashMap<Char, Long>()
         operator fun get(key: Char) = fields[key] ?: 0L
-        fun moment() = Moment(utc, position, this['o'])
+        fun moment() = Moment(utc, position, this['o'], place)
     }
 
     private fun u32(text: String) = if (NUMBER.matches(text)) text.toLong().takeIf { it <= 0xFFFFFFFFL } else null
@@ -98,6 +107,8 @@ object Diary {
                     line.position = point
                 }
                 'o', 'r', 'l', 'c', 'k', 'm', 'f' -> line.fields[key] = u32(value) ?: return null
+                'a' -> line.phone = value == "1"
+                'n' -> line.place = PhoneDiary.readPlace(value)
                 // campi sconosciuti: di una versione futura
             }
         }
@@ -163,7 +174,10 @@ object Diary {
             val refuel = if (line?.type == "RD") refuels[line['r']] else null
             if (line != null && refuel != null) apply(refuel, line, fromApp = true) else ++strayFixes
         }
-        return DiaryView(trips, stops, refuels.values.toList(), losses, orphans, unknown, strayFixes)
+        // Sul telefono si puo' annotare dopo uno scontrino di ieri: il consumo da pieno a pieno vuole l'ordine di tempo.
+        // Per il M5Stack non cambia nulla: scrive gia' in ordine.
+        val inOrder = refuels.values.toList().let { all -> if (all.all { it.moment.utc > 0 }) all.sortedBy { it.moment.utc } else all }
+        return DiaryView(trips, stops, inOrder, losses, orphans, unknown, strayFixes)
     }
 
     /** "45,30" -> 4530 con 2 decimali. "" -> 0. null se non e' un numero chiaro. */

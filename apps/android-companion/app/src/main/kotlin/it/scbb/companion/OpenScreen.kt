@@ -47,17 +47,49 @@ private val ANY = arrayOf("*/*") // Android non conosce i file .dia
 fun OpenScreen(model: CompanionModel) {
     var camera by rememberSaveable { mutableStateOf(false) }
     var licences by rememberSaveable { mutableStateOf(false) }
+    var form by rememberSaveable { mutableStateOf(false) }
     Surface(Modifier.fillMaxSize()) {
         when {
             camera -> QrCamera({ if (model.scanned(it)) camera = false }, model.codeStatus) { camera = false }
             licences -> Licences { licences = false }
-            else -> OpenForm(model, { camera = true }, { licences = true })
+            form -> OpenForm(model, { camera = true }) { model.clearError(); form = false }
+            else -> Home(model, { model.clearError(); form = true }, { licences = true })
         }
     }
 }
 
+/** Primo avvio: si comincia subito, senza hardware. Il M5Stack e' una scelta in piu'. */
 @Composable
-private fun OpenForm(model: CompanionModel, onCamera: () -> Unit, onLicences: () -> Unit) {
+private fun Home(model: CompanionModel, onForm: () -> Unit, onLicences: () -> Unit) = Column(
+    Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp),
+) {
+    Text("SCBB Companion", style = MaterialTheme.typography.headlineSmall)
+    Hint("Il diario di viaggio del tuo camper. Tutto resta sul telefono, cifrato: niente account, e l'app non può usare Internet.")
+    Banner("Versione di prova: usala per ora solo con dati di prova.")
+    if (model.ownName == null) Section("Comincia da qui") {
+        Text("Basta il telefono, non serve altro. Annoti tappe e rifornimenti; quello che non sai lo completi dopo.")
+        BigButton("Crea il tuo diario", primary = true, enabled = !model.busy, onClick = model::createOwn)
+    } else Section("Il diario di questo telefono") {
+        BigButton("Apri il mio diario", primary = true, enabled = !model.busy, onClick = model::openOwn)
+        if (model.ownLocked) BigButton("Aprilo con il codice", enabled = !model.busy) { model.unlockOwn(); onForm() }
+    }
+    model.error?.let { Banner(it, error = true) }
+    if (model.busy) LinearProgressIndicator({ model.progress }, Modifier.fillMaxWidth())
+    Section("Hai un M5Stack o una copia?") {
+        Hint("Il M5Stack registra da solo, sul camper. Qui apri il suo diario, o una copia .scbb, con il codice di recupero.")
+        BigButton("Apri un altro diario", enabled = !model.busy, onClick = onForm)
+    }
+    Section("Batteria: non ancora attiva") {
+        Hint("La lettura di BMS e Victron via Bluetooth non c'è ancora in questa app, che oggi non usa il Bluetooth. Arriverà in sola lettura.")
+    }
+    Hint("Ideato e creato da Emanuele Tarchi. Software libero, GPL-3.0-or-later, senza garanzia.")
+    TextButton(onLicences) { Text("Licenze e componenti") }
+}
+
+@Composable
+private fun OpenForm(model: CompanionModel, onCamera: () -> Unit, onBack: () -> Unit) {
+    BackHandler(enabled = !model.busy, onBack = onBack)
     val pickDiary = rememberLauncherForActivityResult(OpenDocument()) { uri -> uri?.let { model.diaryFile = model.picked(it) } }
     val pickPhoto = rememberLauncherForActivityResult(OpenDocument()) { uri -> uri?.let(model::readPhoto) }
     val pickFixes = rememberLauncherForActivityResult(OpenMultipleDocuments()) { uris -> if (uris.isNotEmpty()) model.fixFiles = uris.map(model::picked) }
@@ -68,9 +100,8 @@ private fun OpenForm(model: CompanionModel, onCamera: () -> Unit, onLicences: ()
         Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("SCBB Companion", style = MaterialTheme.typography.headlineSmall)
-        Hint("Legge il diario cifrato del tuo Smart Camper Black Box. Tutto resta sul telefono: l'app non può usare Internet.")
-        Banner("Versione di prova: usala per ora solo con diari di prova.")
+        TextButton(onBack, enabled = !model.busy) { Text("Indietro") }
+        Text("Apri un altro diario", style = MaterialTheme.typography.headlineSmall)
 
         Section("1. Il diario") {
             Text(model.diaryFile?.let { "Scelto: ${it.name}" } ?: "È il file .dia nella cartella scbb della microSD, o una copia .scbb. L'app lo legge soltanto.")
@@ -93,7 +124,7 @@ private fun OpenForm(model: CompanionModel, onCamera: () -> Unit, onLicences: ()
                 Checkbox(hidden, null, Modifier.padding(end = 8.dp))
                 Text("Nascondi le parole")
             }
-            Hint("Il codice non viene salvato né inviato: l'app lo dimentica appena il diario si apre.")
+            Hint("Il codice non viene inviato né salvato. Lo conserva, cifrato, solo il telefono che scrive il proprio diario.")
         }
         Section("3. Correzioni, se ne hai") {
             if (model.fixFiles.isNotEmpty()) Text("Scelti: " + model.fixFiles.joinToString { it.name })
@@ -108,8 +139,6 @@ private fun OpenForm(model: CompanionModel, onCamera: () -> Unit, onLicences: ()
         model.error?.let { Banner(it, error = true) }
         if (model.busy) LinearProgressIndicator({ model.progress }, Modifier.fillMaxWidth())
         BigButton(if (model.busy) "Attendi…" else "Apri il diario", primary = true, enabled = !model.busy, onClick = model::open)
-        Hint("Ideato e creato da Emanuele Tarchi. Software libero, GPL-3.0-or-later, senza garanzia.")
-        TextButton(onLicences) { Text("Licenze e componenti") }
     }
 }
 

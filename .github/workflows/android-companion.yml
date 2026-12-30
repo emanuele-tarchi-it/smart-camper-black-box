@@ -40,6 +40,7 @@ jobs:
         run: |
           python tools/check_files.py check core/build/prova.scbc
           python tools/check_files.py archive core/build/prova.scbb
+          python tools/check_files.py phone core/build/telefono.dia
           python -m json.tool core/build/prova.json > /dev/null
   apk:
     runs-on: ubuntu-24.04
@@ -75,7 +76,7 @@ jobs:
           apk=app/build/outputs/apk/debug/app-debug.apk
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$tools/aapt2" dump permissions "$apk" | grep "uses-permission" | sed "s/.*name='\([^']*\)'.*/\1/" | sort -u | tee permessi.txt
-          printf '%s\n' android.permission.CAMERA it.scbb.companion.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION | diff - permessi.txt
+          printf '%s\n' android.permission.ACCESS_COARSE_LOCATION android.permission.ACCESS_FINE_LOCATION android.permission.CAMERA it.scbb.companion.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION | diff - permessi.txt
           "$tools/zipalign" -c -P 16 4 "$apk"
           out="$RUNNER_TEMP/out"
           mkdir -p "$out/diario-di-prova"

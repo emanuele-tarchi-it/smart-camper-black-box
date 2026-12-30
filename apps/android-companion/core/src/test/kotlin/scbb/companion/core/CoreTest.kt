@@ -346,11 +346,11 @@ class CoreTest {
     @Test fun csvPerExcelItaliano() {
         val rows = Exports.refuelsCsv(full).split("\r\n")
         assertTrue(rows[0].startsWith("\uFEFFriga;data_ora_italia"))
-        assertEquals("1;2027-01-15 09:00:00;2027-01-15T08:00:00Z;0,5000000;-1,2500000;100000,0;60,00;108,00;1,800;100000;sì;completo;no;;", rows[1])
-        assertTrue(rows[2], rows[2].endsWith(";45,30;81,90;1,808;100121;sì;completo;sì;37,438;0,676"))
-        assertTrue(rows[3], rows[3].endsWith(";;;;;;da completare;no;;"))
+        assertEquals("1;2027-01-15 09:00:00;2027-01-15T08:00:00Z;0,5000000;-1,2500000;100000,0;60,00;108,00;1,800;100000;sì;completo;no;;;", rows[1])
+        assertTrue(rows[2], rows[2].endsWith(";45,30;81,90;1,808;100121;sì;completo;sì;37,438;0,676;"))
+        assertTrue(rows[3], rows[3].endsWith(";;;;;;da completare;no;;;"))
         val trips = Exports.tripsCsv(full).split("\r\n")
-        assertEquals("3;partenza;3;2027-01-15 09:10:00;2027-01-15T08:10:00Z;0,5000000;-1,2500000;100000,0;;250,0", trips[1])
+        assertEquals("3;partenza;3;2027-01-15 09:10:00;2027-01-15T08:10:00Z;0,5000000;-1,2500000;100000,0;;250,0;", trips[1])
         assertEquals(1, trips.map { it.count { c -> c == ';' } }.filter { it > 0 }.toSet().size)
     }
 

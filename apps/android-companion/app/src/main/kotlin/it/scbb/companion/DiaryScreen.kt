@@ -47,7 +47,9 @@ import scbb.companion.core.Refuel
 import scbb.companion.core.Stop
 import scbb.companion.core.Trip
 
-private enum class Tab(val title: String, val mark: String) { Trips("Viaggi", "km"), Refuels("Rifornimenti", "L"), Files("File", "≡") }
+private const val COPY_AFTER = 10 // righe del diario del telefono, prima di ricordare la copia
+
+private enum class Tab(val title: String, val mark: String) { Trips("Viaggi", "km"), Refuels("Rifornimenti", "L"), Map("Mappa", "◎"), Files("File", "≡") }
 
 /** Le esportazioni leggibili vanno solo in memorie del telefono: niente Drive e simili fra le scelte. */
 private class CreateFile : ActivityResultContract<Pair<Output, String>, Uri?>() {
@@ -62,12 +64,12 @@ private class CreateFile : ActivityResultContract<Pair<Output, String>, Uri?>() 
 @Composable
 fun DiaryScreen(model: CompanionModel) {
     val diary = model.diary ?: return
-    var tab by rememberSaveable { mutableStateOf(if (diary.view.trips.isEmpty() && diary.view.refuels.isNotEmpty()) Tab.Refuels else Tab.Trips) }
+    var tab by rememberSaveable { mutableStateOf(if (!model.own && diary.view.trips.isEmpty() && diary.view.refuels.isNotEmpty()) Tab.Refuels else Tab.Trips) }
     var closing by remember { mutableStateOf(false) }
     val create = rememberLauncherForActivityResult(CreateFile(), model::save)
     val addFixes = rememberLauncherForActivityResult(OpenMultipleDocuments()) { if (it.isNotEmpty()) model.addFixFiles(it) }
     val save = { output: Output -> create.launch(output to model.prepare(output)) }
-    val close: () -> Unit = { if (model.unsaved > 0) closing = true else model.close() }
+    val close: () -> Unit = { if (model.unsaved > 0 && !model.own) closing = true else model.close() }
 
     BackHandler { close() }
     if (closing) Confirm(
@@ -78,7 +80,7 @@ fun DiaryScreen(model: CompanionModel) {
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text("Diario ${diary.name}") }, actions = { TextButton(close, enabled = !model.busy) { Text("Chiudi") } })
+            TopAppBar(title = { Text(if (model.own) "Il mio diario" else "Diario ${diary.name}") }, actions = { TextButton(close, enabled = !model.busy) { Text("Chiudi") } })
         },
         bottomBar = {
             NavigationBar {
@@ -89,17 +91,31 @@ fun DiaryScreen(model: CompanionModel) {
         },
     ) { padding ->
         Column(Modifier.padding(padding).imePadding().fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (model.unsaved > 0) {
+            if (model.own && !model.codeKept) {
+                Banner("Non hai ancora annotato il codice: se perdi il telefono, perdi il diario.", action = "Mostra il codice") { model.showCode() }
+            } else if (model.uncopied >= COPY_AFTER) {
+                Banner("${plural(model.uncopied, "riga nuova", "righe nuove")} non ancora in una copia tua.", action = "Salva una copia") {
+                    if (!model.busy) save(Output.ARCHIVE)
+                }
+            }
+            if (model.unsaved > 0 && !model.own) {
                 Banner("${plural(model.unsaved, "correzione", "correzioni")} non ancora in un file tuo.", action = "Salva il file di correzioni") {
                     if (!model.busy) save(Output.FIXES)
                 }
             }
             model.message?.let { Text(it, color = MaterialTheme.colorScheme.tertiary) }
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (tab != Tab.Files) item(key = "salute") { Health(diary, model.notes) }
+                if (model.own && tab == Tab.Trips) item(key = "adesso") { StageCard(diary, model) }
+                if (model.own && tab == Tab.Refuels) item(key = "nuovo") {
+                    val draft = model.draft
+                    if (draft?.kind == EventKind.REFUEL) DraftForm(draft, model)
+                    else BigButton("Aggiungi un rifornimento", primary = true, enabled = !model.busy) { model.newDraft(EventKind.REFUEL) }
+                }
+                if (tab == Tab.Trips || tab == Tab.Refuels) item(key = "salute") { Health(diary, model.notes, model.own) }
                 when (tab) {
                     Tab.Trips -> trips(diary)
                     Tab.Refuels -> refuels(diary, model)
+                    Tab.Map -> mapPage(diary, model)
                     Tab.Files -> item { FilesPage(diary, model, save) { addFixes.launch(arrayOf("*/*")) } }
                 }
                 item { Text("") }
@@ -129,7 +145,7 @@ private fun problems(diary: OpenDiary, notes: List<String>) = buildList {
 }
 
 @Composable
-private fun Health(diary: OpenDiary, notes: List<String>) {
+private fun Health(diary: OpenDiary, notes: List<String>, own: Boolean) {
     val view = diary.view
     val problems = problems(diary, notes)
     val pending = view.refuels.count { it.pending }
@@ -139,7 +155,9 @@ private fun Health(diary: OpenDiary, notes: List<String>) {
                 plural(view.refuels.size, "rifornimento", "rifornimenti") + if (pending > 0) ", $pending da completare." else ".",
         )
         if (problems.isNotEmpty()) Banner("Da sapere\n" + problems.joinToString("\n") { "• $it" })
-        Hint(
+        if (own) {
+            if (diary.file.records.isEmpty()) Hint("Il diario è vuoto: comincia da una partenza o da un rifornimento.")
+        } else Hint(
             if (diary.file.records.isEmpty()) "Il file non contiene ancora eventi."
             else (if (problems.isEmpty()) "Nessuna riga rovinata o mancante. " else "") +
                 "Se mancassero le ultime righe, l'app non potrebbe accorgersene.",
@@ -150,7 +168,7 @@ private fun Health(diary: OpenDiary, notes: List<String>) {
 // --- Viaggi ---
 private fun LazyListScope.trips(diary: OpenDiary) {
     if (diary.view.trips.isEmpty()) item { Section { Text("Nessun viaggio in questo diario.") } }
-    items(diary.view.trips.asReversed(), key = { "v${it.id}" }) { TripCard(it) }
+    items(diary.view.trips.asReversed(), key = { "v${it.id}" }) { TripCard(it, diary.phone) }
     val loose = diary.view.stops.filter { it.tripId == null }
     if (loose.isNotEmpty()) item(key = "sciolte") {
         Section("Soste senza un viaggio") { Stops(loose) }
@@ -158,11 +176,11 @@ private fun LazyListScope.trips(diary: OpenDiary) {
 }
 
 @Composable
-private fun TripCard(trip: Trip) = Section("Viaggio del ${trip.start.time()}") {
+private fun TripCard(trip: Trip, phone: Boolean) = Section("Viaggio del ${trip.start.time()}") {
     if (trip.open) Text("In corso, o fine non ancora scritta", color = MaterialTheme.colorScheme.tertiary)
     Line("Partenza da", trip.start.place())
     trip.end?.let { Line("Arrivo", "${it.time()}\n${it.place()}") }
-    Line("Distanza", trip.metres?.let { "${number((it + 50) / 100, 1)} km, stimati" } ?: if (trip.open) null else "non calcolabile")
+    Line("Distanza", trip.metres?.let { "${number((it + 50) / 100, 1)} km, ${if (phone) "dal cruscotto" else "stimati"}" } ?: if (trip.open) null else "non calcolabile")
     if (trip.stops.isNotEmpty()) Stops(trip.stops)
 }
 
@@ -219,16 +237,7 @@ private fun RefuelForm(refuel: Refuel, model: CompanionModel, onDone: () -> Unit
     Field("Costo totale, in euro", cost, KeyboardType.Decimal) { cost = it }
     Field("Chilometri del cruscotto", kilometres, KeyboardType.Number) { kilometres = it }
     Hint("Leggili sul cruscotto." + if (refuel.moment.odometer > 0) " Stima del M5Stack: ${number(refuel.moment.odometer / 1000)}." else "")
-    Text("Hai fatto il pieno?")
-    for ((value, text) in listOf(null to "Non lo so", true to "Sì, pieno", false to "No, parziale")) {
-        Row(
-            Modifier.fillMaxWidth().selectable(full == value, role = Role.RadioButton) { full = value }.padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RadioButton(full == value, null, Modifier.padding(end = 8.dp))
-            Text(text)
-        }
-    }
+    FullTank(full) { full = it }
     Hint("Quello che non sai lascialo vuoto: ciò che era già scritto resta com'è.")
     error?.let { Banner(it, error = true) }
     BigButton("Conferma", primary = true, enabled = !model.busy) {
@@ -244,7 +253,7 @@ private fun RefuelForm(refuel: Refuel, model: CompanionModel, onDone: () -> Unit
             else -> null
         }
         if (body != null) {
-            model.addFix(body)
+            model.complete(refuel, body)
             onDone()
         }
     }
@@ -252,8 +261,22 @@ private fun RefuelForm(refuel: Refuel, model: CompanionModel, onDone: () -> Unit
 }
 
 @Composable
-private fun Field(label: String, value: String, keyboard: KeyboardType, onChange: (String) -> Unit) = OutlinedTextField(
-    value, { onChange(it.take(12)) }, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true,
+fun FullTank(full: Boolean?, onChange: (Boolean?) -> Unit) = Column {
+    Text("Hai fatto il pieno?")
+    for ((value, text) in listOf(null to "Non lo so", true to "Sì, pieno", false to "No, parziale")) {
+        Row(
+            Modifier.fillMaxWidth().selectable(full == value, role = Role.RadioButton) { onChange(value) }.padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RadioButton(full == value, null, Modifier.padding(end = 8.dp))
+            Text(text)
+        }
+    }
+}
+
+@Composable
+fun Field(label: String, value: String, keyboard: KeyboardType, longest: Int = 12, onChange: (String) -> Unit) = OutlinedTextField(
+    value, { onChange(it.take(longest)) }, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true,
     keyboardOptions = KeyboardOptions(keyboardType = keyboard),
 )
 
@@ -269,15 +292,33 @@ private fun FilesPage(diary: OpenDiary, model: CompanionModel, save: (Output) ->
         ) { asking = null }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (model.canAdopt) Section("Diario di un telefono") {
+            var adopting by remember { mutableStateOf(false) }
+            if (adopting) Confirm(
+                "Continuare qui?", "Scrivi questo diario su un telefono solo: se lo fanno in due, le righe si confondono.", "Continua qui", model::adopt,
+            ) { adopting = false }
+            Hint("Questa copia viene da un telefono. Se quello non lo usi più, puoi riprendere a scrivere da qui.")
+            BigButton("Continua su questo telefono", primary = true, enabled = !busy) { adopting = true }
+        }
         Section("Copia completa") {
+            if (model.own) Text(
+                if (diary.file.records.isEmpty()) "Il diario è ancora vuoto."
+                else if (model.uncopied > 0) "${plural(model.uncopied, "riga nuova", "righe nuove")} dopo l'ultima copia." else "La copia è aggiornata.",
+            )
             Hint(
-                "Un solo file .scbb con diario, correzioni e registro energia, ancora cifrati. Lo aprono questa app e quella web, con lo stesso codice. " +
+                if (model.own) "Il diario sta solo in questo telefono: se disinstalli l'app o lo perdi, resta la copia. È cifrata, e si riapre con il codice " +
+                    "qui, su un altro telefono Android o nell'app web, anche da iPhone. Tieni il codice altrove."
+                else "Un solo file .scbb con diario, correzioni e registro energia, ancora cifrati. Lo aprono questa app e quella web, con lo stesso codice. " +
                     "Conservane una copia, e il codice altrove." +
                     if (model.energyCount > 0) " Registro energia: ${plural(model.energyCount, "file", "file")}; i grafici sono nell'app web." else "",
             )
             BigButton("Salva la copia (.scbb)", primary = true, enabled = !busy) { save(Output.ARCHIVE) }
         }
-        Section("Correzioni: ${diary.fixes.size}") {
+        if (model.own) Section("Codice di recupero") {
+            Hint(if (model.codeKept) "L'hai già annotato." else "Non l'hai ancora annotato.")
+            BigButton("Mostra il codice", enabled = !busy) { model.showCode() }
+        }
+        if (!model.own || diary.fixes.isNotEmpty()) Section("Correzioni: ${diary.fixes.size}") {
             Hint(
                 "Il file .dia non viene mai modificato: lo scrive solo il M5Stack. I dati aggiunti qui vanno in un file a parte, cifrato con lo stesso codice. " +
                     "Sul display del M5Stack il rifornimento può risultare ancora da completare.",

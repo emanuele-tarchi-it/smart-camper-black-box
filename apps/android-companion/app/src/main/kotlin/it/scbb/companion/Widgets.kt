@@ -81,7 +81,8 @@ fun Confirm(title: String, text: String, yes: String, onYes: () -> Unit, onClose
 private val WHEN = DateTimeFormatter.ofPattern("EEE d MMM yyyy, HH:mm", Locale.ITALY).withZone(ZoneId.of("Europe/Rome"))
 
 fun Moment.time(): String = if (utc > 0) WHEN.format(Instant.ofEpochSecond(utc)) else "ora non nota"
-fun Moment.place(): String = position?.let { "%.5f, %.5f".format(Locale.ROOT, it.latE7 / 1e7, it.lonE7 / 1e7) } ?: "luogo non noto"
+fun Moment.place(): String = listOfNotNull(place, position?.let { "%.5f, %.5f".format(Locale.ROOT, it.latE7 / 1e7, it.lonE7 / 1e7) })
+    .joinToString(" · ").ifEmpty { "luogo non noto" }
 
 /** [value] diviso per 10^[scale], con [digits] decimali. */
 fun number(value: Long, scale: Int = 0, digits: Int = scale): String = NumberFormat.getNumberInstance(Locale.ITALY).apply {

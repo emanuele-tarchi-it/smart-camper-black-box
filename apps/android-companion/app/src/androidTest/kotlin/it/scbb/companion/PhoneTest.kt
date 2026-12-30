@@ -9,6 +9,9 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Rect
+import android.location.Criteria
+import android.location.Location
+import android.location.LocationManager
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.ParcelFileDescriptor
@@ -62,7 +65,12 @@ class PhoneTest {
 
     @Before fun start() {
         File(context.filesDir, "correzioni").deleteRecursively()
+        File(context.filesDir, "telefono").deleteRecursively()
         instrumentation.addMonitor(picker)
+        launch()
+    }
+
+    private fun launch() {
         context.startActivity(
             context.packageManager.getLaunchIntentForPackage(context.packageName)!!
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
@@ -72,8 +80,28 @@ class PhoneTest {
 
     @After fun end() = instrumentation.removeMonitor(picker)
 
-    private fun visible() = device.findObjects(By.text(Pattern.compile("(?s).+")))
-        .joinToString("\n") { try { "${it.visibleBounds.toShortString()} ${it.text}" } catch (_: Exception) { "-" } }
+    /** Il codice creato durante la prova: inventato, ma comunque mai nei log. */
+    private var hidden = "\u0000"
+    private fun hide(text: String) = text.replace(hidden, "•").replace(Regex("([0-9]{1,2}\\. )[a-z]+"), "$1•")
+    private fun visible() = hide(device.findObjects(By.text(Pattern.compile("(?s).+")))
+        .joinToString("\n") { try { "${it.visibleBounds.toShortString()} ${it.text}" } catch (_: Exception) { "-" } })
+
+    private fun other() {
+        tap("Apri un altro diario")
+        find("Scegli il file .dia")
+    }
+
+    private fun tab(name: String) {
+        device.wait(Until.findObject(By.text(name)), 5000).click()
+        device.waitForIdle(1000)
+    }
+
+    /** Il campo piu' vicino alla sua etichetta. */
+    private fun type(label: String, text: String) {
+        val at = find(label).visibleBounds.centerY()
+        device.findObjects(By.clazz("android.widget.EditText")).minBy { kotlin.math.abs(it.visibleBounds.centerY() - at) }.text = text
+        device.waitForIdle(1000)
+    }
 
     private fun find(text: String): UiObject2 {
         // Prima in giu', poi fino in cima e di nuovo in giu'.
@@ -143,6 +171,7 @@ class PhoneTest {
     }
 
     private fun openWithWords() {
+        other()
         pick("Scegli il file .dia", diary)
         find("Scelto: f3894d01.dia")
         typeWords(code)
@@ -151,7 +180,7 @@ class PhoneTest {
     }
 
     /** Dal pulsante in fondo alla scheda: sullo schermo ce ne possono essere due uguali. */
-    private fun completeFirst() {
+    private fun completeFirst(done: String = "Correzione aggiunta") {
         tap("Completa")
         find("Litri")
         find("Chilometri del cruscotto")
@@ -162,7 +191,7 @@ class PhoneTest {
         fields[2].text = "100300"
         tap("Sì, pieno")
         tap("Conferma")
-        find("Correzione aggiunta")
+        find(done)
     }
 
     private fun qr(text: String, size: Int): Bitmap {
@@ -186,6 +215,7 @@ class PhoneTest {
 
     /** Una foto salvata fra le immagini del telefono, scelta con la vera schermata di Android. */
     @Test fun fotoDelQrDallaGalleria() {
+        other()
         pick("Scegli il file .dia", diary)
         pick("Scegli la foto del QR", photo("vuota.jpg", null))
         find("Non trovo il QR nella foto")
@@ -227,6 +257,7 @@ class PhoneTest {
 
     @Test fun giroCompleto() {
         // Errori spiegati, senza aprire nulla.
+        other()
         tap("Apri il diario")
         find("Scegli il file del diario")
         pick("Scegli il file .dia", diary)
@@ -309,7 +340,7 @@ class PhoneTest {
         pick("Salva la copia", copy)
         find("File salvato e ricontrollato")
         tap("Chiudi")
-        find("SCBB Companion")
+        other()
         pick("Scegli il file .dia", copy)
         find("Scelto: copia.scbb")
         typeWords(code)
@@ -329,6 +360,7 @@ class PhoneTest {
         shot("6-rovinato")
         tap("Chiudi")
         diary.writeText("SCBB-DIARIO;1;00000000\n")
+        other()
         pick("Scegli il file .dia", diary)
         typeWords(code)
         tap("Apri il diario")
@@ -364,13 +396,150 @@ class PhoneTest {
         find("Correzioni: 1")
     }
 
+    /** Il GPS dell'emulatore, sostituito con un punto in mezzo all'oceano. */
+    private fun fakePosition() {
+        shell("appops set ${context.packageName} android:mock_location allow")
+        val gps = context.getSystemService(LocationManager::class.java)
+        gps.addTestProvider(LocationManager.GPS_PROVIDER, false, false, false, false, true, true, true, Criteria.POWER_LOW, Criteria.ACCURACY_FINE)
+        try {
+            gps.setTestProviderEnabled(LocationManager.GPS_PROVIDER, true)
+            tap("Aggiungi la posizione")
+            repeat(15) {
+                gps.setTestProviderLocation(LocationManager.GPS_PROVIDER, Location(LocationManager.GPS_PROVIDER).apply {
+                    latitude = 0.5
+                    longitude = -1.25
+                    accuracy = 5f
+                    time = System.currentTimeMillis()
+                    elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+                })
+                if (device.wait(Until.hasObject(By.textContains("Posizione aggiunta, precisa a circa 5 m")), 1000)) return
+            }
+            throw AssertionError("posizione non arrivata\n${visible()}")
+        } finally {
+            gps.removeTestProvider(LocationManager.GPS_PROVIDER)
+        }
+    }
+
+    /** Primo avvio di chi non ha un M5Stack: crea, annota, completa, copia, e riprende dopo aver perso il telefono. */
+    @Test fun senzaM5Stack() {
+        find("Basta il telefono")
+        shot("10-primo-avvio")
+        tap("Crea il tuo diario")
+        find("Scrivi queste 12 parole")
+        val words = (1..12).map { device.findObject(By.text(Pattern.compile("$it\\. [a-z]+"))).text.substringAfter(" ") }
+        hidden = words.joinToString(" ")
+        tap("Più tardi")
+        find("Non hai ancora annotato il codice")
+        tap("Mostra il codice")
+        tap("Ho annotato il codice")
+        find("Il diario è vuoto")
+        assertFalse(device.hasObject(By.textContains("Non hai ancora annotato")))
+
+        tap("Segna la partenza")
+        type("Luogo, se vuoi", "Porto Inventato")
+        fakePosition()
+        type("Chilometri del cruscotto", "100000")
+        shot("11-partenza")
+        tap("Salva")
+        find("Partenza salvata")
+        find("In viaggio")
+
+        tab("Rifornimenti")
+        tap("Aggiungi un rifornimento")
+        tap("Salva")
+        find("Rifornimento salvato")
+        find("Da completare")
+        completeFirst("Rifornimento aggiornato")
+        find("1,808 €/l")
+        assertFalse("un pieno solo non basta", device.hasObject(By.textContains("l/100 km")))
+        tap("Aggiungi un rifornimento")
+        type("Litri", "20")
+        type("Costo totale", "36")
+        type("Chilometri del cruscotto", "100500")
+        tap("Sì, pieno")
+        tap("Salva")
+        find("Rifornimento salvato")
+        find("4,0 l/100 km")
+        shot("12-consumo")
+
+        tab("Viaggi")
+        tap("Segna l'arrivo")
+        type("Data e ora", "01/01/2020 10:00")
+        tap("Salva")
+        find("le tappe si scrivono in ordine")
+        tap("Annulla")
+        tap("Segna l'arrivo")
+        type("Chilometri del cruscotto", "100500")
+        tap("Salva")
+        find("viaggio concluso")
+        find("500,0 km, dal cruscotto")
+        shot("13-viaggio")
+        tab("Mappa")
+        find("Schizzo dei luoghi")
+        find("Apri nelle mappe")
+        shot("14-mappa")
+        tab("File")
+        val copy = File(folder, "telefono.scbb")
+        pick("Salva la copia", copy)
+        find("File salvato e ricontrollato")
+        find("La copia è aggiornata")
+        shot("15-file")
+
+        // Sul disco solo cose cifrate.
+        val onDisk = context.filesDir.walk().filter { it.isFile && it.extension != "png" }.joinToString("") { it.readBytes().decodeToString() }
+        assertTrue(onDisk.contains("SCBB-DIARIO"))
+        for (clear in listOf("Porto", "Inventato", ";DP", "RD;r=", hidden, words.take(2).joinToString(" "))) assertFalse(onDisk.contains(clear))
+
+        // Si riapre senza codice.
+        tap("Chiudi")
+        tap("Apri il mio diario")
+        find("1 viaggio, 1 sosta, 2 rifornimenti.")
+
+        // Android ha perso la chiave: il diario c'e' ancora e si apre con le parole.
+        tap("Chiudi")
+        val own = File(context.filesDir, "telefono")
+        assertTrue(own.listFiles()!!.single { it.name.endsWith(".chiave") }.delete())
+        tap("Apri il mio diario")
+        find("serve il codice di recupero")
+        tap("Aprilo con il codice")
+        typeWords(hidden)
+        tap("Apri il diario")
+        find("Il mio diario")
+        tap("Chiudi")
+        tap("Apri il mio diario")
+        find("1 viaggio, 1 sosta, 2 rifornimenti.")
+
+        // Telefono nuovo: dalla copia si riprende a scrivere.
+        tap("Chiudi")
+        own.deleteRecursively()
+        launch()
+        find("Crea il tuo diario")
+        other()
+        pick("Scegli il file .dia", copy)
+        find("Scelto: telefono.scbb")
+        typeWords(hidden)
+        tap("Apri il diario")
+        find("1 viaggio, 1 sosta, 2 rifornimenti.")
+        tab("File")
+        tap("Continua su questo telefono")
+        tap("Continua qui")
+        find("Ora scrivi qui questo diario")
+        tab("Viaggi")
+        tap("Segna la partenza")
+        tap("Salva")
+        find("Partenza salvata")
+        find("2 viaggi, 1 sosta, 2 rifornimenti.")
+    }
+
     @Test fun fotocameraSiApreESiChiude() {
+        other()
         tap("Inquadra il QR")
         val cancel = find("Annulla")
         SystemClock.sleep(3000)
         println("FOTOCAMERA ${visible()}")
         cancel.click()
-        find("SCBB Companion")
+        find("Scegli il file .dia")
+        tap("Indietro")
         tap("Licenze e componenti")
         find("Lazysodium")
         tap("Indietro")

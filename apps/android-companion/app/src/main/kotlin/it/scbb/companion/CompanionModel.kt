@@ -8,6 +8,7 @@ import android.provider.OpenableColumns
 import android.util.AtomicFile
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -16,20 +17,26 @@ import androidx.lifecycle.viewModelScope
 import com.goterl.lazysodium.SodiumAndroid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import scbb.companion.core.Archive
 import scbb.companion.core.ArchiveFile
 import scbb.companion.core.CodeError
+import scbb.companion.core.Diary
 import scbb.companion.core.DiaryKeys
+import scbb.companion.core.Event
 import scbb.companion.core.Exports
 import scbb.companion.core.FileError
 import scbb.companion.core.Files
 import scbb.companion.core.Fix
 import scbb.companion.core.OpenDiary
+import scbb.companion.core.OpenedFile
+import scbb.companion.core.PhoneDiary
 import scbb.companion.core.Qr
 import scbb.companion.core.ReadableError
 import scbb.companion.core.RecoveryCode
+import scbb.companion.core.Refuel
 import java.io.File
 import java.io.IOException
 
@@ -45,9 +52,28 @@ enum class Output(val label: String, val extension: String, val mime: String, va
 
 class PickedFile(val uri: Uri, val name: String)
 
+enum class EventKind(val title: String, val saved: String) {
+    DEPART("Partenza", "Partenza salvata."), STOP("Sosta", "Sosta salvata."), ARRIVE("Arrivo", "Arrivo salvato: viaggio concluso."),
+    REFUEL("Nuovo rifornimento", "Rifornimento salvato."),
+}
+
+/** Un evento che l'utente sta scrivendo. Sta nel modello, non negli stati salvati da Android: contiene un luogo. */
+class Draft(val kind: EventKind, now: Long) {
+    var time by mutableStateOf(PhoneDiary.showTime(now))
+    var place by mutableStateOf("")
+    var kilometres by mutableStateOf("")
+    var litres by mutableStateOf("")
+    var cost by mutableStateOf("")
+    var full by mutableStateOf<Boolean?>(null)
+    var spot by mutableStateOf<Place?>(null)
+    var finding by mutableStateOf(false)
+    var status by mutableStateOf<String?>(null)
+    var error by mutableStateOf<String?>(null)
+}
+
 /**
- * Codice, chiavi e diario aperto stanno solo qui, in memoria: mai in log, file o stati salvati da Android.
- * Su disco va una cosa sola: le correzioni, cifrate con le chiavi del diario.
+ * Codice, chiavi e diario aperto stanno solo qui, in memoria: mai in log o stati salvati da Android.
+ * Su disco vanno solo cose cifrate: le correzioni e, per chi lo crea, il diario di questo telefono ([PhoneStore]).
  */
 class CompanionModel(private val app: Application) : AndroidViewModel(app) {
     // Apertura
@@ -73,6 +99,7 @@ class CompanionModel(private val app: Application) : AndroidViewModel(app) {
     var notes by mutableStateOf<List<String>>(emptyList())
         private set
     var exportWarned by mutableStateOf(false) // avviso "non cifrato" gia' letto per questo diario
+    var mapWarned by mutableStateOf(false)
     private var savedUntil by mutableLongStateOf(0) // ora dell'ultima correzione gia' in un file dell'utente
     val unsaved get() = diary?.fixes?.count { it.utc > savedUntil } ?: 0
 
@@ -81,6 +108,27 @@ class CompanionModel(private val app: Application) : AndroidViewModel(app) {
     private var others: List<ArchiveFile> = emptyList() // registro energia e file sconosciuti: tornano identici nella copia
     val energyCount get() = others.count { it.type == Archive.ENERGY }
     private var pendingOutput: Output? = null
+
+    // Il diario di questo telefono
+    private val phone = PhoneStore(File(app.filesDir, "telefono"))
+    var ownName by mutableStateOf(phone.name())
+        private set
+    var ownLocked by mutableStateOf(false) // Android non apre piu' la chiave: servono le 12 parole
+        private set
+    var own by mutableStateOf(false) // il diario aperto e' quello di questo telefono: qui si scrive
+        private set
+    var codeKept by mutableStateOf(true)
+        private set
+    private var copiedRows by mutableIntStateOf(0)
+    val uncopied get() = if (own) (diary?.file?.records?.size ?: 0) - copiedRows + unsaved else 0
+    var code by mutableStateOf<List<String>?>(null) // mostrato adesso sullo schermo
+        private set
+    var draft by mutableStateOf<Draft?>(null)
+        private set
+    private var finding: Job? = null
+    private var adoptable: ByteArray? = null // codice di una copia fatta da un telefono, finche' resta aperta
+    var canAdopt by mutableStateOf(false)
+        private set
 
     /** Un lavoro alla volta. Solo i messaggi scritti da noi: un errore imprevisto non deve mostrare contenuti. */
     private fun work(report: (String) -> Unit, action: suspend () -> Unit) {
@@ -187,7 +235,9 @@ class CompanionModel(private val app: Application) : AndroidViewModel(app) {
             val code = words.trim().ifEmpty { qrCode } ?: throw CodeError("Serve il codice: inquadra il QR, scegli la sua foto o scrivi le 12 parole.")
             val chosen = fixFiles
             withContext(Dispatchers.Default) {
-                val newKeys = DiaryKeys.from(sodium, RecoveryCode.entropy(code))
+                val entropy = RecoveryCode.entropy(code)
+                val kept = entropy.copyOf()
+                val newKeys = DiaryKeys.from(sodium, entropy)
                 try {
                     val picked = read(file.uri)
                     val archive = if (Archive.isArchive(picked)) Archive.open(picked) else null
@@ -202,22 +252,239 @@ class CompanionModel(private val app: Application) : AndroidViewModel(app) {
                     if (fixes != stored) store(newKeys, fixes)
                     val until = maxOf(savedMark(newKeys.name), if (loaded.any { it.toSet() == fixes.toSet() }) fixes.lastOrNull()?.utc ?: 0 else 0)
                     val result = OpenDiary(newKeys.name, opened, fixes)
+                    val mine = file.uri == ownUri()
+                    if (mine) phone.saveCode(newKeys.name, kept)
+                    // Si continua solo cio' che ha scritto un telefono, e solo se qui non c'e' gia' un diario.
+                    val adopt = !mine && result.phone && phone.name() == null && rest.isEmpty()
                     withContext(Dispatchers.Main) {
-                        keys = newKeys
-                        diaryBytes = bytes
                         others = rest
-                        savedUntil = until
-                        notes = warnings
-                        diary = result
-                        message = null
-                        forgetCode()
+                        adoptable = if (adopt) kept.copyOf() else null
+                        canAdopt = adopt
+                        show(newKeys, bytes, result, until, warnings, mine)
                     }
+                } catch (e: Throwable) {
+                    newKeys.wipe()
+                    throw e
+                } finally {
+                    kept.fill(0)
+                }
+            }
+        }
+    }
+
+    private fun show(newKeys: DiaryKeys, bytes: ByteArray, result: OpenDiary, until: Long, warnings: List<String>, mine: Boolean) {
+        keys = newKeys
+        diaryBytes = bytes
+        savedUntil = until
+        notes = warnings
+        own = mine
+        if (mine) {
+            ownLocked = false
+            codeKept = phone.codeKept(result.name)
+            copiedRows = phone.copied(result.name)
+        }
+        diary = result
+        message = null
+        forgetCode()
+    }
+
+    // --- Diario di questo telefono ---
+    private fun ownUri() = phone.name()?.let { Uri.fromFile(phone.file(it)) }
+
+    /** Crea il diario e mostra subito il codice. Non serve altro: si puo' cominciare a scrivere. */
+    fun createOwn() {
+        error = null
+        work({ error = it }) {
+            if (phone.name() != null) return@work
+            val entropy = PhoneDiary.newCode()
+            val words = RecoveryCode.words(entropy)
+            withContext(Dispatchers.Default) {
+                val newKeys = DiaryKeys.from(sodium, entropy.copyOf())
+                try {
+                    val bytes = PhoneDiary.start(newKeys)
+                    // Prima il codice: un diario senza chiave non servirebbe a nulla.
+                    phone.saveCode(newKeys.name, entropy)
+                    phone.write(newKeys.name, bytes)
+                    val result = OpenDiary(newKeys.name, Files.openDiary(newKeys, bytes), emptyList())
+                    withContext(Dispatchers.Main) {
+                        ownName = newKeys.name
+                        code = words
+                        show(newKeys, bytes, result, 0, emptyList(), mine = true)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    newKeys.wipe()
+                    throw FileError("Il telefono non riesce a creare il diario. Controlla lo spazio libero e riprova.")
+                } finally {
+                    entropy.fill(0)
+                }
+            }
+        }
+    }
+
+    fun openOwn() {
+        error = null
+        progress = 0f
+        work({ error = it }) {
+            val name = phone.name() ?: return@work
+            withContext(Dispatchers.Default) {
+                val entropy = phone.code(name)
+                if (entropy == null) {
+                    withContext(Dispatchers.Main) { ownLocked = true }
+                    throw CodeError("Android non apre più la chiave di questo diario. Il diario c'è ancora: serve il codice di recupero.")
+                }
+                val newKeys = DiaryKeys.from(sodium, entropy)
+                try {
+                    val bytes = phone.read(name)
+                    val warnings = mutableListOf<String>()
+                    val opened = Files.openDiary(newKeys, bytes) { progress = it }
+                    val result = OpenDiary(name, opened, storedFixes(newKeys, warnings))
+                    withContext(Dispatchers.Main) { show(newKeys, bytes, result, savedMark(name), warnings, mine = true) }
                 } catch (e: Throwable) {
                     newKeys.wipe()
                     throw e
                 }
             }
         }
+    }
+
+    fun clearError() { error = null }
+
+    /** Prepara la schermata del codice per il diario di questo telefono. */
+    fun unlockOwn() {
+        ownUri()?.let { diaryFile = PickedFile(it, "il diario di questo telefono") }
+        error = null
+    }
+
+    fun showCode() = work({ message = it }) {
+        val name = diary?.name ?: return@work
+        val entropy = withContext(Dispatchers.Default) { phone.code(name) }
+            ?: throw CodeError("Android non apre più la chiave: il codice non si può mostrare. Salva subito una copia e usa quello che hai annotato.")
+        code = RecoveryCode.words(entropy)
+        entropy.fill(0)
+    }
+
+    fun hideCode(kept: Boolean) {
+        code = null
+        val name = diary?.name ?: return
+        if (kept) try {
+            phone.keepCode(name)
+            codeKept = true
+        } catch (_: IOException) { }
+    }
+
+    /** Dopo aver cambiato telefono o reinstallato l'app: si riprende a scrivere da una copia. */
+    fun adopt() = work({ message = it }) {
+        val current = diary ?: return@work
+        val entropy = adoptable ?: return@work
+        if (phone.name() != null) return@work
+        withContext(Dispatchers.Default) {
+            phone.saveCode(current.name, entropy)
+            phone.write(current.name, diaryBytes)
+            phone.keepCode(current.name)
+            phone.markCopied(current.name, current.file.records.size)
+        }
+        forgetAdoptable()
+        ownName = current.name
+        codeKept = true
+        copiedRows = current.file.records.size
+        own = true
+        message = "Ora scrivi qui questo diario."
+    }
+
+    private fun forgetAdoptable() {
+        adoptable?.fill(0)
+        adoptable = null
+        canAdopt = false
+    }
+
+    private fun addRows(done: String, rows: (OpenedFile) -> List<String>) = work({ message = it }) {
+        val current = diary ?: return@work
+        val with = keys ?: return@work
+        if (!own) return@work
+        val (bytes, next) = withContext(Dispatchers.Default) {
+            val (bytes, file) = PhoneDiary.append(with, diaryBytes, current.file, rows(current.file))
+            try { phone.write(current.name, bytes) } catch (_: IOException) {
+                throw FileError("NON SALVATO: il telefono non riesce a scrivere. Controlla lo spazio libero e riprova.")
+            }
+            bytes to OpenDiary(current.name, file, current.fixes)
+        }
+        diaryBytes = bytes
+        diary = next
+        dropDraft()
+        message = done
+    }
+
+    fun newDraft(kind: EventKind) {
+        dropDraft()
+        message = null
+        draft = Draft(kind, now())
+    }
+
+    fun dropDraft() {
+        finding?.cancel()
+        draft = null
+    }
+
+    fun locate() {
+        val current = draft ?: return
+        if (current.finding) return
+        if (!PhonePosition.ready(app)) {
+            current.status = "La posizione del telefono è spenta: accendila, oppure salva senza."
+            return
+        }
+        current.finding = true
+        current.status = "Cerco la posizione… all'aperto è più facile. Puoi anche salvare senza."
+        finding = viewModelScope.launch {
+            try {
+                val found = try { PhonePosition.find(app) } catch (_: SecurityException) { null }
+                if (found != null) current.spot = found
+                current.status = if (found == null) "Posizione non trovata. Riprova all'aperto, oppure salva senza." else null
+            } finally {
+                current.finding = false
+            }
+        }
+    }
+
+    fun saveDraft() {
+        val d = draft ?: return
+        val view = diary?.view ?: return
+        val utc = PhoneDiary.readTime(d.time)
+        val km = Diary.readAmount(d.kilometres, 0, PhoneDiary.MAX_KILOMETRES)
+        val litres = Diary.readAmount(d.litres, 2, 99_999)
+        val cost = Diary.readAmount(d.cost, 2, 999_999)
+        val last = PhoneDiary.lastStage(view)
+        d.error = when {
+            utc == null -> "Data e ora: scrivi come 30/12/2026 14:05."
+            utc > now() + 60 -> "L'ora è nel futuro: ricontrollala."
+            d.kind != EventKind.REFUEL && utc < last -> "C'è già una tappa del ${PhoneDiary.showTime(last)}: le tappe si scrivono in ordine di tempo."
+            litres == null -> "Litri: scrivi un numero come 45,30."
+            cost == null -> "Costo: scrivi un numero come 81,90."
+            km == null -> "Chilometri: scrivi solo il numero intero, come 123456."
+            !PhoneDiary.placeFits(d.place) -> "Il nome del luogo è troppo lungo: accorcialo."
+            else -> null
+        }
+        if (d.error != null || utc == null || km == null || litres == null || cost == null) return
+        // Per una tappa i chilometri sono l'odometro; per un rifornimento un suo dato, come nel M5Stack.
+        val event = Event(utc, d.spot?.point, if (d.kind == EventKind.REFUEL) 0 else km, d.place)
+        addRows(d.kind.saved) { file ->
+            when (d.kind) {
+                EventKind.DEPART -> listOf(PhoneDiary.depart(event))
+                EventKind.STOP -> listOf(PhoneDiary.stop(event))
+                EventKind.ARRIVE -> listOf(PhoneDiary.stop(event), PhoneDiary.END)
+                EventKind.REFUEL -> PhoneDiary.refuel(file, event, litres, cost, km, d.full)
+            }
+        }
+    }
+
+    fun endTrip() = addRows("Viaggio concluso.") { listOf(PhoneDiary.END) }
+
+    /** Nel diario del telefono si aggiunge una riga; in quello di un M5Stack una correzione a parte. */
+    fun complete(refuel: Refuel, body: String) {
+        // Una correzione vale dopo tutto il diario: se ce n'e' gia' una, una riga nuova non si vedrebbe.
+        val fixed = diary?.fixes.orEmpty().any { it.body.startsWith("RD;r=${refuel.id};") }
+        if (own && !fixed) addRows("Rifornimento aggiornato.") { listOf(PhoneDiary.details(body)) } else addFix(body)
     }
 
     private fun forgetCode() {
@@ -232,7 +499,12 @@ class CompanionModel(private val app: Application) : AndroidViewModel(app) {
         if (busy) return
         keys?.wipe()
         keys = null
+        dropDraft()
+        forgetAdoptable()
+        code = null
+        own = false
         diary = null
+        diaryFile = null
         diaryBytes = ByteArray(0)
         others = emptyList()
         exportWarned = false
@@ -244,6 +516,7 @@ class CompanionModel(private val app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         keys?.wipe()
+        forgetAdoptable()
     }
 
     // --- Correzioni ---
@@ -286,17 +559,7 @@ class CompanionModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     private fun store(with: DiaryKeys, fixes: List<Fix>) {
-        val bytes = Files.writeFixes(with, fixes)
-        folder.mkdirs()
-        val file = storedFile(with.name)
-        val out = file.startWrite()
-        try {
-            out.write(bytes)
-            file.finishWrite(out)
-        } catch (e: Exception) {
-            file.failWrite(out)
-            throw e
-        }
+        storedFile(with.name).replace(Files.writeFixes(with, fixes))
     }
 
     private suspend fun applyFixes(fixes: List<Fix>, done: String) {
@@ -310,7 +573,7 @@ class CompanionModel(private val app: Application) : AndroidViewModel(app) {
         message = if (stored) done else "La correzione c'è, ma il telefono non riesce a conservarla: salva subito il file di correzioni."
     }
 
-    fun addFix(body: String) = work({ message = it }) {
+    private fun addFix(body: String) = work({ message = it }) {
         val fixes = diary?.fixes ?: return@work
         applyFixes(fixes + Files.newFix(fixes, body, now()), "Correzione aggiunta.")
     }
@@ -359,6 +622,11 @@ class CompanionModel(private val app: Application) : AndroidViewModel(app) {
                 if (output.encrypted) current.fixes.lastOrNull()?.let {
                     try { markFile(current.name).writeText("${it.utc}") } catch (_: IOException) { }
                     withContext(Dispatchers.Main) { savedUntil = it.utc }
+                }
+                if (output == Output.ARCHIVE && own) {
+                    val rows = current.file.records.size
+                    try { phone.markCopied(current.name, rows) } catch (_: IOException) { }
+                    withContext(Dispatchers.Main) { copiedRows = rows }
                 }
             }
             message = "File salvato e ricontrollato: ${picked(uri).name}"

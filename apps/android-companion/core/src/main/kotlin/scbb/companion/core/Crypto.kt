@@ -34,6 +34,15 @@ object RecoveryCode {
 
     fun isQr(text: String) = text.startsWith("SCBB1 ")
 
+    /** Le 12 parole di 16 byte casuali: il contrario di [entropy]. */
+    fun words(entropy: ByteArray): List<String> {
+        require(entropy.size == 16)
+        val check = MessageDigest.getInstance("SHA-256").digest(entropy)[0].toInt() and 0xf0
+        val bytes = entropy + check.toByte()
+        fun bit(i: Int) = bytes[i / 8].toInt() shr (7 - i % 8) and 1
+        return List(12) { word -> words[(0 until 11).fold(0) { sum, b -> sum * 2 + bit(word * 11 + b) }] }.also { bytes.fill(0) }
+    }
+
     fun entropy(typed: String): ByteArray {
         val found = split(typed)
         if (found.size != 12) throw CodeError("Servono 12 parole: ne vedo ${found.size}.")

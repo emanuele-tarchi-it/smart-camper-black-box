@@ -9,7 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 
 class MainActivity : ComponentActivity() {
@@ -23,13 +23,19 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val opened = model.diary != null
-            // Dove si vede il codice: niente screenshot, registrazione dello schermo o anteprima.
-            LaunchedEffect(opened) {
-                if (opened) window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            val secret = !opened || model.code != null
+            // Dove si vede il codice: niente screenshot, registrazione dello schermo o anteprima. Prima che si disegni.
+            SideEffect {
+                if (!secret) window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 else window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
             }
             MaterialTheme(colorScheme = ScbbColors) {
-                if (opened) DiaryScreen(model) else OpenScreen(model)
+                val code = model.code
+                when {
+                    code != null -> CodeScreen(model, code)
+                    opened -> DiaryScreen(model)
+                    else -> OpenScreen(model)
+                }
             }
         }
     }

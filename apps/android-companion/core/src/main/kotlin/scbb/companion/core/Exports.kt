@@ -1,5 +1,5 @@
 // Esportazioni leggibili da altri programmi. NON sono cifrate.
-// Stessi nomi e stesse colonne dell'app web M5.
+// Stessi nomi e stesse colonne dell'app web M5, piu' il luogo scritto a mano nel diario del telefono.
 package scbb.companion.core
 
 import java.math.BigDecimal
@@ -9,6 +9,7 @@ import java.time.format.DateTimeFormatter
 
 class OpenDiary(val name: String, val file: OpenedFile, val fixes: List<Fix>) {
     val view = Diary.interpret(file.records, fixes)
+    val phone = PhoneDiary.isPhone(file)
 }
 
 object Exports {
@@ -63,7 +64,7 @@ object Exports {
         "ora_utc" to iso(m.utc).ifEmpty { null },
         "latitudine" to m.position?.let { decimal(it.latE7, 7) },
         "longitudine" to m.position?.let { decimal(it.lonE7, 7) },
-        "odometro_stimato_m" to m.odometer.takeIf { it > 0 },
+        "odometro_stimato_m" to m.odometer.takeIf { it > 0 }, "luogo" to m.place,
     )
     private fun stop(s: Stop) = linkedMapOf("riga" to s.id, *moment(s.moment), "durata_minuti" to s.minutes.takeIf { s.ended }, "arrivo" to s.arrival)
 
@@ -106,6 +107,12 @@ object Exports {
     private fun comma(value: Long?, scale: Int) =
         if (value == null || value == 0L) "" else decimal(value, scale).toPlainString().replace('.', ',')
 
+    /** Testo libero: tra virgolette se serve, e mai una formula per Excel. */
+    private fun text(value: String?): String {
+        val safe = if (value != null && value.first() in "=+-@") "'$value" else value.orEmpty()
+        return if (safe.any { it in ";\"\n\r" }) "\"${safe.replace("\"", "\"\"")}\"" else safe
+    }
+
     private val MOMENT = listOf("data_ora_italia", "data_ora_utc", "latitudine", "longitudine", "odometro_stimato_km")
     private fun cells(m: Moment) = listOf(
         italian(m.utc), iso(m.utc), m.position?.let { degrees(it.latE7).replace('.', ',') }, m.position?.let { degrees(it.lonE7).replace('.', ',') },
@@ -114,26 +121,28 @@ object Exports {
     private fun km(metres: Long?) = metres?.let { decimal((it + 50) / 100, 1).toPlainString().replace('.', ',') }.orEmpty()
 
     fun refuelsCsv(diary: OpenDiary) = csv(
-        listOf(listOf("riga") + MOMENT + listOf("litri", "costo_euro", "euro_litro", "km_cruscotto", "pieno", "stato", "corretto_nell_app", "litri_100km", "euro_km")) +
+        listOf(listOf("riga") + MOMENT + listOf("litri", "costo_euro", "euro_litro", "km_cruscotto", "pieno", "stato", "corretto_nell_app", "litri_100km", "euro_km", "luogo")) +
             diary.view.refuels.mapIndexed { i, r ->
                 val stats = diary.view.fuelStats(i)
                 listOf<Any?>(r.id) + cells(r.moment) + listOf(
                     comma(r.litres, 2), comma(r.cost, 2), comma(r.milliEuroPerLitre, 3), r.kilometres.takeIf { it > 0 },
                     r.full?.let { if (it) "sì" else "no" }, if (r.pending) "da completare" else "completo", if (r.fixed) "sì" else "no",
-                    comma(stats?.milliLitresPer100Km, 3), comma(stats?.tenthCentsPerKm, 3),
+                    comma(stats?.milliLitresPer100Km, 3), comma(stats?.tenthCentsPerKm, 3), text(r.moment.place),
                 )
             },
     )
 
     fun tripsCsv(diary: OpenDiary): String {
-        fun row(s: Stop) = listOf<Any?>(s.tripId, if (s.arrival) "arrivo" else "sosta", s.id) + cells(s.moment) + listOf(s.minutes.takeIf { s.ended }, "")
+        fun row(s: Stop) = listOf<Any?>(s.tripId, if (s.arrival) "arrivo" else "sosta", s.id) + cells(s.moment) + listOf(s.minutes.takeIf { s.ended }, "", text(s.moment.place))
         return csv(
-            listOf(listOf("viaggio", "evento", "riga") + MOMENT + listOf("durata_sosta_minuti", "km_viaggio_stimati")) +
+            listOf(listOf("viaggio", "evento", "riga") + MOMENT + listOf("durata_sosta_minuti", "km_viaggio_stimati", "luogo")) +
                 diary.view.trips.flatMap { t ->
-                    listOf(listOf<Any?>(t.id, "partenza", t.id) + cells(t.start) + listOf("", km(t.metres))) + t.stops.map(::row)
+                    listOf(listOf<Any?>(t.id, "partenza", t.id) + cells(t.start) + listOf("", km(t.metres), text(t.start.place))) + t.stops.map(::row)
                 } + diary.view.stops.filter { it.tripId == null }.map(::row),
         )
     }
+
+    private fun xml(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
     /** Solo i punti annotati: il diario non contiene la strada percorsa. */
     fun gpx(diary: OpenDiary, now: Long): String {
@@ -143,7 +152,7 @@ object Exports {
             .append("<metadata><time>${iso(now)}</time></metadata>\n")
         fun point(tag: String, m: Moment, name: String) = m.position?.let {
             val time = if (m.utc > 0) "<time>${iso(m.utc)}</time>" else ""
-            out.append("<$tag lat=\"${degrees(it.latE7)}\" lon=\"${degrees(it.lonE7)}\">$time<name>$name</name></$tag>\n")
+            out.append("<$tag lat=\"${degrees(it.latE7)}\" lon=\"${degrees(it.lonE7)}\">$time<name>${xml(listOfNotNull(name, m.place).joinToString(": "))}</name></$tag>\n")
         }
         fun name(s: Stop) = if (s.arrival) "Arrivo" else "Sosta"
         view.stops.forEach { point("wpt", it.moment, name(it)) }
